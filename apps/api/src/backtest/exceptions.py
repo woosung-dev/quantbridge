@@ -160,6 +160,12 @@ class StrategyNotRunnable(BacktestError):
             self.unsupported_builtins
         )
 
+    def extra_detail(self) -> dict[str, object]:
+        return {
+            "unsupported_builtins": self.unsupported_builtins,
+            "friendly_message": self.friendly_message,
+        }
+
 
 class StrategyDegraded(BacktestError):
     """Sprint 29 codex G2 P0 fix: Trust Layer 의도적 위반 함수 사용.
@@ -190,6 +196,12 @@ class StrategyDegraded(BacktestError):
         self.friendly_message: str = friendly_message or format_friendly_message(
             self.degraded_calls
         )
+
+    def extra_detail(self) -> dict[str, object]:
+        return {
+            "degraded_calls": self.degraded_calls,
+            "friendly_message": self.friendly_message,
+        }
 
 
 # ---------------------------------------------------------------------------

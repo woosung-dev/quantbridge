@@ -20,7 +20,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from prometheus_client import CONTENT_TYPE_LATEST
 
-from src.backtest.exceptions import StrategyDegraded, StrategyNotRunnable
 from src.common.exceptions import AppException
 from src.common.logging_config import configure_logging
 from src.common.metrics_multiproc import mark_metrics_process_dead, render_metrics
@@ -44,6 +43,7 @@ async def app_exc_handler(_req: Request, exc: Exception) -> JSONResponse:
 
     Sprint 32 E (BL-163): StrategyNotRunnable / StrategyDegraded 둘 다 사용자 친화
     `friendly_message: str` 필드 노출. FE 가 toast 또는 inline 카드 헤더로 활용.
+    이 추가 필드는 각 예외의 `AppException.extra_detail()` override 가 돌려준다.
 
     signature 의 `exc: Exception` 은 Starlette `add_exception_handler` 호환을 위함.
     runtime 에선 AppException subclass 만 dispatch 됨 (FastAPI 가 type narrowing).
@@ -57,18 +57,8 @@ async def app_exc_handler(_req: Request, exc: Exception) -> JSONResponse:
         )
     if exc.code is not None:
         body: dict[str, object] = {
-            "detail": {"code": exc.code, "detail": exc.detail},
+            "detail": {"code": exc.code, "detail": exc.detail, **exc.extra_detail()},
         }
-        if isinstance(exc, StrategyNotRunnable):
-            detail_dict = body["detail"]
-            assert isinstance(detail_dict, dict)
-            detail_dict["unsupported_builtins"] = exc.unsupported_builtins
-            detail_dict["friendly_message"] = exc.friendly_message
-        elif isinstance(exc, StrategyDegraded):
-            detail_dict = body["detail"]
-            assert isinstance(detail_dict, dict)
-            detail_dict["degraded_calls"] = exc.degraded_calls
-            detail_dict["friendly_message"] = exc.friendly_message
     else:
         body = {"detail": exc.detail}
     return JSONResponse(status_code=exc.status_code, content=body)

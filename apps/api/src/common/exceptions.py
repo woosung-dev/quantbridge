@@ -22,6 +22,14 @@ class AppException(Exception):
             self.detail = detail
         super().__init__(self.detail)
 
+    def extra_detail(self) -> dict[str, object]:
+        """`code` 가 설정된 응답의 `detail` 객체에 `code`·`detail` 뒤로 덧붙일 필드.
+
+        기본은 없음. 구조화 필드를 응답에 싣는 하위 클래스가 override 한다
+        (예: `StrategyNotRunnable.unsupported_builtins`).
+        """
+        return {}
+
 
 class NotFoundError(AppException):
     status_code = status.HTTP_404_NOT_FOUND
