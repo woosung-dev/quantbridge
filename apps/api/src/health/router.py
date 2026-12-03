@@ -46,7 +46,7 @@ def _get_celery_timeout_s() -> float:
     """
     try:
         return float(os.environ.get("HEALTHZ_CELERY_TIMEOUT_S", "12.0"))
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return 12.0
 
 
@@ -114,7 +114,8 @@ async def _check_celery_workers() -> tuple[int, str | None]:
         from src.tasks.celery_app import celery_app
     except Exception as exc:
         # import 자체 실패도 fail 로 카운트 — broad except 의도적.
-        return (0, f"celery_app import failed: {exc}")
+        logger.warning("healthz_celery_import_fail err=%s", exc)
+        return (0, f"celery_app import failed: {_public_error(exc)}")
 
     timeout_s = _get_celery_timeout_s()
     try:
