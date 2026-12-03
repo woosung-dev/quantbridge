@@ -77,9 +77,9 @@ class UserService:
     def __init__(
         self,
         user_repo: UserRepository,
-        strategy_repo: StrategyRepository | None = None,
-        live_session_repo: LiveSignalSessionRepository | None = None,
-        webhook_secret_repo: WebhookSecretRepository | None = None,
+        strategy_repo: StrategyRepository,
+        live_session_repo: LiveSignalSessionRepository,
+        webhook_secret_repo: WebhookSecretRepository,
     ) -> None:
         self.user_repo = user_repo
         self.strategy_repo = strategy_repo
@@ -141,25 +141,22 @@ class UserService:
         if user is None:
             return
         await self.user_repo.set_inactive(user.id)
-        if self.strategy_repo is not None:
-            await self.strategy_repo.archive_all_by_owner(user.id)
+        await self.strategy_repo.archive_all_by_owner(user.id)
         #   세션·시크릿 두 축을 archive 와 **같은 트랜잭션** 안에서 닫는다. 별도 커밋으로
         #   쪼개면 「전략은 archive 됐는데 세션은 살아 있는」 중간 상태가 원장에 남는다.
         now = datetime.now(UTC)
-        if self.live_session_repo is not None:
-            await self.live_session_repo.deactivate_all_by_owner(
-                user.id,
-                at=now,
-                reason=SessionDeactivationReason.account_deleted,
-            )
-        if self.webhook_secret_repo is not None:
-            # ★grace 0 — `list_valid_secrets` 는 `revoked_at > now - grace` 를 아직
-            #   유효로 센다. 탈퇴·유출에 1시간 유예를 줄 이유가 없으므로 revoke 시각을
-            #   그 창 **밖**(과거)으로 찍어 다음 웹훅부터 즉시 401 이 되게 한다.
-            await self.webhook_secret_repo.revoke_all_by_owner(
-                user.id,
-                at=now - timedelta(seconds=settings.webhook_secret_grace_seconds + 1),
-            )
+        await self.live_session_repo.deactivate_all_by_owner(
+            user.id,
+            at=now,
+            reason=SessionDeactivationReason.account_deleted,
+        )
+        # ★grace 0 — `list_valid_secrets` 는 `revoked_at > now - grace` 를 아직
+        #   유효로 센다. 탈퇴·유출에 1시간 유예를 줄 이유가 없으므로 revoke 시각을
+        #   그 창 **밖**(과거)으로 찍어 다음 웹훅부터 즉시 401 이 되게 한다.
+        await self.webhook_secret_repo.revoke_all_by_owner(
+            user.id,
+            at=now - timedelta(seconds=settings.webhook_secret_grace_seconds + 1),
+        )
         await self.user_repo.commit()
 
 
