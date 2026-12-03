@@ -7,7 +7,7 @@ import {
   useSuspenseQuery,
 } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 
 import { useAuthCtx } from "@/hooks/use-auth-ctx";
 import { ResearchExecutionSchema } from "./research-contract";
@@ -108,15 +108,19 @@ export function useCodeWorkspace(initialStrategyId?: string) {
     retry: 1,
   });
   const [offset, setOffset] = useState(0);
+  // 페이지 이동은 transition 으로 — 새 페이지가 suspend 해도 작업 공간을 폴백으로 가리지 않는다.
+  const [isPaging, startPaging] = useTransition();
+  // 선택 전략은 초기 상태에만 쓰이므로 첫 페이지에서만 찾는다 — 다음 페이지마다 상세를 직렬 재조회하지 않는다.
+  const selectedId = offset === 0 ? initialStrategyId : undefined;
   const listing = useSuspenseQuery({
-    queryKey: codeStrategyKeys.page(uid, offset, initialStrategyId),
+    queryKey: codeStrategyKeys.page(uid, offset, selectedId),
     queryFn: async () => {
       const token = await getToken();
       const page = await listCodeStrategies(token, offset);
       const selection =
-        page.items.find((item) => item.id === initialStrategyId) ??
-        (initialStrategyId ? await getCodeResultStrategy(initialStrategyId, token) : null);
-      return { ...page, ...(initialStrategyId ? { selection } : {}) };
+        page.items.find((item) => item.id === selectedId) ??
+        (selectedId ? await getCodeResultStrategy(selectedId, token) : null);
+      return { ...page, ...(selectedId ? { selection } : {}) };
     },
   });
   const initial = listing.data.selection ?? null;
@@ -330,7 +334,8 @@ export function useCodeWorkspace(initialStrategyId?: string) {
     items: listing.data.items,
     total: listing.data.total,
     offset,
-    setOffset,
+    isPaging,
+    setOffset: (next: number) => startPaging(() => setOffset(next)),
     change: (patch: Partial<Draft>) => setDraft((previous) => ({ ...previous, ...patch })),
     changePeriod: (patch: Partial<typeof period>) =>
       setPeriod((previous) => ({ ...previous, ...patch })),

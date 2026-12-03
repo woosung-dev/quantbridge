@@ -851,6 +851,27 @@ describe("연구 코드와 대량 목록", () => {
     expect(screen.getByText(/연구 원문·입력 변경은 새 코드에서/)).toBeInTheDocument();
   });
 
+  it("목록 페이지 이동은 작업 공간을 로딩 화면으로 가리지 않고 선택 전략을 다시 조회하지 않는다", async () => {
+    const items = Array.from({ length: 41 }, (_, index) =>
+      saved(
+        `목록 ${index}`,
+        `${(index + 1).toString().padStart(8, "0")}-1111-4111-8111-111111111111`,
+      ),
+    );
+    const selectedId = items[40]!.id;
+    setup(items, [], selectedId);
+    await ready();
+    const detailCalls = () =>
+      mocks.apiFetch.mock.calls.filter(([path]) => path === `/api/v1/strategies/code/${selectedId}`)
+        .length;
+    expect(detailCalls()).toBe(1);
+    fireEvent.click(screen.getByRole("button", { name: "다음 페이지" }));
+    expect(screen.queryByText("코드 전략을 불러오는 중…")).toBeNull();
+    expect(screen.getByLabelText("전략 이름")).toHaveValue("목록 40");
+    await screen.findByRole("button", { name: "목록 20 · Python" });
+    expect(detailCalls()).toBe(1);
+  });
+
   it("20개 밖 정의도 다음 페이지와 직접 선택 링크로 열 수 있다", async () => {
     const items = Array.from({ length: 21 }, (_, index) =>
       saved(
