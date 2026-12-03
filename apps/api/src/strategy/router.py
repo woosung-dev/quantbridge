@@ -8,7 +8,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from typing import Annotated, Literal
-from uuid import UUID, uuid4
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, Response
 
@@ -29,6 +29,7 @@ from src.strategy.dependencies import (
     get_code_generate_service,
 )
 from src.strategy.exceptions import StrategyNotFoundError
+from src.strategy.http_errors import opaque_http_error
 from src.strategy.models import ParseStatus
 from src.strategy.narrative.catalog import ModelNotAvailableError, resolve_override
 from src.strategy.narrative.dependencies import get_generate_service
@@ -58,20 +59,6 @@ from src.trading.services.webhook_secret_service import WebhookSecretService
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/strategies", tags=["strategies"])
-
-
-def _opaque(status_code: int, code: str, message: str, exc: Exception) -> HTTPException:
-    """[BL-772] 예외 상세를 응답에서 지우고 **로그와 잇는 상관 ID** 만 남긴다.
-
-    `convert/router.py:_opaque` 와 같은 계약이다 — 지우기만 하면 사용자 문의를 추적할 수 없어
-    `error_id` 가 그 대가를 상쇄한다.
-    """
-    error_id = uuid4().hex[:12]
-    logger.exception("%s error_id=%s exc_type=%s", code, error_id, type(exc).__name__)
-    return HTTPException(
-        status_code=status_code,
-        detail={"code": code, "detail": message, "error_id": error_id},
-    )
 
 
 @router.post("/parse")
@@ -149,17 +136,30 @@ async def generate_strategy(
     이 엔드포인트가 DB 를 안 쥐는 이유이고, 검토 없이 저장되는 경로를 만들지 않는 이유다.
     ★판정(`is_runnable`·`unsupported`)은 LLM 이 아니라 `analyze_coverage` 가 낸다.
     """
+    # ★provider/model 검증은 해설과 같이 **왕복 전에 라우터가** 한다 — 서비스 안에서 하면
+    #   입력 오류(`ModelNotAvailableError`)가 `except Exception` 으로 떨어져 502 로 둔갑한다.
     try:
-        return await asyncio.to_thread(svc.generate, req)
+        effective = await asyncio.to_thread(
+            resolve_override, settings, provider=req.provider, model=req.model
+        )
+    except ModelNotAvailableError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "llm_model_not_available", "detail": str(exc)},
+        ) from exc
+    try:
+        return await asyncio.to_thread(svc.generate, req, settings_override=effective)
     except RuntimeError as exc:
-        raise _opaque(
+        raise opaque_http_error(
+            logger,
             503,
             "generate_provider_unavailable",
             "전략 생성 provider 를 사용할 수 없습니다. 잠시 후 다시 시도해 주세요.",
             exc,
         ) from exc
     except Exception as exc:
-        raise _opaque(
+        raise opaque_http_error(
+            logger,
             502,
             "generate_failed",
             "전략 생성에 실패했습니다. 잠시 후 다시 시도해 주세요.",
@@ -282,14 +282,16 @@ async def get_strategy_brief_narrative(
         raise
     except RuntimeError as exc:
         # ★[BL-772] 계약 — SDK 예외 문자열을 응답에 싣지 않고 상관 ID 만 남긴다.
-        raise _opaque(
+        raise opaque_http_error(
+            logger,
             503,
             "narrative_provider_unavailable",
             "전략 해설을 만들 수 없습니다. 잠시 후 다시 시도해 주세요.",
             exc,
         ) from exc
     except Exception as exc:
-        raise _opaque(
+        raise opaque_http_error(
+            logger,
             502,
             "narrative_failed",
             "전략 해설 생성에 실패했습니다. 잠시 후 다시 시도해 주세요.",
