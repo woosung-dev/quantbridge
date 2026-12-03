@@ -251,9 +251,9 @@ LEDGER_FILL_SCAN_LIMIT = 200
 #
 # `filled` 만 보면 부분체결이 통째로 안 보인다. `transition_to_cancelled` 와
 # `transition_to_rejected` 는 둘 다 `filled_quantity is not None and != 0` 일 때
-# `filled_price`/`filled_quantity` 를 values 에 넣고, `conditional_entry_janitor.py:132-146`
-# 이 거래소 probe 의 부분체결 수량을 그 두 전이 모두에 넘긴다. 즉 **거래소에는 포지션이
-# 남았는데 상태는 `cancelled`** 인 행이 실재한다.
+# `filled_price`/`filled_quantity` 를 values 에 넣고, janitor·스윕·리컨사일러가 함께 쓰는
+# `live_signal._write_back_confirmed_terminal` 이 거래소 probe 의 부분체결 수량을 그 두 전이
+# 모두에 넘긴다. 즉 **거래소에는 포지션이 남았는데 상태는 `cancelled`** 인 행이 실재한다.
 _STATES_THAT_CAN_CARRY_FILLS = (OrderState.filled, OrderState.cancelled, OrderState.rejected)
 
 

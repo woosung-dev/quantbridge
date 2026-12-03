@@ -702,9 +702,10 @@ def test_guard_outcome_literals_are_all_allowed() -> None:
 #   두 항목이 옛 함수를 가리킨 채 통과했다(다른 두 항목은 red 였다 — 그래서 더 헷갈린다).
 #   갱신할 때는 **이유 문자열이 가리키는 앵커 행이 새 함수의 행 범위 안인지 숫자로 확인해라.**
 #
-# ★`(파일, 함수, metric)` 이 겹치는 항목이 `tasks/trading.py` 2건 ·
-#   `conditional_entry_janitor.py` 1건 남아 있다(이번 회차 범위 밖). 같은 이유로 각각
-#   집행되지 않고 있으니, 그 파일을 손볼 때 함께 갈라라.
+# ★`(파일, 함수, metric)` 이 겹치는 항목이 `tasks/trading.py` 2건 남아 있다(이번 회차
+#   범위 밖). 같은 이유로 각각 집행되지 않고 있으니, 그 파일을 손볼 때 함께 갈라라.
+#   (`conditional_entry_janitor.py` 의 「janitor fill」 항목은 체결 dec 가
+#   `_write_back_confirmed_terminal` 로 흡수돼 지웠다 — 그 자리는 아래 헬퍼 항목이 지킨다.)
 # ---------------------------------------------------------------------------
 
 _PROTECTED_SITES: tuple[tuple[str, str, str, str], ...] = (
@@ -758,12 +759,6 @@ _PROTECTED_SITES: tuple[tuple[str, str, str, str], ...] = (
         "_after_committed_winner",
         "qb_active_orders",
         "reconciler fill winner의 commit 뒤 후처리",
-    ),
-    (
-        "apps/api/src/tasks/conditional_entry_janitor.py",
-        "_async_conditional_entry_janitor",
-        "qb_active_orders",
-        "janitor fill",
     ),
     (
         "apps/api/src/tasks/live_signal.py",
