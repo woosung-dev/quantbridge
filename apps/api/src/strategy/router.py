@@ -149,8 +149,19 @@ async def generate_strategy(
     이 엔드포인트가 DB 를 안 쥐는 이유이고, 검토 없이 저장되는 경로를 만들지 않는 이유다.
     ★판정(`is_runnable`·`unsupported`)은 LLM 이 아니라 `analyze_coverage` 가 낸다.
     """
+    # ★provider/model 검증은 해설과 같이 **왕복 전에 라우터가** 한다 — 서비스 안에서 하면
+    #   입력 오류(`ModelNotAvailableError`)가 `except Exception` 으로 떨어져 502 로 둔갑한다.
     try:
-        return await asyncio.to_thread(svc.generate, req)
+        effective = await asyncio.to_thread(
+            resolve_override, settings, provider=req.provider, model=req.model
+        )
+    except ModelNotAvailableError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "llm_model_not_available", "detail": str(exc)},
+        ) from exc
+    try:
+        return await asyncio.to_thread(svc.generate, req, settings_override=effective)
     except RuntimeError as exc:
         raise _opaque(
             503,
