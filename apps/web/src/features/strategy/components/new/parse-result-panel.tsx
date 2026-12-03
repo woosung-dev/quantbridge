@@ -40,7 +40,7 @@ export function ParseResultPanel({
   indicatorCode,
   onConverted,
 }: ParseResultPanelProps) {
-  const supported = result?.status === "ok" && (result?.unsupported_builtins.length ?? 0) === 0;
+  const supported = result?.is_runnable === true;
 
   return (
     <div className="card" aria-live="polite">
