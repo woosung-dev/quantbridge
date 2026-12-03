@@ -841,3 +841,99 @@ native SL은 별도 terminal-WS 전용이다. 통합 슬롯의 관련 검사 305
 
 **상태:** 🔵 ACTIVE — 2026-11-25 등재, 미수리
 **트리거 판정:** 도래
+
+---
+
+### BL-881
+
+**Title:** WS private stream 의 0-깊이 adapter `StateHandler`·`Reconciler` 와 운영이 안 타는 legacy `handler` 경로 — order 분배 규칙이 두 곳에 있다
+**Category:** Backend / Trading (module 깊이)
+**Priority:** P3
+**출처:** 2026-12-03 /improve-codebase-architecture 스캔(반증 2렌즈 통과). 동결 결정으로 리팩토링 회차에서 손대지 않음 — BL-874 군집과 직렬
+**증상:** `trading/websocket/state_handler.py:16`(파일 23줄)·`reconciliation.py:11`(18줄)은 callback 을 감싸 이름만 바꾼다(로직은 이미 `WebSocketOrderEventService`·`WebSocketReconciliationService`). `bybit_private_stream.py` `_receive_loop` 에는 `message_handler` 가 없을 때의 legacy order 분기(`handler=`)가 남아, src 호출자는 0건이고 `tests/trading/websocket/test_bybit_private_stream_loops.py` 5건만 그 경로를 잰다. 같은 분배·격리를 `position_fanout.py` `PrivateTopicRouter` 가 운영에서 한다.
+**권장 접근:** ⑴ `PrivateTopicRouter` 가 `OrderEventCallback` 을 직접 받게 하고 `StateHandler` 삭제 ⑵ `StreamReconciler` Protocol → `Callable[[UUID], Awaitable[None]]`, `Reconciler` 삭제 ⑶ legacy `handler` 경로 삭제 ⑷ ADR-018 에 「현행 구현 = websocket_* service」 주석 1줄(결정 불변).
+**주의(동작 보존):** 30s debounce·항목별 예외 격리(`ws_handler_failed`) 동일해야 한다. 고칠 테스트가 후보 목록보다 많다 — `test_bybit_private_stream.py:84-124`(`reconciler.run` 단언) · `test_bybit_private_stream_loops.py:155-161` · `test_position_fanout.py:66-93`(`state_handler.handle_order_event`). 워크트리에서 celery 경유 검증 금지.
+**인접 충돌:** [BL-874] 와 `tasks/websocket_task.py` 가 겹친다(`:355`·`:381` 조립부). 같은 회차에 병행하지 마라.
+
+**상태:** 🔵 ACTIVE — 2026-12-03 등재, 미수리
+**트리거 판정:** 도래
+
+---
+
+### BL-882
+
+**Title:** code_v1 동결 실행 설정 계약(1h·next_bar_open·1X)이 세 곳에 **서로 다른 조건**으로 — coordinator 만 `leverage≥1` 을 본다
+**Category:** Backend / Trading (module 깊이)
+**Priority:** P3
+**출처:** 2026-12-03 /improve-codebase-architecture 스캔(반증 2렌즈 통과). 실주문(demo) 경로라 리팩토링 회차에서 손대지 않음
+**증상:** `trading/services/live_session_service.py:152-157`(register) 과 `tasks/code_live_signal.py:104-106`(tick) 은 `StrategySettings` 파싱 후 `interval=="1h"`·`fill_timing=="next_bar_open"`·`leverage==1` 을 본다. `trading/services/code_live_execution_service.py:86-92` 는 raw dict 로 `leverage` int ≥1·`margin_mode` 만 본다. 정책 상수의 주인 `trading/code_execution_snapshot.py` 는 `execution_settings` 를 전혀 안 보고 dict 를 그대로 돌려준다.
+**권장 접근:** `code_execution_snapshot.py` 에 `read_code_execution_settings(snapshot, *, interval) -> StrategySettings`(`CodeSnapshotError`) 를 두고 세 곳이 부른다. 호출자별 예외 타입·메시지는 번역해 유지.
+**주의(동작 보존):** coordinator 가 엄격해진다(`leverage≥1` → `==1`·fill_timing·interval). 현행 흐름에선 tick(`:105`)이 `on_intent` 보다 먼저 같은 조건을 강제해 통과 집합이 같다 — `on_intent` 호출자는 `code_evaluation_service.py:220` 하나, coordinator 생성은 `code_live_signal.py:161` 하나. coordinator 는 interval 을 모르므로 `session.interval` 을 넘겨야 한다. 픽스처: `test_code_product_journey.py:233` · `test_code_symbol_admission_commits.py:121,156` · `test_code_risk_executor.py:62-70`.
+**인접 충돌:** [BL-878] 과 같은 register 경로를 읽지만 범위가 다르다(CLI 조립).
+
+**상태:** 🔵 ACTIVE — 2026-12-03 등재, 미수리
+**트리거 판정:** 도래
+
+---
+
+### BL-883
+
+**Title:** 「같은 실제 거래소 계정의 형제 행」 집합을 `ownership_scope_ids` 밖에서 인라인 3벌로 다시 만든다(포지션 캐시 무효화)
+**Category:** Backend / Trading (module 깊이)
+**Priority:** P3
+**출처:** 2026-12-03 /improve-codebase-architecture 스캔(반증 2렌즈 통과). BL-874 부분집합이라 직렬
+**증상:** 정본은 `trading/services/account_exclusivity.py:20-56` `ownership_scope_ids`(docstring 이 「답이 한 곳에서 나오는 것이 존재 이유」라 적는다). 그런데 `tasks/trading.py:602-608`(REST 체결) · `:936-942`(watchdog) · `tasks/websocket_task.py:336-345`(`load_position_targets`)가 `list_by_exchange_uid` 루프를 손으로 복제해 `account_position_snapshot_cache_key` 를 지운다. 축 규칙을 바꾸면 네 곳을 고쳐야 하고 grep 은 셋을 놓친다.
+**권장 접근:** 세 블록을 `await ownership_scope_ids(ExchangeAccountRepository(session), account)` 로 교체, docstring 의 소비자 목록 갱신(현 외부 소비자 `tasks/live_signal.py:1844-1853`). websocket_task 는 `get_by_id` 를 try 안에 두고 `event_account is None` 이면 `[event_account_id]` 폴백 유지.
+**주의(동작 보존):** 집합 원소는 동일, 순서만 다를 수 있다(소비자는 `redis.delete` 반복). **무효화 자체의 통합은 범위 밖** — 세 곳의 세션 키 처리 조건이 다르고 [BL-874] ⑴ 이 「의도/결함」 판정을 먼저 요구한다.
+**인접 충돌:** [BL-874] · [BL-880] 과 `tasks/trading.py` 를 같이 건드린다 — 직렬. 줄 이동 시 [BL-868]·[BL-871]·[BL-567]·[BL-568] 줄 번호 갱신.
+
+**상태:** 🔵 ACTIVE — 2026-12-03 등재, 미수리
+**트리거 판정:** 도래
+
+---
+
+### BL-884
+
+**Title:** CCXT Bybit 클라이언트 생성이 `providers.py` 22곳 + `reconcile_fetcher.py` 1곳에 복제 — 세 곳은 `timeout` 키가 없다
+**Category:** Backend / Trading (module 깊이)
+**Priority:** P3
+**출처:** 2026-12-03 /improve-codebase-architecture 스캔(반증 2렌즈 통과). PR #949(1b8e03d6)가 「Exchange construction and env routing stay outside」로 일부러 남긴 부분
+**증상:** `ccxt_async.bybit(` 22회(`grep -c`) — 각각 `apiKey·secret·enableRateLimit·timeout·options{defaultType,testnet}` dict 뒤에 `_apply_bybit_env` 를 반복한다. `websocket/reconcile_fetcher.py:48-64` `_build_exchange` 가 23번째이고 private `_apply_bybit_env` 를 import 한다(`:22`). BybitDemoProvider.cancel_order·fetch_position·BybitFuturesProvider.cancel_order 세 곳은 `timeout` 이 없어 CCXT 기본 10000ms 로 돈다 [확인 필요 — 의도 여부].
+**권장 접근:** 공개 팩토리 `build_bybit_client(creds, *, default_type, timeout_ms=30000)` 가 dict 구성 + `_apply_bybit_env` 를 함께 한다. 무-timeout 세 곳은 1차에 `timeout_ms=None`(키 생략)으로 현행 보존, 30s 통일은 별도 결정.
+**주의(동작 보존):** env 라우팅 로직은 이미 `_apply_bybit_env` 한 곳이다 — 복제는 dict + 호출. 일부 사이트의 생성 전 `require_bybit_demo_account(creds.exchange, …)` 는 팩토리가 흡수하지 마라. 회귀 그물 = kwargs 단언 테스트(`test_providers_bybit_demo.py:97` · `test_providers_bybit_futures.py:84-85` · `test_e2e_webhook_to_futures_order.py` · `test_provider_fetch_order.py:138`). `close()`·`_CcxtCallGuard` 불변.
+**인접 충돌:** [BL-879] 가 `providers.py` 줄 번호를 인용한다 — 같은 PR 에서 갱신. 레거시 provider 삭제 PR(`refactor/drop-dead-okx-bybit-live-providers-20261203`)과 같은 파일이라 그 PR 뒤에 직렬.
+
+**상태:** 🔵 ACTIVE — 2026-12-03 등재, 미수리
+**트리거 판정:** 도래
+
+---
+
+### BL-885
+
+**Title:** native SL 판정 리터럴 `"bybit_attached_sl"` 이 정본 밖 9곳 — repository 가 service 상수를 import 할 수 없어서다
+**Category:** Backend / Trading (module 깊이)
+**Priority:** P3
+**출처:** 2026-12-03 /improve-codebase-architecture 스캔(반증 2렌즈 통과). BL-879 와 같은 파일이라 직렬
+**증상:** 정본 `trading/services/native_sl_observation_service.py:13` `NATIVE_SL_ORIGIN` · `is_native_sl`. 복제: `trading/repositories/order_repository.py:43`(module-level `_NON_NATIVE_PNL` 식 — lazy import 로 못 고친다) · `:704` · `:926` · `:950`, `tasks/trading.py:344·828·1123·1308·1582`(같은 1줄 Python 검사). 값이 바뀌거나 오타면 SQL 집계(PnL 제외)와 Python 판정이 조용히 갈라진다.
+**권장 접근:** 순수 모듈 `trading/native_sl.py`(선례 `trading/order_fill_evidence.py`)에 상수·`is_native_sl`·SQL 식 헬퍼를 두고 repository·tasks 가 쓴다. service 는 re-export 해 기존 호출부 불변.
+**주의(동작 보존):** 같은 문자열 치환 — 생성 SQL 동일성을 repository 테스트로 확인.
+**인접 충돌:** [BL-879] 가 `native_sl_observation_service` 를 건드린다. [BL-877] 이 `order_repository.py:69-71` 을 인용 — 줄 이동 시 갱신. `tasks/trading.py` 5곳은 [BL-874]·[BL-880] 과 같은 파일 — 직렬.
+
+**상태:** 🔵 ACTIVE — 2026-12-03 등재, 미수리
+**트리거 판정:** 도래
+
+---
+
+### BL-886
+
+**Title:** worker 쪽 OrderService·kill-switch 평가기 조립이 3벌(HTTP 포함 평가기 리스트 4벌) — 하나를 놓치면 그 경로만 kill-switch 가 다르다
+**Category:** Backend / Trading (module 깊이)
+**Priority:** P3
+**출처:** 2026-12-03 /improve-codebase-architecture 스캔(반증 2렌즈 통과). 발주 안전장치 경로라 리팩토링 회차에서 손대지 않음
+**증상:** `tasks/live_signal.py:1978` `_build_placement_order_service`(호출부 `:2555` 하나)가 있는데 같은 파일 `:4475-4496` 이 평가기 2종 + `_CeleryOrderDispatcher` + `_build_sessions_adapter` 조립을 인라인으로 반복한다. `tasks/conditional_entry_recovery.py:284-306` 도 같은 조립에 private `_CeleryOrderDispatcher`·`_StrategySessionsAdapter` 를 `trading.dependencies` 에서 import(`:60`). 평가기 리스트 4번째 복제 = `trading/dependencies.py:121-137` `get_kill_switch_service`.
+**권장 접근:** `trading/dependencies.py` 에 공개 `build_kill_switch_evaluators(order_repo, balance_provider)` + worker 용 `build_order_service_for_worker` 를 두고 세 worker 지점이 쓴다. HTTP `get_order_service`/`get_kill_switch_service` 는 Depends 로 남기되 평가기 helper 만 공유.
+**주의(동작 보존):** `live_signal.py:2389-2398` 의 `noqa: F401` top-level 선-import 는 commit 전후 예외 stage 를 고정한다 — 남겨라. `test_live_signal_handler_visibility.py:43` 이 builder 이름·try 중첩 천장을 양방향으로 고정한다. `test_conditional_entry_recovery.py:247` 이 `recovery_module.OrderService` 를 patch 한다 — 옮기면 patch 가 조용히 무효.
+**인접 충돌:** [BL-880] 과 인접(자격증명·provider 준비 — OrderService 조립은 범위 밖). `tasks/trading.py` 는 안 건드린다.
+
+**상태:** 🔵 ACTIVE — 2026-12-03 등재, 미수리
+**트리거 판정:** 도래
