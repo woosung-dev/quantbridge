@@ -19,11 +19,13 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 
+import httpx
 import pytest
 
 import src as src_module
 from src.common import logging_config
 from src.common.logging_config import (
+    LOG_FORMAT,
     KeyValueFormatter,
     build_logging_config,
     configure_logging,
@@ -283,13 +285,45 @@ def test_configure_logging_installs_formatter_on_root(_restore_root_logging: Non
     assert root.level == logging.INFO
 
 
+def test_httpx_request_url_with_secret_is_not_logged(_restore_root_logging: None):
+    """Telegram 봇 토큰은 URL 경로에 있다 — httpx INFO 가 그것을 평문으로 찍었다.
+
+    ★표적 변이: `build_logging_config()` 의 `"httpx"` 레벨 고정을 지우면 실패한다.
+    양성 대조: 같은 핸들러로 다른 로거의 INFO 가 잡힌다(핸들러가 INFO 를 보는 것을 증명).
+    """
+    httpx_logger = logging.getLogger("httpx")
+    saved_httpx_level = httpx_logger.level
+    configure_logging(level="INFO", force=True)
+
+    stream = io.StringIO()
+    capture = logging.StreamHandler(stream)
+    capture.setFormatter(KeyValueFormatter(LOG_FORMAT))
+    root = logging.getLogger()
+    root.addHandler(capture)
+    try:
+        secret_url = "https://api.telegram.org/bot123456:SECRET-TOKEN/sendMessage"
+        transport = httpx.MockTransport(lambda request: httpx.Response(200))
+        with httpx.Client(transport=transport) as client:
+            client.post(secret_url, json={"text": "x"})
+        logging.getLogger("src.tests.httpx_positive_control").info("positive_control")
+    finally:
+        root.removeHandler(capture)
+        httpx_logger.setLevel(saved_httpx_level)
+
+    rendered = stream.getvalue()
+    assert "positive_control" in rendered
+    assert "SECRET-TOKEN" not in rendered
+
+
 def test_root_config_does_not_touch_propagation():
     """개별 로거 `propagate` 를 끊으면 caplog 이 조용히 빈 목록을 준다.
 
     `apps/api/tests/trading/test_reconcile_fetcher.py:115` 가 겪었던 flaky 의 재발 방지.
     """
     config = build_logging_config("INFO")
-    assert "loggers" not in config
+    # 개별 로거는 레벨만 정한다 — handlers·propagate 를 두면 위 flaky 가 돌아온다.
+    for spec in config.get("loggers", {}).values():
+        assert set(spec) == {"level"}
     assert config["disable_existing_loggers"] is False
     assert config["root"]["handlers"] == ["console"]
 

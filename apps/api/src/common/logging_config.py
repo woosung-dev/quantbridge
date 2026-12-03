@@ -167,6 +167,11 @@ def build_logging_config(level: str = "INFO") -> dict[str, Any]:
         # propagate 를 끊으면 pytest caplog 이 조용히 빈 목록을 준다
         # (`apps/api/tests/trading/test_reconcile_fetcher.py:115` 의 flaky 이력).
         "root": {"handlers": ["console"], "level": normalize_level(level)},
+        # ★httpx 는 INFO 로 요청 URL 전체를 찍는다(`HTTP Request: POST <url> ...`).
+        # Telegram 봇 토큰(`/bot<token>/`)과 Slack 웹훅 경로는 URL 자체가 시크릿이라
+        # 알림 1건마다 평문으로 로그에 남는다. root 레벨과 무관하게 WARNING 으로 고정한다.
+        # 레벨만 정하고 handlers·propagate 는 두지 않는다 — 위 caplog 제약.
+        "loggers": {"httpx": {"level": "WARNING"}},
     }
 
 
