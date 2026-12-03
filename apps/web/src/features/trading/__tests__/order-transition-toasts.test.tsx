@@ -101,8 +101,8 @@ describe("useOrderTransitionToasts", () => {
   let now = Date.UTC(2026, 3, 16, 10, 0, 0);
 
   beforeEach(() => {
-    // 가드가 dataUpdatedAt(ms) 을 비교하므로 재조회마다 시계를 민다 — 같은 ms 에 끝난 두 응답은
-    // 한 번으로 접힌다(폴링 최소 5초라 운영에서는 겹치지 않는다).
+    // 재조회마다 시계를 민다 — 가드(data 참조)와는 무관하고, refetchWith 가 새 응답의 커밋을
+    // dataUpdatedAt 전진으로 기다리기 위해서다(같은 ms 면 기다림이 즉시 통과한다).
     vi.spyOn(Date, "now").mockImplementation(() => now);
     vi.spyOn(toast, "success").mockImplementation(() => "t");
     vi.spyOn(toast, "warning").mockImplementation(() => "t");
@@ -200,6 +200,45 @@ describe("useOrderTransitionToasts", () => {
     expect(toast.success).not.toHaveBeenCalled();
     expect(toast.warning).not.toHaveBeenCalled();
     expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it("내용이 같은 폴링 응답은 호스트를 다시 렌더하지 않는다 — 훅이 dataUpdatedAt 을 구독시키지 않는다", async () => {
+    // OrdersBlotter 처럼 호스트가 data 만 읽는 경우, 훅이 tracked result 의 dataUpdatedAt 을 읽으면
+    // 내용이 같아도 성공 fetch 마다 호스트 전체가 다시 렌더된다(블로터 chip 격리 무효).
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    let renders = 0;
+    apiFetchMock.mockResolvedValue(page(makeOrder(ORDER_A, "submitted")));
+    const { result } = renderHook(
+      () => {
+        renders += 1;
+        const query = useOrders(50);
+        useOrderTransitionToasts(query);
+        return query.data;
+      },
+      {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+        ),
+      },
+    );
+    await waitFor(() => expect(result.current?.total).toBe(1));
+    const firstData = result.current;
+    const rendersAfterLoad = renders;
+    const firstUpdatedAt = queryClient.getQueryCache().getAll()[0]?.state.dataUpdatedAt;
+
+    now += 5_000;
+    await act(async () => {
+      await queryClient.refetchQueries();
+    });
+    // 새 응답이 캐시에 들어갔음(dataUpdatedAt 전진)을 확인한 뒤, 구독자 통지 틱을 흘려보낸다.
+    expect(queryClient.getQueryCache().getAll()[0]?.state.dataUpdatedAt).toBe(now);
+    expect(now).not.toBe(firstUpdatedAt);
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+
+    expect(result.current).toBe(firstData);
+    expect(renders).toBe(rendersAfterLoad);
   });
 
   it("OrdersPanel 이 전환 알림을 소유한다 — 진행 중 → filled 폴링에 toast 1회", async () => {
