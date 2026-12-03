@@ -13,6 +13,7 @@ import {
   createStrategy,
   deleteStrategy,
   getStrategy,
+  getStrategyNarrative,
   listStrategies,
   parseStrategy,
   rotateWebhookSecret,
@@ -27,6 +28,7 @@ import {
   useRotateWebhookSecret,
   useStrategies,
   useStrategy,
+  useStrategyNarrative,
   useUpdateStrategy,
   useUpdateStrategySettings,
 } from "../hooks";
@@ -36,6 +38,7 @@ import type {
   StrategyCreateResponse,
   StrategyListQuery,
   StrategyListResponse,
+  StrategyNarrative,
   StrategyResponse,
   UpdateStrategySettingsRequest,
   UpdateStrategyRequest,
@@ -51,6 +54,7 @@ vi.mock("../api", async (importOriginal) => {
     createStrategy: vi.fn(),
     deleteStrategy: vi.fn(),
     getStrategy: vi.fn(),
+    getStrategyNarrative: vi.fn(),
     listStrategies: vi.fn(),
     parseStrategy: vi.fn(),
     rotateWebhookSecret: vi.fn(),
@@ -70,6 +74,7 @@ const deleteStrategyMock = vi.mocked(deleteStrategy);
 const getStrategyMock = vi.mocked(getStrategy);
 const rotateWebhookSecretMock = vi.mocked(rotateWebhookSecret);
 const updateStrategyMock = vi.mocked(updateStrategy);
+const getStrategyNarrativeMock = vi.mocked(getStrategyNarrative);
 const useInvalidatingMutationMock = vi.mocked(useInvalidatingMutation);
 
 function makeWrapper(queryClient: QueryClient) {
@@ -341,6 +346,64 @@ describe("strategy hooks", () => {
     await act(async () => expect(await result.current.mutateAsync(body)).toBe(updated));
     expect(updateStrategyMock).toHaveBeenCalledTimes(1);
     expect(updateStrategyMock).toHaveBeenCalledWith("strategy-1", body, "test-token");
+  });
+
+  it("useUpdateStrategy drops brief and narrative caches only when pine_source is saved", async () => {
+    authMockState.userId = "strategy-user";
+    const updated = { id: "strategy-1" } as StrategyResponse;
+    updateStrategyMock.mockResolvedValue(updated);
+    const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+    const briefKey = strategyKeys.brief("strategy-user", "strategy-1");
+    const narrativeKey = strategyKeys.narrative("strategy-user", "strategy-1", {
+      provider: "openai",
+      model: "m",
+    });
+    const seed = () => {
+      queryClient.setQueryData(briefKey, { stale: true });
+      queryClient.setQueryData(narrativeKey, { stale: true });
+    };
+    const { result } = renderHook(() => useUpdateStrategy("strategy-1"), {
+      wrapper: makeWrapper(queryClient),
+    });
+
+    // 메타데이터만 저장 — 소스가 그대로이므로 브리핑·해설 캐시를 건드리지 않는다.
+    seed();
+    await act(async () => {
+      await result.current.mutateAsync({ name: "Renamed strategy" });
+    });
+    expect(queryClient.getQueryState(briefKey)?.isInvalidated).toBe(false);
+    expect(queryClient.getQueryData(narrativeKey)).toEqual({ stale: true });
+
+    // 소스 저장 — 옛 소스로 낸 브리핑은 무효화, 해설은 제거.
+    seed();
+    await act(async () => {
+      await result.current.mutateAsync({ pine_source: "//@version=5\nstrategy('B')" });
+    });
+    expect(queryClient.getQueryState(briefKey)?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryData(narrativeKey)).toBeUndefined();
+  });
+
+  it("useUpdateStrategy refetches an open narrative panel right after a pine_source save", async () => {
+    const oldNarrative = { old: true } as unknown as StrategyNarrative;
+    const newNarrative = { old: false } as unknown as StrategyNarrative;
+    getStrategyNarrativeMock.mockResolvedValueOnce(oldNarrative).mockResolvedValue(newNarrative);
+    updateStrategyMock.mockResolvedValue({ id: "strategy-1" } as StrategyResponse);
+    const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+    // 해설 패널과 저장 버튼은 다른 컴포넌트다 — 저장이 패널을 다시 그려 주지 않는다.
+    const panel = renderHook(() => useStrategyNarrative("strategy-1", true), {
+      wrapper: makeWrapper(queryClient),
+    });
+    const editor = renderHook(() => useUpdateStrategy("strategy-1"), {
+      wrapper: makeWrapper(queryClient),
+    });
+    await waitFor(() => expect(panel.result.current.data).toBe(oldNarrative));
+
+    await act(async () => {
+      await editor.result.current.mutateAsync({ pine_source: "//@version=5\nstrategy('B')" });
+    });
+
+    await waitFor(() => expect(panel.result.current.data).toBe(newNarrative));
+    expect(getStrategyNarrativeMock).toHaveBeenCalledTimes(2);
   });
 
   it("useDeleteStrategy keeps the delete API boundary and cache keys aligned", async () => {

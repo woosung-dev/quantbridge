@@ -278,9 +278,16 @@ export function useUpdateStrategy(
       const token = await getToken();
       return updateStrategy(id, body, token);
     },
-    onSuccess: (updated) => {
+    onSuccess: (updated, body) => {
       qc.invalidateQueries({ queryKey: strategyKeys.lists(uid) });
       qc.setQueryData(strategyKeys.detail(uid, updated.id), updated);
+      // [ADR-040] 소스가 바뀌면 옛 소스로 낸 브리핑·해설을 버린다. 메타데이터 저장은 소스가 그대로라 건드리지 않는다.
+      // 해설은 reset — 열려 있는 패널만 즉시 새로 부르고(옛 해설을 남기지 않는다), 닫힌 패널은 데이터만
+      // 비워 다음에 열 때 부른다. remove 는 열린 패널에 알리지 않아 다음 렌더까지 옛 해설이 남는다.
+      if (body.pine_source !== undefined) {
+        qc.invalidateQueries({ queryKey: strategyKeys.brief(uid, updated.id) });
+        qc.resetQueries({ queryKey: [...strategyKeys.all(uid), "narrative", updated.id] });
+      }
       opts.onSuccess?.(updated);
     },
     onError: (err) => opts.onError?.(err),
