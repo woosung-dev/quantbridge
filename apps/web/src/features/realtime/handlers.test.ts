@@ -45,7 +45,7 @@ describe("handleRealtimeEvent", () => {
     expect(queryClient.invalidateQueries).toHaveBeenCalledWith({ queryKey });
   });
 
-  it("session_state는 상세와 목록 키를 함께 invalidate한다", () => {
+  it("session_state는 상세·이벤트·목록 키를 함께 invalidate한다", () => {
     const queryClient = makeQueryClient();
     handleRealtimeEvent(queryClient, userId, {
       v: 1,
@@ -57,7 +57,11 @@ describe("handleRealtimeEvent", () => {
     expect(queryClient.invalidateQueries).toHaveBeenNthCalledWith(1, {
       queryKey: liveSessionKeys.state(userId, "session-1"),
     });
+    // 이벤트 INSERT 와 state upsert 는 한 커밋이라 events 도 같이 무효화해야 한다.
     expect(queryClient.invalidateQueries).toHaveBeenNthCalledWith(2, {
+      queryKey: liveSessionKeys.events(userId, "session-1"),
+    });
+    expect(queryClient.invalidateQueries).toHaveBeenNthCalledWith(3, {
       queryKey: liveSessionKeys.list(userId),
     });
   });

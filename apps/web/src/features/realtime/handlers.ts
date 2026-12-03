@@ -28,6 +28,10 @@ export function handleRealtimeEvent(
       void queryClient.invalidateQueries({
         queryKey: liveSessionKeys.state(userId, envelope.payload.session_id),
       });
+      // 이벤트 INSERT 와 state upsert 는 같은 커밋이다 — events 를 같이 비워야 Recent Events·Timeline 이 30초 폴링을 기다리지 않는다.
+      void queryClient.invalidateQueries({
+        queryKey: liveSessionKeys.events(userId, envelope.payload.session_id),
+      });
       void queryClient.invalidateQueries({
         queryKey: liveSessionKeys.list(userId),
       });
