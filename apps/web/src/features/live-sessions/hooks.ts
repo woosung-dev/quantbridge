@@ -209,6 +209,24 @@ function makePositionsFetcher(sessionId: string, getToken: TokenGetter) {
   };
 }
 
+/**
+ * 한 LiveSignalSession 의 포지션 대조 조회 정의 — liveSessionStateQuery 와 같은 이유로 한 자리에 둔다.
+ * 단건 훅(useLiveSessionPositions)과 팬아웃(useLiveSessionsPositions)이 같은 캐시 항목을 공유한다.
+ * H-2: `getToken` 은 queryFn 에만 들어가고 queryKey 에는 넣지 않는다.
+ */
+export function liveSessionPositionsQuery(
+  uid: string,
+  sessionId: string | null,
+  getToken: TokenGetter,
+) {
+  return {
+    queryKey: liveSessionKeys.positions(uid, sessionId ?? ""),
+    queryFn: makePositionsFetcher(sessionId ?? "", getToken),
+    enabled: Boolean(sessionId),
+    refetchInterval: positionsRefetchInterval,
+  };
+}
+
 function makeAccountPositionsFetcher(accountId: string, getToken: TokenGetter) {
   return async () => {
     const token = await getToken();
@@ -466,12 +484,7 @@ export function useLiveSessionPositions(
   sessionId: string | null,
 ): UseQueryResult<LiveSessionPositions, Error> {
   const { uid, getToken } = useAuthCtx();
-  return useQuery({
-    queryKey: liveSessionKeys.positions(uid, sessionId ?? ""),
-    queryFn: makePositionsFetcher(sessionId ?? "", getToken),
-    enabled: Boolean(sessionId),
-    refetchInterval: positionsRefetchInterval,
-  });
+  return useQuery(liveSessionPositionsQuery(uid, sessionId, getToken));
 }
 
 /** 활성 세션의 포지션 대조를 같은 query cache에서 팬아웃해 세션별 행으로 합친다. */
@@ -487,12 +500,7 @@ export function useLiveSessionsPositions(
     [sessions],
   );
   return useQueries({
-    queries: sessions.map((session) => ({
-      queryKey: liveSessionKeys.positions(uid, session.id),
-      queryFn: makePositionsFetcher(session.id, getToken),
-      enabled: Boolean(session.id),
-      refetchInterval: positionsRefetchInterval,
-    })),
+    queries: sessions.map((session) => liveSessionPositionsQuery(uid, session.id, getToken)),
     combine,
   });
 }
