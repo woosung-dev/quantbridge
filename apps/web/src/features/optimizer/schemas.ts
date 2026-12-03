@@ -37,6 +37,17 @@ const strictDecimalInput = z
 export const OptimizationKindSchema = z.enum(["grid_search", "bayesian", "genetic"]);
 export type OptimizationKind = z.infer<typeof OptimizationKindSchema>;
 
+/**
+ * 방식별 평가 상한 — BE 미러(optimizer/engine/grid_search.py `_MAX_GRID_CELLS` ·
+ * bayesian.py `_MAX_BAYESIAN_EVALUATIONS` · genetic.py `_MAX_GENETIC_EVALUATIONS`).
+ * 폼 검증·input 속성·문구가 전부 이 값을 쓴다. BE 상한을 바꾸면 여기만 고친다.
+ */
+export const OPTIMIZER_EVALUATION_CAP: Record<OptimizationKind, number> = {
+  grid_search: 9,
+  bayesian: 100,
+  genetic: 100,
+};
+
 export const BayesianAcquisitionSchema = z.enum(["EI", "UCB", "PI"]);
 export type BayesianAcquisition = z.infer<typeof BayesianAcquisitionSchema>;
 

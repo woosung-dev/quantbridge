@@ -235,6 +235,26 @@ describe("OptimizerPageView", () => {
     }
   });
 
+  it("방식별 평가 상한(9 · 100 · 100)을 셀렉트 힌트·헤더 칩·정책 문구에 인쇄한다", () => {
+    const { container } = render(<OptimizerPageView />);
+
+    expect(
+      screen.getByRole("option", { name: `${OPTIMIZATION_KIND_LABEL.grid_search} (최대 9조합)` }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("option", { name: `${OPTIMIZATION_KIND_LABEL.bayesian} (최대 100회 평가)` }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("option", { name: `${OPTIMIZATION_KIND_LABEL.genetic} (최대 100회 평가)` }),
+    ).toBeInTheDocument();
+    const chips = Array.from(container.querySelectorAll(".chip")).map((el) => el.textContent);
+    expect(chips).toContain("그리드 최대 9조합");
+    expect(chips).toContain("베이지안 · 유전 최대 100회 평가");
+    expect(container).toHaveTextContent(
+      "지금 고른 그리드 탐색은 조합 수가 9개를 넘으면 제출이 거부됩니다. 베이지안 탐색과 유전 알고리즘은 조합 대신 평가 횟수로 끊으며 상한은 100회입니다.",
+    );
+  });
+
   it("OptimizerRunList는 선택 및 알고리즘 상태와 무관하게 남아 있다", () => {
     render(<OptimizerPageView />);
 

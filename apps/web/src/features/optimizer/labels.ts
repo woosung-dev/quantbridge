@@ -2,12 +2,13 @@
 // 프로토타입 원장은 screen-09-optimizer-list.html(목록) 과 screen-10-optimizer-detail.html(상세) 이다.
 
 import type { StatusLabelWithIcon } from "@/lib/labels";
-import type {
-  BayesianPrior,
-  OptimizationDirection,
-  OptimizationKind,
-  OptimizationObjectiveMetric,
-  OptimizationStatus,
+import {
+  type BayesianPrior,
+  OPTIMIZER_EVALUATION_CAP,
+  type OptimizationDirection,
+  type OptimizationKind,
+  type OptimizationObjectiveMetric,
+  type OptimizationStatus,
 } from "./schemas";
 
 /**
@@ -158,5 +159,4 @@ export const OPTIMIZER_BACKTEST_PICKER_NOTE =
   "목록에는 완료된 백테스트만 나옵니다. 실행 중이거나 실패한 백테스트는 최적화의 기준이 될 수 없습니다. 최대 낙폭을 목표로 고르면 방향은 최소화가 기본값입니다.";
 
 /** 방식별 상한. screen-09-optimizer-list.html:1231 · 원문 2문장 그대로다 */
-export const OPTIMIZER_LIMIT_NOTE =
-  "지금 고른 그리드 탐색은 조합 수가 9개를 넘으면 제출이 거부됩니다. 베이지안 탐색과 유전 알고리즘은 조합 대신 평가 횟수로 끊으며 상한은 100회입니다.";
+export const OPTIMIZER_LIMIT_NOTE = `지금 고른 그리드 탐색은 조합 수가 ${OPTIMIZER_EVALUATION_CAP.grid_search}개를 넘으면 제출이 거부됩니다. 베이지안 탐색과 유전 알고리즘은 조합 대신 평가 횟수로 끊으며 상한은 ${OPTIMIZER_EVALUATION_CAP.bayesian}회입니다.`;
