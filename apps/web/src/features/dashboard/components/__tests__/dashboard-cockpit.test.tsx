@@ -372,6 +372,53 @@ describe("DashboardCockpit — 최근 실행 원장", () => {
     expect(screen.getByTestId("runs-empty")).toBeInTheDocument();
     expect(screen.getByText("아직 실행한 작업이 없습니다.")).toBeInTheDocument();
   });
+
+  // 「모른다」를 「없다」로 그리지 않는다 — 한 원장이 비고 다른 원장이 로딩·실패인 경우.
+  const OPTIMIZATIONS_EMPTY = {
+    data: { items: [] },
+    isLoading: false,
+    isError: false,
+    error: null,
+    refetch: vi.fn(),
+  };
+
+  it("백테스트 로딩 중 + 최적화 0건이면 빈 상태 대신 스켈레톤을 그린다", () => {
+    useBacktestsMock.mockReturnValue({
+      data: undefined,
+      isLoading: true,
+      isPending: true,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+    useOptimizationRunsMock.mockReturnValue(OPTIMIZATIONS_EMPTY);
+    const { container } = render(<DashboardCockpit />);
+    expect(screen.queryByTestId("runs-empty")).not.toBeInTheDocument();
+    expect(screen.getByTestId("runs-skeleton")).toBeInTheDocument();
+    expect(container.querySelector(".pager")?.textContent).toContain("불러오는 중");
+  });
+
+  it("백테스트 실패 + 최적화 0건이면 빈 상태 대신 실패한 원장만 오류로 그린다", () => {
+    useBacktestsMock.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isError: true,
+      error: new Error("boom"),
+      refetch: vi.fn(),
+    });
+    useOptimizationRunsMock.mockReturnValue(OPTIMIZATIONS_EMPTY);
+    const { container } = render(<DashboardCockpit />);
+    expect(screen.queryByTestId("runs-empty")).not.toBeInTheDocument();
+    const box = screen.getByTestId("runs-error");
+    expect(box.textContent).toContain("백테스트 원장");
+    expect(box.textContent).not.toContain("최적화 원장");
+    // card-sub·pager 의 백테스트 전체 수도 0 이 아니라 확인 불가로 보인다.
+    const runsSub = Array.from(container.querySelectorAll(".card-sub")).find((el) =>
+      el.textContent?.includes("백테스트 전체"),
+    );
+    expect(runsSub?.textContent).toContain("확인 불가");
+    expect(container.querySelector(".pager")?.textContent).toContain("확인 불가");
+  });
 });
 
 describe("DashboardCockpit — [BL-429] 최적화 행 성과: 없음과 0 을 구분한다", () => {
