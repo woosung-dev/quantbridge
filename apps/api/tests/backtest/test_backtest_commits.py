@@ -76,7 +76,7 @@ async def test_submit_calls_repo_commit() -> None:
     await svc.submit(req, user_id=strategy.user_id, idempotency_key=None)
 
     repo.create.assert_awaited_once()
-    repo.commit.assert_awaited_once()  # ← LESSON-019
+    assert repo.commit.await_count == 2  # create 확정 + celery_task_id 기록  # ← LESSON-019
 
 
 @pytest.mark.asyncio
@@ -221,3 +221,78 @@ async def test_delete_terminal_calls_repo_commit() -> None:
 
     repo.delete.assert_awaited_once()
     repo.commit.assert_awaited_once()
+
+
+class _OrderRecordingDispatcher:
+    """dispatch 시점에 이미 commit 이 끝났는지 기록하는 가짜 dispatcher."""
+
+    def __init__(self, events: list[str], *, fail: bool = False) -> None:
+        self.events = events
+        self.fail = fail
+
+    def dispatch_backtest(self, _backtest_id) -> str:
+        self.events.append("dispatch")
+        if self.fail:
+            raise RuntimeError("broker down")
+        return "task-id-123"
+
+
+def _pine_submit_case(*, fail: bool):
+    from src.backtest.service import BacktestService
+
+    events: list[str] = []
+    repo = AsyncMock()
+    repo.create.side_effect = lambda _bt: events.append("create")
+    repo.commit.side_effect = lambda: events.append("commit")
+    repo.fail.side_effect = lambda *_a, **kw: events.append(f"fail:{kw['where_status']}")
+
+    strategy = _make_strategy()
+    strategy_version = StrategyVersion(
+        id=uuid4(),
+        strategy_id=strategy.id,
+        pine_source=strategy.pine_source,
+        source_hash="a" * 64,
+    )
+    strategy.strategy_version_id = strategy_version.id
+    strategy_repo = AsyncMock()
+    strategy_repo.find_by_id_and_owner = AsyncMock(return_value=strategy)
+    strategy_repo.get_version_by_id = AsyncMock(return_value=strategy_version)
+
+    svc = BacktestService(
+        repo=repo,
+        strategy_repo=strategy_repo,
+        ohlcv_provider=AsyncMock(),
+        dispatcher=_OrderRecordingDispatcher(events, fail=fail),
+    )
+    return svc, repo, strategy, events
+
+
+@pytest.mark.asyncio
+async def test_pine_submit_commits_queued_row_before_dispatch() -> None:
+    """worker 가 즉시 시작해도 QUEUED 행을 읽도록 commit 뒤에 dispatch 한다."""
+    svc, repo, strategy, events = _pine_submit_case(fail=False)
+
+    await svc.submit(_make_request(strategy.id), user_id=strategy.user_id, idempotency_key=None)
+
+    assert events == ["create", "commit", "dispatch", "commit"]
+    repo.rollback.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_pine_submit_dispatch_failure_marks_queued_row_failed() -> None:
+    """commit 된 행은 rollback 으로 지울 수 없다 — dispatch 실패면 QUEUED→FAILED 로 닫는다."""
+    from src.backtest.exceptions import TaskDispatchError
+
+    svc, repo, strategy, events = _pine_submit_case(fail=True)
+
+    with pytest.raises(TaskDispatchError):
+        await svc.submit(_make_request(strategy.id), user_id=strategy.user_id, idempotency_key=None)
+
+    assert events == [
+        "create",
+        "commit",
+        "dispatch",
+        f"fail:{BacktestStatus.QUEUED}",
+        "commit",
+    ]
+    repo.rollback.assert_not_called()

@@ -14,6 +14,7 @@ stateDiagram-v2
     [*] --> QUEUED : submit()
     QUEUED --> RUNNING : worker pickup
     QUEUED --> CANCELLING : cancel() (queued)
+    QUEUED --> FAILED : dispatch 실패
     RUNNING --> COMPLETED : engine 성공 + trades insert
     RUNNING --> FAILED : engine 예외 / stale reclaim
     RUNNING --> CANCELLING : cancel() (running)
@@ -40,6 +41,7 @@ stateDiagram-v2
 | from                   | to                     | 가드                                                                         |
 | ---------------------- | ---------------------- | ---------------------------------------------------------------------------- |
 | QUEUED → RUNNING       | worker pickup          | 조건부 UPDATE `WHERE status='queued'` (다른 워커 동시 pickup 방지)           |
+| QUEUED → FAILED        | dispatch 실패          | 행을 commit 한 뒤 publish 한다. publish 실패 시 조건부 UPDATE `WHERE status='queued'` + commit. 옵티마이저·스트레스 테스트도 같다 |
 | RUNNING → COMPLETED    | engine 성공            | 조건부 UPDATE `WHERE status='running'` + trade bulk insert (단일 트랜잭션)   |
 | RUNNING → FAILED       | engine 예외            | 조건부 UPDATE; rows=0이면 이미 cancel 처리됨 → 무시                          |
 | (any) → CANCELLING     | cancel 요청            | 현 상태가 terminal이면 거부 (409)                                            |
@@ -216,6 +218,7 @@ stateDiagram-v2
 stateDiagram-v2
     [*] --> QUEUED : submit() (Celery dispatch)
     QUEUED --> RUNNING : worker pickup
+    QUEUED --> FAILED : dispatch 실패
     RUNNING --> COMPLETED : 모든 evaluation 완료
     RUNNING --> FAILED : 실행 예외
 ```
@@ -233,6 +236,7 @@ stateDiagram-v2
 stateDiagram-v2
     [*] --> QUEUED : submit()
     QUEUED --> RUNNING : worker pickup
+    QUEUED --> FAILED : dispatch 실패
     RUNNING --> COMPLETED
     RUNNING --> FAILED
 ```

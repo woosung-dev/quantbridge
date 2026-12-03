@@ -281,15 +281,17 @@ class BacktestService:
             config=config_payload,
         )
         await self.repo.create(bt)
-
+        # worker가 즉시 시작해도 QUEUED row를 읽도록 publish 전에 확정한다.
+        await self.repo.commit()
         try:
-            task_id = self.dispatcher.dispatch_backtest(bt.id)
+            bt.celery_task_id = self.dispatcher.dispatch_backtest(bt.id)
         except Exception as exc:
-            await self.repo.rollback()
             logger.exception("task_dispatch_failed")
+            await self.repo.fail(
+                bt.id, error="Task dispatch failed", where_status=BacktestStatus.QUEUED
+            )
+            await self.repo.commit()
             raise TaskDispatchError() from exc
-
-        bt.celery_task_id = task_id
         await self.repo.commit()
         return BacktestCreatedResponse(
             backtest_id=bt.id, status=bt.status, created_at=bt.created_at
