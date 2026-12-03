@@ -31,8 +31,6 @@ from src.trading.models import (
 from src.trading.providers import (
     BybitDemoProvider,
     BybitFuturesProvider,
-    BybitLiveProvider,
-    Credentials,
     FixtureExchangeProvider,
     OrderSubmit,
 )
@@ -83,43 +81,12 @@ class TestProviderDispatchPolicy:
         assert issubclass(BybitDemoOnlyError, ProviderError)
 
 
-class TestBybitLiveProviderBlock:
-    """직접 legacy provider를 호출해도 CCXT 이전에 제품 정책으로 막힌다."""
+class TestBybitLiveDispatchBlock:
+    """Bybit live 계정은 provider 인스턴스를 만들기 전에 제품 정책으로 막힌다."""
 
     def test_bybit_live_dispatch_is_blocked(self) -> None:
         with pytest.raises(BybitDemoOnlyError):
             _provider_for_account_and_leverage(ExchangeName.bybit, ExchangeMode.live, False)
-
-    @pytest.mark.asyncio
-    async def test_bybit_live_create_order_raises_provider_error(self) -> None:
-        """legacy provider의 create_order는 안전한 기본 credentials여도 차단한다."""
-        provider = BybitLiveProvider()
-        creds = Credentials(api_key="k", api_secret="s")
-        submit = OrderSubmit(
-            symbol="BTCUSDT",
-            side=OrderSide.buy,
-            type=OrderType.market,
-            quantity=Decimal("0.001"),
-            price=None,
-        )
-        with pytest.raises(BybitDemoOnlyError):
-            await provider.create_order(creds, submit)
-
-    @pytest.mark.asyncio
-    async def test_bybit_live_cancel_order_raises_provider_error(self) -> None:
-        """legacy provider의 cancel_order도 차단한다."""
-        provider = BybitLiveProvider()
-        creds = Credentials(api_key="k", api_secret="s")
-        with pytest.raises(BybitDemoOnlyError):
-            await provider.cancel_order(creds, "fake-id", "BTC/USDT")
-
-    @pytest.mark.asyncio
-    async def test_bybit_live_fetch_order_raises_provider_error(self) -> None:
-        """legacy provider의 fetch_order도 차단한다."""
-        provider = BybitLiveProvider()
-        creds = Credentials(api_key="k", api_secret="s")
-        with pytest.raises(BybitDemoOnlyError):
-            await provider.fetch_order(creds, "fake-id", "BTCUSDT")
 
 
 class TestHasLeverageHelper:

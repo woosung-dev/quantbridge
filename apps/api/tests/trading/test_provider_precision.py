@@ -113,29 +113,6 @@ async def test_bybit_futures_submits_precision_string(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_okx_legacy_provider_is_blocked_before_precision_or_ccxt(monkeypatch):
-    from src.trading.exceptions import BybitDemoOnlyError
-    from src.trading.providers import OkxDemoProvider
-
-    okx_factory = AsyncMock()
-    monkeypatch.setattr(providers.ccxt_async, "okx", okx_factory)
-
-    order = OrderSubmit(
-        symbol="BTC/USDT",
-        side=OrderSide.sell,
-        type=OrderType.limit,
-        quantity=_QTY,
-        price=_PRICE,
-    )
-    with pytest.raises(BybitDemoOnlyError):
-        await OkxDemoProvider().create_order(
-            Credentials(api_key="k", api_secret="s", passphrase="p"), order
-        )
-
-    okx_factory.assert_not_called()
-
-
-@pytest.mark.asyncio
 async def test_market_order_price_stays_none(monkeypatch):
     """price=None(시장가) 은 precision 변환 없이 None 유지."""
     ex = ccxt_async.bybit()
