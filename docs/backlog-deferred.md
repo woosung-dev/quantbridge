@@ -220,9 +220,9 @@ rewrites 를 안 넘김, 2026-08-07 실측 · ★★) · FastAPI/OIDC 로 인증
 **원인 / 영향:** 이미 등재된 "inc/dec 계약이 multiprocess 에서 절대값을 보장하지 못한다" 의
 **새 증거 2건**이다. (a) 직전 회차는 "0 인데 실제 1"(양의 편향)이었는데 이번엔 **음수 -2.0** —
 편향이 양방향이다. (b) ★**구조적 비대칭** — `inc` 지점은 **1 곳**(`order_service.py:432`),
-`dec` 지점은 **약 18 곳**(`tasks/trading.py` 8 · `tasks/live_signal.py` 3 ·
-`conditional_entry_janitor.py` 3 · `websocket/{reconciliation,state_handler}.py` 2 · `router.py` 1 …).
-1:18 이면 어느 dec 하나가 중복 발화해도 음수로 샌다.
+`dec` 지점은 **약 17 곳**(`tasks/trading.py` 8 · `tasks/live_signal.py` 3 ·
+`conditional_entry_janitor.py` 2 · `websocket/{reconciliation,state_handler}.py` 2 · `router.py` 1 …).
+1:17 이면 어느 dec 하나가 중복 발화해도 음수로 샌다.
 
 **권장 접근:** dec 를 단일 지점(terminal 전이 훅)으로 모으거나, Gauge 를 버리고
 `created - terminal` 두 Counter 의 차분으로 렌더한다. **음수는 그 자체로 계약 위반 신호다.**
@@ -310,7 +310,7 @@ BL-563 이 같은 조건을 다른 각도에서 이미 경고하고 있다("`str
 문제는 **회수 경로가 없다**는 것이지 삼킨 것이 아니다.
 
 ★**이 한계는 write-back 이 만든 것이 아니다** — 같은 훅을 쓰는 기존 3 사이트
-(`tasks/trading.py:526,867` · `conditional_entry_janitor.py:154`)도 동일하다. write-back 이
+(`tasks/trading.py:526,867`)도 동일하다(janitor 는 2026-12-03 부터 이 헬퍼를 직접 부른다). write-back 이
 그 사실을 counter 로 **보이게** 만들었을 뿐이다.
 
 **권장 접근:** `sweep_closed_pnl` 과 같은 모양의 비트 스윕 — `filled` + `trailing_stop IS NOT NULL`

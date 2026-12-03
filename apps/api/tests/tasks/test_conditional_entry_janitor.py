@@ -18,6 +18,7 @@ from src.common.metrics import qb_live_conditional_reconcile_errors_total
 from src.core.config import settings
 from src.strategy.models import ParseStatus, PineVersion, Strategy
 from src.tasks import conditional_entry_janitor as janitor_module
+from src.tasks import live_signal as live_signal_module
 from src.trading.encryption import EncryptionService
 from src.trading.models import (
     ExchangeAccount,
@@ -136,6 +137,9 @@ def _patch_task(
     )
     monkeypatch.setattr("src.trading.registry.dispatch", dispatch)
     monkeypatch.setattr(janitor_module, "qb_active_orders", SimpleNamespace(dec=dec))
+    # probe 가 terminal 이면 전이·gauge dec 는 `live_signal._write_back_confirmed_terminal`
+    # 이 한다. 부재(`probe is None`) 분기의 dec 만 janitor 에 남아 있어 둘 다 같은 spy 로 잡는다.
+    monkeypatch.setattr(live_signal_module, "qb_active_orders", SimpleNamespace(dec=dec))
     return dec, dispatch
 
 
@@ -254,6 +258,65 @@ async def test_janitor_transitions_form_two_only_after_terminal_probe(
     # ★실제 helper 를 지나 예약까지 갔는가. `hook_order` 에 `idempotency_key` 를 빼면
     #   helper 가 조건부 진입으로 못 알아보고 조용히 return 해 이 단언이 깨진다.
     assert [kw["args"] for kw in reversal_enqueued] == [[str(order.id)]]
+
+
+@pytest.mark.asyncio
+async def test_janitor_isolates_each_fill_hook_failure_like_write_back_helper(
+    db_session: AsyncSession,
+    conditional_entry_factory,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """trailing 훅이 던져도 closed-pnl·반전 계측은 예약되고 실패는 훅 stage 로 센다.
+
+    ★예전 janitor 는 훅 셋을 격리 없이 불러, 첫 훅 예외가 나머지를 건너뛰고 커밋 뒤의
+    바깥 except 로 떨어져 `janitor_probe` 로 잘못 분류됐다.
+    """
+    order = await conditional_entry_factory(exchange_order_id="exchange-hook")
+    await db_session.commit()
+
+    class _Provider:
+        async def fetch_order_by_client_id(
+            self, _creds: object, _client_order_id: str, _symbol: str, *, trigger: bool = False
+        ) -> OrderStatusFetch:
+            return OrderStatusFetch(
+                exchange_order_id="exchange-hook",
+                status="filled",
+                filled_price=Decimal("101"),
+                filled_quantity=Decimal("0.001"),
+                raw={},
+            )
+
+    from src.tasks import trading as trading_module
+
+    trailing = MagicMock(side_effect=RuntimeError("trailing enqueue failed"))
+    closed_pnl = MagicMock()
+    monkeypatch.setattr(trading_module, "_enqueue_trailing_if_intended", trailing)
+    monkeypatch.setattr(trading_module, "_enqueue_closed_pnl_refresh", closed_pnl)
+    reversal_enqueued: list[dict] = []
+    monkeypatch.setattr(
+        trading_module.measure_conditional_reversal_task,
+        "apply_async",
+        lambda **kw: reversal_enqueued.append(kw),
+    )
+    dec, _ = _patch_task(monkeypatch, db_session, _Provider)
+    probe_metric = qb_live_conditional_reconcile_errors_total.labels(stage="janitor_probe")
+    hook_metric = qb_live_conditional_reconcile_errors_total.labels(
+        stage="terminal_hook_trailing_failed"
+    )
+    probe_before = probe_metric._value.get()
+    hook_before = hook_metric._value.get()
+
+    result = await janitor_module._async_conditional_entry_janitor()
+    await db_session.refresh(order)
+
+    assert result == {"repaired": 0, "rejected": 0, "terminal": 1}
+    assert order.state == OrderState.filled
+    dec.assert_called_once()
+    trailing.assert_called_once()
+    closed_pnl.assert_called_once()
+    assert [kw["args"] for kw in reversal_enqueued] == [[str(order.id)]]
+    assert hook_metric._value.get() == hook_before + 1
+    assert probe_metric._value.get() == probe_before
 
 
 @pytest.mark.asyncio

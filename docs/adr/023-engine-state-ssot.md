@@ -46,7 +46,7 @@ flowchart LR
 ```
 
 **돌아오는 길이 0곳이다.** 체결을 원장에 쓰는 자리는 **6곳**이다 — `live_signal.py:998` ·
-`conditional_entry_janitor.py:130` · `trading.py:472` · `trading.py:820` ·
+`conditional_entry_janitor.py:131` · `trading.py:472` · `trading.py:820` ·
 `websocket/reconciliation.py:234` · `websocket/state_handler.py:236`. 그중 **엔진으로 돌아가는
 것은 하나도 없다.**
 
