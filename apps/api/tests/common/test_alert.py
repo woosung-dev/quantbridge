@@ -7,6 +7,7 @@ codex G0/G1 결정 반영:
 - 503 retry once
 - best-effort policy — _PENDING_ALERTS module-level set 으로 task 보존
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -34,7 +35,9 @@ def settings_without_slack(monkeypatch: pytest.MonkeyPatch) -> Settings:
     return Settings()
 
 
-def _make_mock_client(handler: Any, *, transport_kwargs: dict[str, Any] | None = None) -> httpx.AsyncClient:
+def _make_mock_client(
+    handler: Any, *, transport_kwargs: dict[str, Any] | None = None
+) -> httpx.AsyncClient:
     """httpx.MockTransport 로 wrapping 한 AsyncClient."""
     transport = httpx.MockTransport(handler)
     return httpx.AsyncClient(transport=transport, **(transport_kwargs or {}))
@@ -126,10 +129,7 @@ async def test_bounded_semaphore_caps_concurrent_sends_at_8(
         service = SlackAlertService(settings_with_slack, client=client)
 
         # 12 동시 send
-        tasks = [
-            asyncio.create_task(service.send("info", f"t{i}", "m", None))
-            for i in range(12)
-        ]
+        tasks = [asyncio.create_task(service.send("info", f"t{i}", "m", None)) for i in range(12)]
         # 모두 in-flight 또는 semaphore 대기 상태가 되도록 잠시 대기
         await asyncio.sleep(0.1)
         # 그 후 release → 8 동시 → 다음 4 → 종료
@@ -150,9 +150,7 @@ async def test_send_critical_alert_convenience(settings_with_slack: Settings) ->
         return httpx.Response(200)
 
     async with _make_mock_client(handler) as client:
-        result = await send_critical_alert(
-            settings_with_slack, "t", "m", None, client=client
-        )
+        result = await send_critical_alert(settings_with_slack, "t", "m", None, client=client)
 
     assert result is True
     body = captured[0].read()
@@ -206,3 +204,46 @@ async def test_send_returns_false_on_persistent_503(settings_with_slack: Setting
         service = SlackAlertService(settings_with_slack, client=client)
         result = await service.send("critical", "t", "m", None)
     assert result is False
+
+
+@pytest.mark.asyncio
+async def test_webhook_url_never_leaks_into_logs_on_failure(
+    settings_with_slack: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """보안 회귀 — Slack 실패 로그에 웹훅 URL(비밀) 평문 노출 금지.
+
+    httpx HTTPStatusError str 은 요청 URL 을 포함하므로 raw 예외를 로깅하면
+    웹훅 URL 이 누출된다(telegram_alert 의 bot token 누출과 같은 경로).
+    """
+    from src.common import alert as alert_module
+
+    webhook = settings_with_slack.slack_webhook_url
+    assert webhook is not None
+    secret = webhook.get_secret_value()
+
+    logged: list[str] = []
+
+    def fake_warning(msg: str, *args: Any, **kwargs: Any) -> None:
+        logged.append(msg % args)
+
+    monkeypatch.setattr(alert_module.logger, "warning", fake_warning)
+
+    def handler_4xx(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(404, json={"error": "channel_not_found"})
+
+    def handler_503(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(503, json={"error": "throttled"})
+
+    for handler in (handler_4xx, handler_503):
+        async with _make_mock_client(handler) as client:
+            result = await SlackAlertService(settings_with_slack, client=client).send(
+                "critical", "t", "m", None
+            )
+        assert result is False
+
+    assert len(logged) == 2  # 로깅 자체는 발생
+    all_log_text = "\n".join(logged)
+    assert "slack_alert_failed" in all_log_text
+    assert secret not in all_log_text, "웹훅 URL 이 로그에 노출됨"
+    assert "hooks.slack.com" not in all_log_text, "웹훅 URL 이 로그에 노출됨"
