@@ -573,6 +573,26 @@ describe("코드 전략 작업 공간", () => {
     );
   });
 
+  it("저장하면 백테스트 화면 전략 칩이 읽는 상세 캐시도 무효화한다", async () => {
+    const { client } = setup([saved()], [], STRATEGY_ID, { staleTime: 60_000 });
+    await ready();
+    // 백테스트 상세(backtest-strategy-link)가 먼저 채워 둔 옛 이름 캐시.
+    const detailKey = codeStrategyKeys.detail("user-1", STRATEGY_ID);
+    // 키 문자열 값은 바뀌지 않는다(기존 캐시 정체성 유지).
+    expect(detailKey).toEqual(["code-strategies", "user-1", "detail", STRATEGY_ID]);
+    expect(codeStrategyKeys.list("user-1")).toEqual(["code-strategies", "user-1", "list"]);
+    client.setQueryData(detailKey, saved());
+    fireEvent.change(screen.getByLabelText("전략 이름"), { target: { value: "새 이름" } });
+    fireEvent.click(screen.getByRole("button", { name: "새 버전 저장" }));
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith(
+        `/api/v1/strategies/code/${STRATEGY_ID}`,
+        expect.objectContaining({ method: "PUT" }),
+      ),
+    );
+    await waitFor(() => expect(client.getQueryState(detailKey)?.isInvalidated).toBe(true));
+  });
+
   it("목록의 최신 버전이 바뀌어도 화면에서 검토한 버전으로 백테스트를 요청한다", async () => {
     const original = saved();
     const { client } = setup([original], [], STRATEGY_ID);

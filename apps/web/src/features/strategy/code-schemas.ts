@@ -113,8 +113,11 @@ export const CodePeriodSchema = z
   })
   .refine((v) => v.end > v.start, { message: "종료일은 시작일 뒤여야 합니다." });
 
+// 코드 전략 캐시 키의 유일한 팩토리. 저장은 `all` 로 목록과 상세를 함께 무효화한다.
 export const codeStrategyKeys = {
-  list: (userId: string) => ["code-strategies", userId, "list"] as const,
+  all: (userId: string) => ["code-strategies", userId] as const,
+  list: (userId: string) => [...codeStrategyKeys.all(userId), "list"] as const,
+  detail: (userId: string, id: string) => [...codeStrategyKeys.all(userId), "detail", id] as const,
   page: (userId: string, offset: number, selectedId?: string) =>
     offset === 0 && !selectedId
       ? codeStrategyKeys.list(userId)

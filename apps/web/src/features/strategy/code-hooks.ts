@@ -232,7 +232,7 @@ export function useCodeWorkspace(initialStrategyId?: string) {
       setSelected(item);
       setDraft(fromSaved(item));
       setGenerated(null);
-      await client.invalidateQueries({ queryKey: codeStrategyKeys.list(uid) });
+      await client.invalidateQueries({ queryKey: codeStrategyKeys.all(uid) });
     },
   });
   const backtest = useMutation({
