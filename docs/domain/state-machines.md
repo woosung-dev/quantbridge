@@ -14,6 +14,7 @@ stateDiagram-v2
     [*] --> QUEUED : submit()
     QUEUED --> RUNNING : worker pickup
     QUEUED --> CANCELLING : cancel() (queued)
+    QUEUED --> FAILED : dispatch 실패
     RUNNING --> COMPLETED : engine 성공 + trades insert
     RUNNING --> FAILED : engine 예외 / stale reclaim
     RUNNING --> CANCELLING : cancel() (running)
@@ -28,11 +29,11 @@ stateDiagram-v2
 
 | 상태         | 의미                                      | 진입 조건                                  | 종결 조건                                               |
 | ------------ | ----------------------------------------- | ------------------------------------------ | ------------------------------------------------------- |
-| `QUEUED`     | Celery 큐 등록됨, 워커 pickup 대기        | `submit()` 직후                            | 워커 pickup → RUNNING 또는 cancel → CANCELLING          |
+| `QUEUED`     | Celery 큐 등록됨, 워커 pickup 대기        | `submit()` 직후                            | 워커 pickup → RUNNING, cancel → CANCELLING, dispatch 실패 → FAILED |
 | `RUNNING`    | 워커가 실행 중                            | 워커 `_execute()` 진입 시 조건부 UPDATE    | engine 완료/예외 또는 cancel                            |
 | `CANCELLING` | 사용자 cancel 요청 — transient            | `BacktestService.cancel()` 호출            | 워커 3-guard에서 CANCELLED 또는 fallback 실패 시 FAILED |
 | `COMPLETED`  | engine 성공 + metrics + trades 모두 저장  | engine result + trade insert 단일 트랜잭션 | terminal                                                |
-| `FAILED`     | engine 예외, stale reclaim, fallback 실패 | 예외 catch 또는 reclaim hook               | terminal                                                |
+| `FAILED`     | engine 예외, stale reclaim, fallback 실패, dispatch 실패 | 예외 catch, reclaim hook 또는 submit 의 dispatch 실패 | terminal                                                |
 | `CANCELLED`  | 사용자 cancel 종결                        | 3-guard 또는 finalize_cancelled fallback   | terminal                                                |
 
 ### 전이 가드 (Service 책임)
@@ -40,6 +41,7 @@ stateDiagram-v2
 | from                   | to                     | 가드                                                                         |
 | ---------------------- | ---------------------- | ---------------------------------------------------------------------------- |
 | QUEUED → RUNNING       | worker pickup          | 조건부 UPDATE `WHERE status='queued'` (다른 워커 동시 pickup 방지)           |
+| QUEUED → FAILED        | dispatch 실패          | 행을 commit 한 뒤 publish 한다. publish 실패 시 조건부 UPDATE `WHERE status='queued'` + commit. 옵티마이저·스트레스 테스트도 같다 |
 | RUNNING → COMPLETED    | engine 성공            | 조건부 UPDATE `WHERE status='running'` + trade bulk insert (단일 트랜잭션)   |
 | RUNNING → FAILED       | engine 예외            | 조건부 UPDATE; rows=0이면 이미 cancel 처리됨 → 무시                          |
 | (any) → CANCELLING     | cancel 요청            | 현 상태가 terminal이면 거부 (409)                                            |
@@ -216,6 +218,7 @@ stateDiagram-v2
 stateDiagram-v2
     [*] --> QUEUED : submit() (Celery dispatch)
     QUEUED --> RUNNING : worker pickup
+    QUEUED --> FAILED : dispatch 실패
     RUNNING --> COMPLETED : 모든 evaluation 완료
     RUNNING --> FAILED : 실행 예외
 ```
@@ -233,6 +236,7 @@ stateDiagram-v2
 stateDiagram-v2
     [*] --> QUEUED : submit()
     QUEUED --> RUNNING : worker pickup
+    QUEUED --> FAILED : dispatch 실패
     RUNNING --> COMPLETED
     RUNNING --> FAILED
 ```

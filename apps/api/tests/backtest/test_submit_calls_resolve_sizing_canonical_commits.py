@@ -123,7 +123,7 @@ async def test_submit_live_mirror_persists_sizing_canonical_to_bt_config() -> No
     assert "default_qty_value" not in bt.config
 
     # LESSON-019 commit spy
-    repo.commit.assert_awaited_once()
+    assert repo.commit.await_count == 2  # create 확정 + celery_task_id 기록
 
 
 # 2. Pine 명시 strategy → bt.config 에 default_qty_* 저장 + sizing_source="pine".
@@ -141,7 +141,7 @@ async def test_submit_pine_full_persists_pine_canonical() -> None:
     assert bt.config["default_qty_value"] == 5000.0
     assert "live_position_size_pct" not in bt.config
 
-    repo.commit.assert_awaited_once()
+    assert repo.commit.await_count == 2  # create 확정 + celery_task_id 기록
 
 
 # 3. request.trading_sessions 가 strategy.trading_sessions 보다 우선.
@@ -171,4 +171,4 @@ async def test_submit_fallback_sizing_source() -> None:
     # trading_sessions 미명시 → strategy 도 빈 list → bt.config 에 키 자체 미존재.
     assert "trading_sessions" not in bt.config
 
-    repo.commit.assert_awaited_once()
+    assert repo.commit.await_count == 2  # create 확정 + celery_task_id 기록
