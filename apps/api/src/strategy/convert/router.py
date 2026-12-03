@@ -11,7 +11,7 @@ from src.common.rate_limit import limiter
 from src.strategy.convert.dependencies import get_convert_service
 from src.strategy.convert.schemas import ConvertIndicatorRequest, ConvertIndicatorResponse
 from src.strategy.convert.service import ConvertService
-from src.strategy.http_errors import opaque_http_error
+from src.strategy.http_errors import is_provider_timeout, opaque_http_error
 
 logger = logging.getLogger(__name__)
 
@@ -35,6 +35,14 @@ def convert_indicator(
             detail={"code": "convert_invalid_strategy", "detail": str(exc)},
         ) from exc
     except RuntimeError as exc:
+        if is_provider_timeout(exc):
+            raise opaque_http_error(
+                logger,
+                504,
+                "llm_provider_timeout",
+                "LLM 변환 provider 응답 시간이 초과됐습니다. 잠시 후 다시 시도해 주세요.",
+                exc,
+            ) from exc
         raise opaque_http_error(
             logger,
             503,

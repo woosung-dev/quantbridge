@@ -7,6 +7,8 @@ from uuid import uuid4
 
 from fastapi import HTTPException
 
+from src.strategy.narrative.providers import ProviderCallError
+
 
 def opaque_http_error(
     logger: logging.Logger, status_code: int, code: str, message: str, exc: Exception
@@ -23,3 +25,12 @@ def opaque_http_error(
         status_code=status_code,
         detail={"code": code, "detail": message, "error_id": error_id},
     )
+
+
+def is_provider_timeout(exc: Exception) -> bool:
+    """provider 가 시간 안에 답하지 않았는가 — 503(쓸 수 없음)과 504(늦음)를 가른다.
+
+    ★`complete_json` 은 마지막 provider 의 실패 분류를 던진다. 앞 provider 가 timeout 이어도
+    마지막이 `unavailable` 이면 503 이다.
+    """
+    return isinstance(exc, ProviderCallError) and exc.category == "timeout"

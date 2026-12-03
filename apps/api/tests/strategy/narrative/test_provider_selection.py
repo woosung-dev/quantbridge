@@ -531,6 +531,21 @@ def test_timeout_is_separate_from_provider_unavailability(monkeypatch, caplog):
     assert "temporary-test-secret" not in caplog.text + str(error.value)
 
 
+@pytest.mark.parametrize("sdk", ["anthropic", "openai"])
+def test_sdk_api_timeout_is_classified_as_timeout(sdk):
+    """Anthropic·OpenAI 의 `APITimeoutError` 는 httpx 하위가 아니고 상태 코드도 없다.
+
+    명시 분류가 없으면 「unavailable」로 접혀 라우터가 504 대신 503 을 낸다.
+    """
+    import anthropic
+    import httpx
+    import openai
+
+    module = anthropic if sdk == "anthropic" else openai
+    exc = module.APITimeoutError(request=httpx.Request("POST", "https://example.test"))
+    assert P._safe_failure(exc).category == "timeout"
+
+
 def test_strict_helper_fills_nested_objects():
     """중첩 object/array 까지 채워야 한다 — 하나라도 빠지면 OpenAI 가 400 을 준다."""
     nested = {
