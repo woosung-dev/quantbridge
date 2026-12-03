@@ -17,7 +17,8 @@ export const strategyKeys = {
   parse: (userId: string) => [...strategyKeys.all(userId), "parse"] as const,
   // provider 모델 카탈로그 — 전략과 무관하지만 같은 feature 가 쓴다.
   llmModels: (userId: string) => [...strategyKeys.all(userId), "llm-models"] as const,
-  // [ADR-040] 전략 브리핑 — 전략 id 단위. 소스가 바뀌면 detail 무효화와 함께 갱신된다.
+  // [ADR-040] 전략 브리핑 — 전략 id 단위. detail 하위가 아니라 detail 무효화로는 안 갱신된다 —
+  // pine_source 저장 시 `useUpdateStrategy` 가 brief 를 무효화하고 narrative(id 접두)를 reset 한다.
   brief: (userId: string, id: string) => [...strategyKeys.all(userId), "brief", id] as const,
   // [ADR-040] 해설 층 — brief 와 **다른 키**다. 해설만 실패해도 브리핑 캐시가 안 죽는다.
   // ★고른 모델이 **키에 들어간다.** 안 넣으면 모델을 바꿔도 직전 모델의 답이 캐시에서 나온다
