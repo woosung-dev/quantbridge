@@ -264,8 +264,13 @@ def _fake_engine_factory(db_session: AsyncSession):
 
 
 @pytest.fixture
-async def binance_pending_order(db_session: AsyncSession):
-    """Binance legacy account의 pending Order — egress 없이 rejected 되어야 한다."""
+def legacy_exchange() -> ExchangeName:
+    return ExchangeName.binance
+
+
+@pytest.fixture
+async def binance_pending_order(db_session: AsyncSession, legacy_exchange: ExchangeName):
+    """legacy(binance·okx) account의 pending Order — egress 없이 rejected 되어야 한다."""
     crypto = EncryptionService(settings.trading_encryption_keys)
 
     user = User(
@@ -288,7 +293,7 @@ async def binance_pending_order(db_session: AsyncSession):
 
     account = ExchangeAccount(
         user_id=user.id,
-        exchange=ExchangeName.binance,  # 미지원 (Sprint 22)
+        exchange=legacy_exchange,  # 미지원 (Sprint 22)
         mode=ExchangeMode.demo,
         api_key_encrypted=crypto.encrypt("k"),
         api_secret_encrypted=crypto.encrypt("s"),
@@ -357,6 +362,7 @@ async def bybit_live_pending_order(db_session: AsyncSession):
     return order
 
 
+@pytest.mark.parametrize("legacy_exchange", [ExchangeName.binance, ExchangeName.okx])
 @pytest.mark.asyncio
 async def test_legacy_exchange_routes_to_rejected_before_credential_decrypt(
     db_session: AsyncSession,
