@@ -56,8 +56,8 @@ from src.backtest.schemas import (
     TradeOhlcvResponse,
 )
 from src.backtest.serializers import (
-    _parse_utc_iso,
     dedupe_engine_warnings,
+    equity_curve_from_jsonb,
     equity_curve_to_jsonb,
     metrics_from_jsonb,
     metrics_summary_from_jsonb,
@@ -1081,11 +1081,8 @@ class BacktestService:
                 metrics_out = BacktestMetricsOut(**{**asdict(m), **overrides})
             if bt.equity_curve:
                 equity_out = [
-                    EquityPoint(
-                        timestamp=_parse_utc_iso(ts),
-                        value=Decimal(v),
-                    )
-                    for ts, v in bt.equity_curve
+                    EquityPoint(timestamp=ts, value=v)
+                    for ts, v in equity_curve_from_jsonb(bt.equity_curve)
                 ]
         return BacktestDetail(
             id=bt.id,
