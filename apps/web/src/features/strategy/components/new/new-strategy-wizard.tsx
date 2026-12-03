@@ -146,10 +146,7 @@ export function NewStrategyWizard() {
 
   const trimmedName = name.trim();
   const canSave =
-    trimmedName.length > 0 &&
-    pineSource.trim().length > 0 &&
-    parseResult?.status === "ok" &&
-    parseResult.unsupported_builtins.length === 0;
+    trimmedName.length > 0 && pineSource.trim().length > 0 && parseResult?.is_runnable === true;
 
   const handleSave = () => {
     if (!canSave || create.isPending) return;

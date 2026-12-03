@@ -77,7 +77,11 @@ import { NewStrategyWizard } from "@/features/strategy/components/new/new-strate
 
 const parseMock = vi.mocked(parseStrategy);
 const valid = ParsePreviewResponseSchema.parse({ status: "ok", pine_version: "v5" });
-const invalid = ParsePreviewResponseSchema.parse({ status: "error", pine_version: "v5" });
+const invalid = ParsePreviewResponseSchema.parse({
+  status: "error",
+  pine_version: "v5",
+  is_runnable: false,
+});
 let queryClient: QueryClient;
 let originalScrollIntoView: PropertyDescriptor | undefined;
 const scrollIntoView = vi.fn();
@@ -138,6 +142,7 @@ describe("새 전략 — 현재 원문에 대한 파싱 판정", () => {
       const line = source.split("\n").indexOf("bad token") + 1;
       return ParsePreviewResponseSchema.parse({
         status: "error",
+        is_runnable: false,
         pine_version: "v5",
         errors: [{ code: "SYNTAX_ERROR", message: "bad token", line }],
       });
@@ -155,6 +160,7 @@ describe("새 전략 — 현재 원문에 대한 파싱 판정", () => {
     const initial = deferred();
     const nextResult = ParsePreviewResponseSchema.parse({
       status: "error",
+      is_runnable: false,
       pine_version: "v5",
       errors: [{ code: "SYNTAX_ERROR", message: "bad token", line: 3 }],
     });
@@ -183,6 +189,7 @@ describe("새 전략 — 현재 원문에 대한 파싱 판정", () => {
   it("구조화된 서버 행으로 이동하고 editor에 맡긴다", async () => {
     const locatedError = ParsePreviewResponseSchema.parse({
       status: "error",
+      is_runnable: false,
       pine_version: "v5",
       errors: [{ code: "SYNTAX_ERROR", message: "bad token", line: 7 }],
     });
@@ -203,6 +210,7 @@ describe("새 전략 — 현재 원문에 대한 파싱 판정", () => {
   it("editor가 마운트되지 않았거나 모델이 없으면 Pine 소스 section에 focus한다", async () => {
     const locatedError = ParsePreviewResponseSchema.parse({
       status: "error",
+      is_runnable: false,
       pine_version: "v5",
       errors: [{ code: "SYNTAX_ERROR", message: "bad token", line: 3 }],
     });
@@ -276,6 +284,21 @@ describe("새 전략 — 현재 원문에 대한 파싱 판정", () => {
     });
     await tick();
     expect(screen.getByTestId("parse-status")).toHaveTextContent("error");
+    expect(screen.getByRole("button", { name: "판정 저장" })).toBeDisabled();
+  });
+
+  it("파싱은 됐어도 실행 불가 판정이면 저장하지 않는다", async () => {
+    parseMock.mockResolvedValue(
+      ParsePreviewResponseSchema.parse({
+        status: "ok",
+        pine_version: "v5",
+        unsupported_builtins: ["request.security"],
+        is_runnable: false,
+      }),
+    );
+    renderWizard();
+    await input("A");
+    expect(screen.getByTestId("parse-status")).toHaveTextContent("ok");
     expect(screen.getByRole("button", { name: "판정 저장" })).toBeDisabled();
   });
 

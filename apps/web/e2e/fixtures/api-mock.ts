@@ -103,7 +103,7 @@ export function makeParsePreview(opts: {
     exit_count: 1,
     functions_used: ["ta.sma", "ta.crossover"],
     unsupported_builtins: opts.unsupported ?? [],
-    is_runnable: (opts.unsupported ?? []).length === 0,
+    is_runnable: (opts.status ?? "ok") === "ok" && (opts.unsupported ?? []).length === 0,
   };
 }
 

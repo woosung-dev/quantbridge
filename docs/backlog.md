@@ -289,7 +289,7 @@
 **Priority:** P3
 **출처:** 2026-08-30 n14 `convert-reach` lane 의 diff 를 사람이 읽다가 발견 (코드 대조 확인)
 
-**증상 (실측):** `parse-result-panel.tsx` 가 변환 버튼을 **`SupportedBody` 안에서만** 렌더한다. 그런데 그 분기의 게이트는 `supported = status === "ok" && unsupported_builtins.length === 0` 이다. ⇒ `declaration.kind === "indicator"` 이면서 **미지원 builtin 을 함께 가진** 스크립트는 `UnsupportedBody` 로 떨어져 **변환 버튼이 안 보인다.** 그 사용자는 [BL-834] ⑶ 이 없애려던 바로 그 경로 — 백테스트를 제출해 422 를 받아야만 버튼을 만나는 경로 — 로 되돌아간다.
+**증상 (실측):** `parse-result-panel.tsx` 가 변환 버튼을 **`SupportedBody` 안에서만** 렌더한다. 그런데 그 분기의 게이트는 BE 판정 `supported = is_runnable === true`(= `status == ok` 이고 미지원 builtin 0개) 이다. ⇒ `declaration.kind === "indicator"` 이면서 **미지원 builtin 을 함께 가진** 스크립트는 `UnsupportedBody` 로 떨어져 **변환 버튼이 안 보인다.** 그 사용자는 [BL-834] ⑶ 이 없애려던 바로 그 경로 — 백테스트를 제출해 422 를 받아야만 버튼을 만나는 경로 — 로 되돌아간다.
 **권장 접근:** 변환 블록을 두 분기의 **공통 자리**(카드 본문)로 올린다. ★조건은 `declaration.kind` 하나로 유지해라 — `unsupported_builtins` 를 조건에 섞으면 「indicator 가 아닌데 미지원인 스크립트」에까지 indicator→strategy 변환을 권하게 된다.
 
 **상태:** 🔵 ACTIVE — 2026-08-30 등재, 미수리
