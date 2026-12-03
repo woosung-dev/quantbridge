@@ -147,18 +147,20 @@ async def test_submit_grid_search_calls_repo_commit() -> None:
     await svc.submit_grid_search(req, user_id=user_id)
 
     repo.create.assert_awaited_once()
-    repo.commit.assert_awaited_once()  # ← broken bug 재발 방어 (LESSON-019)
+    assert (
+        repo.commit.await_count == 2
+    )  # create 확정 + celery_task_id 기록  # ← broken bug 재발 방어 (LESSON-019)
     assert len(dispatcher.dispatched) == 1
 
 
 # ===========================================================================
-# Test 2 — dispatcher raise → repo.rollback 호출 + commit 호출 안 함
+# Test 2 — dispatcher raise → QUEUED 행을 FAILED 로 닫고 commit
 # ===========================================================================
 
 
 @pytest.mark.asyncio
-async def test_submit_grid_search_dispatcher_raise_rolls_back() -> None:
-    """LESSON-019: dispatch 실패 → repo.rollback + commit 호출 X (StressTest 패턴 mirror)."""
+async def test_submit_grid_search_dispatcher_raise_marks_failed() -> None:
+    """dispatch 실패 → 이미 commit 된 QUEUED 행을 repo.fail(where_status=QUEUED) 후 commit."""
     user_id = uuid4()
     bt = _make_backtest_row(user_id=user_id)
 
@@ -189,8 +191,10 @@ async def test_submit_grid_search_dispatcher_raise_rolls_back() -> None:
         await svc.submit_grid_search(req, user_id=user_id)
 
     repo.create.assert_awaited_once()
-    repo.rollback.assert_awaited_once()
-    repo.commit.assert_not_called()  # ← dispatch fail 후 commit 금지
+    repo.rollback.assert_not_called()
+    repo.fail.assert_awaited_once()
+    assert repo.fail.await_args.kwargs["where_status"] == OptimizationStatus.QUEUED
+    assert repo.commit.await_count == 2  # create 확정 + FAILED 확정
 
 
 # ===========================================================================
@@ -399,13 +403,13 @@ async def test_submit_bayesian_calls_repo_commit() -> None:
     await svc.submit_bayesian(req, user_id=user_id)
 
     repo.create.assert_awaited_once()
-    repo.commit.assert_awaited_once()
+    assert repo.commit.await_count == 2  # create 확정 + celery_task_id 기록
     assert len(dispatcher.dispatched) == 1
 
 
 @pytest.mark.asyncio
-async def test_submit_bayesian_dispatcher_raise_rolls_back() -> None:
-    """LESSON-019: bayesian dispatch 실패 → repo.rollback + commit X."""
+async def test_submit_bayesian_dispatcher_raise_marks_failed() -> None:
+    """bayesian dispatch 실패 → QUEUED 행을 repo.fail 후 commit (rollback X)."""
     user_id = uuid4()
     bt = _make_backtest_row(user_id=user_id)
 
@@ -433,8 +437,10 @@ async def test_submit_bayesian_dispatcher_raise_rolls_back() -> None:
         await svc.submit_bayesian(req, user_id=user_id)
 
     repo.create.assert_awaited_once()
-    repo.rollback.assert_awaited_once()
-    repo.commit.assert_not_called()
+    repo.rollback.assert_not_called()
+    repo.fail.assert_awaited_once()
+    assert repo.fail.await_args.kwargs["where_status"] == OptimizationStatus.QUEUED
+    assert repo.commit.await_count == 2  # create 확정 + FAILED 확정
 
 
 @pytest.mark.asyncio
@@ -643,13 +649,13 @@ async def test_submit_genetic_calls_repo_commit() -> None:
     await svc.submit_genetic(req, user_id=user_id)
 
     repo.create.assert_awaited_once()
-    repo.commit.assert_awaited_once()
+    assert repo.commit.await_count == 2  # create 확정 + celery_task_id 기록
     assert len(dispatcher.dispatched) == 1
 
 
 @pytest.mark.asyncio
-async def test_submit_genetic_dispatcher_raise_rolls_back() -> None:
-    """LESSON-019: genetic dispatch 실패 → repo.rollback + commit X."""
+async def test_submit_genetic_dispatcher_raise_marks_failed() -> None:
+    """genetic dispatch 실패 → QUEUED 행을 repo.fail 후 commit (rollback X)."""
     user_id = uuid4()
     bt = _make_backtest_row(user_id=user_id)
 
@@ -677,8 +683,10 @@ async def test_submit_genetic_dispatcher_raise_rolls_back() -> None:
         await svc.submit_genetic(req, user_id=user_id)
 
     repo.create.assert_awaited_once()
-    repo.rollback.assert_awaited_once()
-    repo.commit.assert_not_called()
+    repo.rollback.assert_not_called()
+    repo.fail.assert_awaited_once()
+    assert repo.fail.await_args.kwargs["where_status"] == OptimizationStatus.QUEUED
+    assert repo.commit.await_count == 2  # create 확정 + FAILED 확정
 
 
 @pytest.mark.asyncio
@@ -811,3 +819,75 @@ async def test_run_genetic_fail_calls_repo_commit(
 
     assert len(call_kwargs["error_message"]) <= MAX_ERROR_MESSAGE_LEN
     assert call_kwargs["error_message"].startswith("long genetic internal stack")
+
+
+class _OrderRecordingDispatcher:
+    """dispatch 시점에 이미 commit 이 끝났는지 기록하는 가짜 dispatcher."""
+
+    def __init__(self, events: list[str], *, fail: bool = False) -> None:
+        self.events = events
+        self.fail = fail
+
+    def dispatch_optimization(self, _run_id: UUID) -> str:
+        self.events.append("dispatch")
+        if self.fail:
+            raise RuntimeError("broker down")
+        return "task-id-opt-123"
+
+
+def _grid_submit_case(
+    *, fail: bool
+) -> tuple[OptimizerService, AsyncMock, Backtest, CreateOptimizationRunRequest, list[str]]:
+    user_id = uuid4()
+    bt = _make_backtest_row(user_id=user_id)
+    backtest_repo = AsyncMock()
+    backtest_repo.get_by_id.return_value = bt
+
+    events: list[str] = []
+    repo = AsyncMock()
+    repo.create.side_effect = lambda _run: events.append("create")
+    repo.commit.side_effect = lambda: events.append("commit")
+    repo.fail.side_effect = lambda *_a, **kw: events.append(f"fail:{kw['where_status']}")
+
+    svc = _build_service(
+        repo=repo,
+        backtest_repo=backtest_repo,
+        strategy_repo=AsyncMock(),
+        ohlcv_provider=AsyncMock(),
+        dispatcher=_OrderRecordingDispatcher(events, fail=fail),
+    )
+    req = CreateOptimizationRunRequest(
+        backtest_id=bt.id,
+        kind=OptimizationKindOut.GRID_SEARCH,
+        param_space=_make_param_space(),
+    )
+    return svc, repo, bt, req, events
+
+
+@pytest.mark.asyncio
+async def test_submit_commits_queued_run_before_dispatch() -> None:
+    """worker 가 즉시 시작해도 QUEUED 행을 읽도록 commit 뒤에 dispatch 한다."""
+    svc, repo, bt, req, events = _grid_submit_case(fail=False)
+
+    await svc.submit_grid_search(req, user_id=bt.user_id)
+
+    assert events == ["create", "commit", "dispatch", "commit"]
+    repo.rollback.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_submit_dispatch_failure_marks_queued_run_failed() -> None:
+    """commit 된 행은 rollback 으로 지울 수 없다 — dispatch 실패면 QUEUED→FAILED 로 닫는다."""
+    svc, repo, bt, req, events = _grid_submit_case(fail=True)
+
+    with pytest.raises(OptimizationTaskDispatchError):
+        await svc.submit_grid_search(req, user_id=bt.user_id)
+
+    assert events == [
+        "create",
+        "commit",
+        "dispatch",
+        f"fail:{OptimizationStatus.QUEUED}",
+        "commit",
+    ]
+    repo.rollback.assert_not_called()

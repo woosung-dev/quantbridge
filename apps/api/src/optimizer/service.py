@@ -150,15 +150,19 @@ class OptimizerService:
             param_space=data.param_space.model_dump(mode="json"),
         )
         await self.repo.create(run)
-
+        # worker가 즉시 시작해도 QUEUED row를 읽도록 publish 전에 확정한다.
+        await self.repo.commit()
         try:
-            task_id = self.dispatcher.dispatch_optimization(run.id)
+            run.celery_task_id = self.dispatcher.dispatch_optimization(run.id)
         except Exception as exc:
-            await self.repo.rollback()
             logger.exception("optimizer_task_dispatch_failed")
+            await self.repo.fail(
+                run.id,
+                error_message="Task dispatch failed",
+                where_status=OptimizationStatus.QUEUED,
+            )
+            await self.repo.commit()
             raise OptimizationTaskDispatchError() from exc
-
-        run.celery_task_id = task_id
         await self.repo.commit()
         return self._to_response(run, bt)
 
