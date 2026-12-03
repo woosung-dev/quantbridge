@@ -366,6 +366,31 @@ describe("StrategyList — 01 필터 구획 (screen-06 재도입)", () => {
     );
   });
 
+  // 서버 prefetch 키(strategies/page.tsx)와 같아야 hydrate 캐시가 쓰인다 — 값 전체를 리터럴로 고정한다.
+  it("목록 query 는 페이지 크기·archived 제외·정규화된 정렬을 그대로 담는다", () => {
+    mockUseStrategies.mockReturnValue(makeMulti());
+    renderList();
+    expect(mockUseStrategies).toHaveBeenLastCalledWith({
+      limit: 20,
+      offset: 0,
+      is_archived: false,
+      order_by: "updated_at",
+      order: "desc",
+    });
+
+    cleanup();
+    queryString = "order_by=name&order=desc";
+    mockUseStrategies.mockReturnValue(makeMulti());
+    renderList();
+    expect(mockUseStrategies).toHaveBeenLastCalledWith({
+      limit: 20,
+      offset: 0,
+      is_archived: false,
+      order_by: "name",
+      order: "asc",
+    });
+  });
+
   it("파라미터 열과 세 수명주기 칩을 렌더한다", () => {
     mockUseStrategies.mockReturnValue({
       ...makeMulti(),
