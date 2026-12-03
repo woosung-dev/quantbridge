@@ -88,6 +88,22 @@ def track_pending_alert(task: asyncio.Task[Any]) -> None:
     task.add_done_callback(_on_done)
 
 
+def _safe_err(exc: BaseException) -> str:
+    """예외를 로그 안전한 문자열로 — URL(비밀 포함) 노출 차단.
+
+    httpx 의 ``HTTPStatusError`` str 은 ``... for url '<요청 URL>'`` 형태로 URL 을
+    평문 노출한다. Slack 은 웹훅 URL 자체가, Telegram 은 URL 안의 bot token 이 비밀이다.
+    ``RetryError`` 도 last_attempt 의 예외를 감싸 동일 누출. 따라서 raw str 대신
+    예외 클래스명 + (가능 시) status code 만 기록한다.
+    """
+    if isinstance(exc, RetryError):
+        inner = exc.last_attempt.exception() if exc.last_attempt else None
+        return f"RetryError({_safe_err(inner)})" if inner else "RetryError"
+    if isinstance(exc, httpx.HTTPStatusError):
+        return f"HTTPStatusError(status={exc.response.status_code})"
+    return type(exc).__name__
+
+
 def _cap_context(
     ctx: dict[str, Any] | None,
     *,
@@ -171,13 +187,13 @@ class SlackAlertService:
             logger.warning("slack_alert_timeout severity=%s title=%s", severity, title)
             return False
         except RetryError as exc:
-            # tenacity 재시도 소진 시 RetryError
-            logger.warning("slack_alert_failed_retry severity=%s err=%s", severity, exc)
+            # tenacity 재시도 소진 시 RetryError. _safe_err: 웹훅 URL 노출 차단.
+            logger.warning("slack_alert_failed_retry severity=%s err=%s", severity, _safe_err(exc))
             return False
         except httpx.HTTPError as exc:
             # codex G2 #5 fix: tenacity reraise=True 시 마지막 HTTPError 가 그대로 전파.
-            # send() 의 "False 반환" 계약을 지키기 위해 catch.
-            logger.warning("slack_alert_failed_http severity=%s err=%s", severity, exc)
+            # send() 의 "False 반환" 계약을 지키기 위해 catch. _safe_err: 웹훅 URL 노출 차단.
+            logger.warning("slack_alert_failed_http severity=%s err=%s", severity, _safe_err(exc))
             return False
 
     async def _send_with_semaphore(self, url: str, payload: dict[str, Any]) -> bool:

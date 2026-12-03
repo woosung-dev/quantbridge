@@ -29,7 +29,7 @@ from tenacity import (
     wait_fixed,
 )
 
-from src.common.alert import _cap_context
+from src.common.alert import _cap_context, _safe_err
 from src.core.config import Settings
 
 logger = logging.getLogger(__name__)
@@ -47,22 +47,6 @@ _TELEGRAM_API_BASE = "https://api.telegram.org"
 # 동시 send burst 상한 — worker 프로세스별 8 (alert.py 의 _SEND_SEMAPHORE 와 별도 인스턴스).
 _SEND_SEMAPHORE = asyncio.Semaphore(8)
 _SEND_TIMEOUT_S = 15.0
-
-
-def _safe_err(exc: BaseException) -> str:
-    """예외를 로그 안전한 문자열로 — URL(토큰 포함) 노출 차단.
-
-    httpx 의 ``HTTPStatusError`` str 은 ``... for url 'https://api.telegram.org/
-    bot<TOKEN>/sendMessage'`` 형태로 bot token 을 평문 노출한다. ``RetryError`` 도
-    last_attempt 의 예외를 감싸 동일 누출. 따라서 raw str 대신 예외 클래스명 +
-    (가능 시) status code 만 기록한다.
-    """
-    if isinstance(exc, RetryError):
-        inner = exc.last_attempt.exception() if exc.last_attempt else None
-        return f"RetryError({_safe_err(inner)})" if inner else "RetryError"
-    if isinstance(exc, httpx.HTTPStatusError):
-        return f"HTTPStatusError(status={exc.response.status_code})"
-    return type(exc).__name__
 
 
 def _format_text(
