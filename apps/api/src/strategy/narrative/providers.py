@@ -29,6 +29,7 @@ from typing import Any, Literal
 
 import anthropic
 import httpx
+import openai
 from google import genai
 from google.genai import types as genai_types
 from openai import OpenAI
@@ -43,6 +44,13 @@ _ANTHROPIC_TRANSIENT = (
     anthropic.APITimeoutError,
     anthropic.RateLimitError,
     anthropic.InternalServerError,
+)
+
+_SDK_TIMEOUTS = (
+    TimeoutError,
+    httpx.TimeoutException,
+    anthropic.APITimeoutError,
+    openai.APITimeoutError,
 )
 
 KNOWN_PROVIDERS = ("anthropic", "openai", "gemini")
@@ -148,7 +156,9 @@ def _safe_failure(exc: Exception) -> ProviderCallError:
         return exc
     code = getattr(exc, "code", None) or getattr(exc, "status_code", None)
     status = code if isinstance(code, int) else None
-    if status in (408, 504) or isinstance(exc, (TimeoutError, httpx.TimeoutException)):
+    # ★Anthropic·OpenAI SDK 의 `APITimeoutError` 는 httpx 예외를 감싸 다시 던진다 — httpx 하위가
+    #   아니고 상태 코드도 없어서 명시하지 않으면 「unavailable」로 접힌다.
+    if status in (408, 504) or isinstance(exc, _SDK_TIMEOUTS):
         category: ProviderFailureCategory = "timeout"
     elif status == 403:
         category = "forbidden"
@@ -364,7 +374,7 @@ def _call_gemini(
             payload = json.loads(response.text)
             if not isinstance(payload, dict):
                 raise ValueError("JSON 객체가 아닙니다")
-        except (ValueError, TypeError):
+        except ValueError, TypeError:
             raise ProviderCallError("validation", metadata=metadata) from None
         return JsonCompletion(payload=payload, provider="gemini", **metadata)
     finally:
