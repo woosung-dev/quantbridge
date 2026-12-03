@@ -18,10 +18,20 @@ import pytest
 from src.auth.exceptions import GeoBlockedCountryError
 from src.auth.repository import UserRepository
 from src.auth.service import UserService
+from src.strategy.repository import StrategyRepository
+from src.trading.repositories.live_signal_session_repository import (
+    LiveSignalSessionRepository,
+)
+from src.trading.repositories.webhook_secret_repository import WebhookSecretRepository
 
 
 def _service(db_session) -> UserService:
-    return UserService(user_repo=UserRepository(db_session))
+    return UserService(
+        user_repo=UserRepository(db_session),
+        strategy_repo=StrategyRepository(db_session),
+        live_session_repo=LiveSignalSessionRepository(db_session),
+        webhook_secret_repo=WebhookSecretRepository(db_session),
+    )
 
 
 @pytest.mark.asyncio
