@@ -202,7 +202,7 @@ function InProgressCard({ status }: { status: "queued" | "running" | "cancelling
         </div>
         <div className="sk sk-line" style={{ width: "58%" }} aria-hidden="true" />
         <p className="state-note" style={{ marginTop: 12 }}>
-          {label}입니다. 결과가 준비되면 자동으로 화면이 채워집니다. 30초 간격으로 다시 확인합니다.
+          {label}입니다. 결과가 준비되면 화면이 자동으로 채워집니다.
         </p>
       </div>
     </section>
