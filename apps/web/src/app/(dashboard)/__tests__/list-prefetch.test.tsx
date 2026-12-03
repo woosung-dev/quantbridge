@@ -46,7 +46,7 @@ import type { BacktestListResponse } from "@/features/backtest/schemas";
 import { listStrategies } from "@/features/strategy/api";
 import { strategyKeys } from "@/features/strategy/query-keys";
 import type { StrategyListResponse } from "@/features/strategy/schemas";
-import { resolveStrategySort } from "@/features/strategy/sort";
+import { buildStrategyListQuery } from "@/features/strategy/sort";
 import { getServerAuth } from "@/lib/auth-server";
 
 type SearchParams = Record<string, string | string[] | undefined>;
@@ -118,16 +118,14 @@ describe("[BL-786] 목록 서버 prefetch queryKey", () => {
     ]);
   });
 
-  it("strategy — 서버 키는 클라이언트 목록 리터럴의 정규화 값과 같다", async () => {
+  it("strategy — 서버 키는 클라이언트의 공용 목록 생성자와 같다", async () => {
     prepareSuccessfulPrefetch();
 
     const element = await renderStrategies({ order_by: "sharpe_ratio", order: "asc" });
-    const sort = resolveStrategySort("sharpe_ratio", "asc");
 
-    // strategy는 서버와 클라이언트가 각자 객체를 조립한다.
-    // 따라서 공용 생성자가 없는 지금은 값 비교가 두 리터럴의 드리프트를 잡는 계약이다.
+    // 값 자체(limit 20 · is_archived false)는 strategy-list.test.tsx 가 리터럴로 고정한다.
     expect(getPrefetchedKeys(element)).toEqual([
-      strategyKeys.list("u1", { limit: 20, offset: 0, is_archived: false, ...sort }),
+      strategyKeys.list("u1", buildStrategyListQuery("sharpe_ratio", "asc")),
     ]);
   });
 
@@ -142,14 +140,13 @@ describe("[BL-786] 목록 서버 prefetch queryKey", () => {
     ]);
   });
 
-  it("strategy — 정렬이 없으면 resolveStrategySort 기본값으로 키를 만든다", async () => {
+  it("strategy — 정렬이 없으면 기본 정렬로 키를 만든다", async () => {
     prepareSuccessfulPrefetch();
 
     const element = await renderStrategies();
-    const sort = resolveStrategySort(undefined, undefined);
 
     expect(getPrefetchedKeys(element)).toEqual([
-      strategyKeys.list("u1", { limit: 20, offset: 0, is_archived: false, ...sort }),
+      strategyKeys.list("u1", buildStrategyListQuery(undefined, undefined)),
     ]);
   });
 
@@ -167,10 +164,9 @@ describe("[BL-786] 목록 서버 prefetch queryKey", () => {
     prepareSuccessfulPrefetch();
 
     const element = await renderStrategies({ order_by: ["total_return", "무시될값"] });
-    const sort = resolveStrategySort("total_return", undefined);
 
     expect(getPrefetchedKeys(element)).toEqual([
-      strategyKeys.list("u1", { limit: 20, offset: 0, is_archived: false, ...sort }),
+      strategyKeys.list("u1", buildStrategyListQuery("total_return", undefined)),
     ]);
   });
 
@@ -189,10 +185,9 @@ describe("[BL-786] 목록 서버 prefetch queryKey", () => {
     prepareSuccessfulPrefetch();
 
     const element = await renderStrategies({ order_by: "존재하지않는컬럼" });
-    const sort = resolveStrategySort("존재하지않는컬럼", undefined);
 
     expect(getPrefetchedKeys(element)).toEqual([
-      strategyKeys.list("u1", { limit: 20, offset: 0, is_archived: false, ...sort }),
+      strategyKeys.list("u1", buildStrategyListQuery("존재하지않는컬럼", undefined)),
     ]);
   });
 
@@ -234,10 +229,9 @@ describe("[BL-786] 목록 서버 prefetch queryKey", () => {
     prepareSuccessfulPrefetch(null);
 
     const element = await renderStrategies();
-    const sort = resolveStrategySort(undefined, undefined);
 
     expect(getPrefetchedKeys(element)).toEqual([
-      strategyKeys.list("anon", { limit: 20, offset: 0, is_archived: false, ...sort }),
+      strategyKeys.list("anon", buildStrategyListQuery(undefined, undefined)),
     ]);
   });
 
@@ -256,10 +250,9 @@ describe("[BL-786] 목록 서버 prefetch queryKey", () => {
     prepareSuccessfulPrefetch("u1", "strategy-token");
 
     await renderStrategies({ order_by: "name" });
-    const sort = resolveStrategySort("name", undefined);
 
     expect(mockedListStrategies).toHaveBeenCalledWith(
-      { limit: 20, offset: 0, is_archived: false, ...sort },
+      buildStrategyListQuery("name", undefined),
       "strategy-token",
     );
   });
