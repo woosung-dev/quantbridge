@@ -24,12 +24,12 @@ import {
   rowsToParameters,
 } from "@/features/optimizer/form-schemas";
 import { useSubmitBayesianSearch } from "@/features/optimizer/hooks";
-import { BayesianAcquisitionSchema } from "@/features/optimizer/schemas";
+import { BayesianAcquisitionSchema, OPTIMIZER_EVALUATION_CAP } from "@/features/optimizer/schemas";
 import type { InputDecl } from "@/features/strategy/schemas";
 import { zodV4Resolver } from "@/lib/zod-v4-resolver";
 
 const FormSchema = z.object({
-  ...makeOptimizerFormBaseFields(100),
+  ...makeOptimizerFormBaseFields(OPTIMIZER_EVALUATION_CAP.bayesian),
   bayesian_n_initial_random: z.coerce
     .number()
     .int("초기 랜덤 탐색 횟수는 정수여야 합니다.")
@@ -119,7 +119,7 @@ export function BayesianSearchForm({ backtestId, inputs, onSuccess }: Props) {
       <ObjectiveFields
         register={form.register}
         errors={form.formState.errors}
-        maxEvaluations={100}
+        maxEvaluations={OPTIMIZER_EVALUATION_CAP.bayesian}
       />
 
       <div className="opt-field-grid-2">

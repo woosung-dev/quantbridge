@@ -21,11 +21,12 @@ import {
   rowsToParameters,
 } from "@/features/optimizer/form-schemas";
 import { useSubmitGridSearch } from "@/features/optimizer/hooks";
+import { OPTIMIZER_EVALUATION_CAP } from "@/features/optimizer/schemas";
 import type { InputDecl } from "@/features/strategy/schemas";
 import { zodV4Resolver } from "@/lib/zod-v4-resolver";
 
 const FormSchema = z.object({
-  ...makeOptimizerFormBaseFields(9),
+  ...makeOptimizerFormBaseFields(OPTIMIZER_EVALUATION_CAP.grid_search),
   parameters: makeParametersArraySchema(GridParameterRowSchema),
 });
 
@@ -53,7 +54,7 @@ export function GridSearchForm({ backtestId, inputs, onSuccess }: Props) {
       backtest_id: backtestId,
       objective_metric: "sharpe_ratio",
       direction: "maximize",
-      max_evaluations: 9,
+      max_evaluations: OPTIMIZER_EVALUATION_CAP.grid_search,
       parameters: [{ var_name: "", kind: "integer", min: 10, max: 30, step: 5 }],
     },
   });
@@ -76,7 +77,11 @@ export function GridSearchForm({ backtestId, inputs, onSuccess }: Props) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <ObjectiveFields register={form.register} errors={form.formState.errors} maxEvaluations={9} />
+      <ObjectiveFields
+        register={form.register}
+        errors={form.formState.errors}
+        maxEvaluations={OPTIMIZER_EVALUATION_CAP.grid_search}
+      />
 
       <ParamRowsFieldset
         control={form.control}
@@ -124,7 +129,7 @@ export function GridSearchForm({ backtestId, inputs, onSuccess }: Props) {
       <SubmitRow
         isPending={submit.isPending}
         submitLabel="그리드 탐색 실행"
-        helper="전체 조합 수가 9개를 넘지 않도록 변수 범위를 조정해 주세요."
+        helper={`전체 조합 수가 ${OPTIMIZER_EVALUATION_CAP.grid_search}개를 넘지 않도록 변수 범위를 조정해 주세요.`}
       />
     </form>
   );
