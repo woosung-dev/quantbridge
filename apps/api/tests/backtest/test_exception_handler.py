@@ -251,3 +251,61 @@ def test_unhandled_exc_handler_does_not_leak_stack_trace() -> None:
     # exc.args 의 raw 메시지는 노출 금지 (보안 leak risk).
     assert "SECRET_DB_URL" not in body["detail"]
     assert "postgres://" not in body["detail"]
+
+
+# -----------------------------------------------------------------------------
+# AppException.extra_detail 훅 리팩토링 — 응답 원문(키 순서 포함)·상태코드 고정
+# -----------------------------------------------------------------------------
+
+
+def _raise_and_capture(exc: AppException) -> tuple[int, str]:
+    """standalone app 에서 exc 를 던지고 (상태코드, 응답 원문) 을 돌려준다."""
+    app = _build_test_app()
+
+    @app.get("/_test_pin")
+    async def _raise() -> None:  # pragma: no cover — exception path
+        raise exc
+
+    with TestClient(app, raise_server_exceptions=False) as client:
+        res = client.get("/_test_pin")
+    return res.status_code, res.text
+
+
+def test_app_exc_handler_pins_strategy_not_runnable_body() -> None:
+    """StrategyNotRunnable 응답 원문 전체(키 순서 포함)를 고정한다."""
+    status_code, text = _raise_and_capture(
+        StrategyNotRunnable(detail="d", unsupported_builtins=["heikinashi"], friendly_message="fm")
+    )
+    assert status_code == 422
+    assert text == (
+        '{"detail":{"code":"strategy_not_runnable","detail":"d",'
+        '"unsupported_builtins":["heikinashi"],"friendly_message":"fm"}}'
+    )
+
+
+def test_app_exc_handler_pins_strategy_degraded_body() -> None:
+    """StrategyDegraded 응답 원문 전체(키 순서 포함)를 고정한다."""
+    status_code, text = _raise_and_capture(
+        StrategyDegraded(detail="d", degraded_calls=["heikinashi"], friendly_message="fm")
+    )
+    assert status_code == 422
+    assert text == (
+        '{"detail":{"code":"strategy_degraded","detail":"d",'
+        '"degraded_calls":["heikinashi"],"friendly_message":"fm"}}'
+    )
+
+
+def test_app_exc_handler_pins_coded_app_exception_body() -> None:
+    """code 가 있는 일반 AppException 은 code·detail 두 키만 낸다."""
+    status_code, text = _raise_and_capture(BacktestNotFound())
+    assert status_code == 404
+    assert (
+        text == f'{{"detail":{{"code":"backtest_not_found","detail":"{BacktestNotFound.detail}"}}}}'
+    )
+
+
+def test_app_exc_handler_pins_codeless_app_exception_body() -> None:
+    """code 가 없는 AppException 은 `{"detail": "<message>"}` 평면 형태다."""
+    status_code, text = _raise_and_capture(AppException("plain"))
+    assert status_code == 500
+    assert text == '{"detail":"plain"}'
