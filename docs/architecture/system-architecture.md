@@ -300,7 +300,7 @@ graph TB
 
 ### 프런트엔드 구독·파생 계산 경계
 
-- 신원만 필요한 랜딩·앱 셸은 `getServerSession`, FastAPI prefetch는 `getServerAuth`를 사용한다.
+- 신원만 필요한 앱 셸은 `getServerSession`(랜딩은 세션을 조회하지 않는다 — `/ → /strategies` 는 `proxy.ts` 가 맡고 `/` 는 정적 프리렌더된다), FastAPI prefetch는 `getServerAuth`를 사용한다.
   요청 단위 세션 캐시는 공유하고 prefetch의 세션 확인·JWT 발급은 병렬로 시작한다.
 - 공용 `TradingChart`는 마지막으로 적용한 데이터·옵션·마커 참조를 시리즈별로 비교한다.
   비교 오버레이만 바뀌면 다른 시리즈의 변환·`setData`를 반복하지 않는다. 옵션·마커 변경은
