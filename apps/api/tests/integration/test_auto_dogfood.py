@@ -30,7 +30,7 @@ from src.core.config import settings
 from src.strategy.models import ParseStatus, PineVersion, Strategy
 from src.tasks.trading import _provider_from_order_snapshot_or_fallback
 from src.trading.encryption import EncryptionService
-from src.trading.exceptions import UnsupportedExchangeError
+from src.trading.exceptions import BybitDemoOnlyError, UnsupportedExchangeError
 from src.trading.models import (
     ExchangeAccount,
     ExchangeMode,
@@ -41,7 +41,7 @@ from src.trading.models import (
     OrderType,
     WebhookSecret,
 )
-from src.trading.providers import BybitDemoProvider, OkxDemoProvider
+from src.trading.providers import BybitDemoProvider
 from src.trading.schemas import OrderRequest
 
 pytestmark = pytest.mark.integration
@@ -335,7 +335,7 @@ async def test_scenario5_multi_account_dispatch(
     bybit_demo_account: ExchangeAccount,
     okx_demo_account: ExchangeAccount,
 ) -> None:
-    """두 ExchangeAccount → 두 dispatch 모두 정확 + lease key 충돌 없음.
+    """두 ExchangeAccount → bybit demo 는 dispatch · legacy okx 는 거부 + lease key 충돌 없음.
 
     Sprint 24a BL-011/012 의 multi-account scaling 핵심.
     """
@@ -371,12 +371,11 @@ async def test_scenario5_multi_account_dispatch(
     bybit_provider = _provider_from_order_snapshot_or_fallback(
         bybit_order, bybit_demo_account, submit=None
     )
-    okx_provider = _provider_from_order_snapshot_or_fallback(
-        okx_order, okx_demo_account, submit=None
-    )
-
     assert isinstance(bybit_provider, BybitDemoProvider)
-    assert isinstance(okx_provider, OkxDemoProvider)
+
+    # 제품 결정(Bybit demo 단일) — legacy OKX 행은 provider 를 만들기 전에 거부된다.
+    with pytest.raises(BybitDemoOnlyError):
+        _provider_from_order_snapshot_or_fallback(okx_order, okx_demo_account, submit=None)
 
     # 두 lease key 충돌 없음 (Sprint 24a BL-011)
     from src.tasks._ws_lease import _lease_key
