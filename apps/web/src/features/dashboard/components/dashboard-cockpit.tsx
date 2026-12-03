@@ -102,6 +102,10 @@ export function DashboardCockpit() {
   );
   const strategyCount = strategyListQ.data?.total ?? 0;
   const backtestTotal = backtestsQ.data?.total ?? 0;
+  const failedLedgers = [
+    ...(backtestsQ.isError ? [{ label: "백테스트", endpoint: RUNS_ENDPOINT }] : []),
+    ...(optimizationsQ.isError ? [{ label: "최적화", endpoint: OPTIMIZATION_RUNS_ENDPOINT }] : []),
+  ];
   const backtestItems = useMemo<readonly BacktestSummary[]>(
     () => backtestsQ.data?.items ?? [],
     [backtestsQ.data?.items],
@@ -330,7 +334,10 @@ export function DashboardCockpit() {
               <h3 className="card-title">실행 목록</h3>
               <p className="card-sub">
                 최근 {recentRuns.length}건 표시 · 백테스트 전체{" "}
-                <span className="mono">{backtestTotal}</span>건.
+                <StatValue isError={backtestsQ.isError} isPending={backtestsQ.isPending}>
+                  <span className="mono">{backtestTotal}</span>건
+                </StatValue>
+                .
               </p>
             </div>
             <div className="chart-head-actions">
@@ -357,17 +364,18 @@ export function DashboardCockpit() {
             {optimizationsQ.isError ? <span className="chip warn">최적화 확인 불가</span> : null}
           </div>
 
-          {backtestsQ.isLoading && optimizationsQ.isLoading ? (
+          {/* 행이 0개일 때 한 원장이라도 로딩·실패면 「없다」가 아니라 「모른다」다. */}
+          {recentRuns.length === 0 && (backtestsQ.isLoading || optimizationsQ.isLoading) ? (
             <RunsSkeleton columns={8} />
-          ) : recentRuns.length === 0 && backtestsQ.isError && optimizationsQ.isError ? (
+          ) : recentRuns.length === 0 && (backtestsQ.isError || optimizationsQ.isError) ? (
             <div className="card-body">
               <StateBox
                 tone="failed"
                 testId="runs-error"
                 icon={<AlertTriangleIcon />}
                 title="실행 원장을 불러오지 못했습니다."
-                body="백테스트와 최적화 원장이 모두 확인 불가입니다."
-                code={`${RUNS_ENDPOINT} · ${OPTIMIZATION_RUNS_ENDPOINT}`}
+                body={`${failedLedgers.map((l) => l.label).join("와 ")} 원장을 확인할 수 없습니다.`}
+                code={failedLedgers.map((l) => l.endpoint).join(" · ")}
               >
                 <button
                   className="btn btn-ghost"
@@ -432,7 +440,11 @@ export function DashboardCockpit() {
           <div className="pager">
             <span>
               각 원장의 상위 {RECENT_RUNS_LIMIT}건을 실행 시각 내림차순으로 합쳐 보여 줍니다.
-              백테스트 전체는 <span className="mono">{backtestTotal}</span>건입니다.
+              백테스트 전체는{" "}
+              <StatValue isError={backtestsQ.isError} isPending={backtestsQ.isPending}>
+                <span className="mono">{backtestTotal}</span>건
+              </StatValue>
+              입니다.
             </span>
             <Link className="btn btn-ghost btn-xs" href="/backtests">
               백테스트 전체 보기
