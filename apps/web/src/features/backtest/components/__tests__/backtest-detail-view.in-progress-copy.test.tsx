@@ -102,7 +102,7 @@ describe("BacktestDetailView — 진행 중 카드 문구", () => {
       render(<BacktestDetailView id={BASE_DETAIL.id} />);
       const card = screen.getByTestId("backtest-in-progress");
       expect(card.textContent).not.toMatch(/\d+\s*초 간격/);
-      expect(card).toHaveTextContent("자동으로 다시 확인합니다");
+      expect(card).toHaveTextContent("화면이 자동으로 채워집니다");
     },
   );
 });

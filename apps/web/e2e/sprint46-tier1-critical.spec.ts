@@ -182,9 +182,9 @@ test.describe("Sprint 46 Tier 1 critical user journey", () => {
     });
 
     await page.goto(`/backtests/${BACKTEST_ID}`, { timeout: 60_000 });
-    // C 이식: InProgressCard 안내 문구가 "{label}입니다. … 자동으로 다시 확인합니다." 다
+    // C 이식: InProgressCard 안내 문구가 "{label}입니다. … 화면이 자동으로 채워집니다." 다
     // (queued label="대기"). 실제 폴링은 2초라 간격 숫자는 문구에 적지 않는다.
-    await expect(page.getByText(/대기입니다.*자동으로 다시 확인/)).toBeVisible({
+    await expect(page.getByText(/대기입니다.*화면이 자동으로 채워/)).toBeVisible({
       timeout: 15_000,
     });
 
@@ -211,7 +211,7 @@ test.describe("Sprint 46 Tier 1 critical user journey", () => {
     });
 
     await page.reload({ timeout: 60_000 });
-    await expect(page.getByText(/실행 중입니다.*자동으로 다시 확인/)).toBeVisible({
+    await expect(page.getByText(/실행 중입니다.*화면이 자동으로 채워/)).toBeVisible({
       timeout: 15_000,
     });
 
