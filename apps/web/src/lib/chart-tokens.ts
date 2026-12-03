@@ -8,7 +8,6 @@
 
 "use client";
 
-import { useTheme } from "next-themes";
 import { useSyncExternalStore } from "react";
 
 import { BRAND_PALETTE } from "@/lib/brand-palette";
@@ -71,10 +70,13 @@ export function resolveChartTokens(): ChartPalette {
 }
 
 // themeKey 별 해석 캐시 — useSyncExternalStore getSnapshot 의 stable identity 보장
-// (매 렌더 새 객체 반환 시 무한 재렌더). 테마 토글 = themeKey 변경 → 재해석.
+// (매 렌더 새 객체 반환 시 무한 재렌더). 키는 next-themes 의 resolvedTheme 가 아니라
+// 실제 `<html>` 클래스에서 정한다 — setTheme 는 state 를 먼저 바꾸고 클래스는 커밋 뒤
+// effect 에서 바꾸므로, resolvedTheme 로 키를 잡으면 옛 테마 값이 새 키로 영구 캐시된다.
 const paletteCache = new Map<string, ChartPalette>();
 
-function getPaletteSnapshot(themeKey: string): ChartPalette {
+function getPaletteSnapshot(): ChartPalette {
+  const themeKey = document.documentElement.classList.contains("dark") ? "dark" : "light";
   const cached = paletteCache.get(themeKey);
   if (cached !== undefined) {
     return cached;
@@ -84,19 +86,21 @@ function getPaletteSnapshot(themeKey: string): ChartPalette {
   return resolved;
 }
 
-// 외부 store 구독 불필요 — 테마 토글은 useTheme 재렌더가 트리거.
-const emptySubscribe = () => () => {};
+// 테마 전환 = `<html>` class 변경. 그 변경을 구독해 클래스가 바뀐 뒤 다시 읽는다.
+function subscribeThemeClass(onChange: () => void): () => void {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  return () => observer.disconnect();
+}
+
+function getServerPaletteSnapshot(): ChartPalette {
+  return CHART_PALETTE_FALLBACK;
+}
 
 /**
  * 테마 인지 차트 팔레트 훅 — 테마 토글 시 재해석 (SSR = 폴백, hydration 후 실값).
  * setState-in-effect 금지(H-1/react-hooks lint) → useSyncExternalStore 패턴.
  */
 export function useChartTheme(): ChartPalette {
-  const { resolvedTheme } = useTheme();
-  const themeKey = resolvedTheme === "dark" ? "dark" : "light";
-  return useSyncExternalStore(
-    emptySubscribe,
-    () => getPaletteSnapshot(themeKey),
-    () => CHART_PALETTE_FALLBACK,
-  );
+  return useSyncExternalStore(subscribeThemeClass, getPaletteSnapshot, getServerPaletteSnapshot);
 }
