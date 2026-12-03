@@ -12,7 +12,7 @@ export interface ServerAuth {
   token: string | null;
 }
 
-// 공개 랜딩에서도 사용하므로 인증 저장소 장애는 익명으로 강등한다. 보호 라우트의
+// 앱 셸 레이아웃이 신원 표시에 쓰므로 인증 저장소 장애는 익명으로 강등한다. 보호 라우트의
 // 완전 검증은 proxy.ts가 담당한다. 쿠키 존재 자체를 인증 성공으로 읽지 않는다.
 export const getServerSession = cache(async (): Promise<{ userId: string | null }> => {
   try {

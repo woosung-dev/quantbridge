@@ -1,5 +1,5 @@
 // 랜딩과 웨이트리스트의 로그인 전 서버 렌더 계약을 고정한다.
-// 랜딩은 인증 갈래가 렌더보다 먼저 끝나야 하고, 웨이트리스트는 이메일만 정규화한다.
+// 랜딩은 세션을 조회하지 않고(정적 프리렌더), 웨이트리스트는 이메일만 정규화한다.
 
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -148,10 +148,8 @@ const LANDING_SECTION_NAMES = [
   "LandingFooter",
 ] as const;
 
-async function renderAnonymousLanding(): Promise<string> {
-  mockedGetServerSession.mockResolvedValue({ userId: null });
-  const page = await LandingPage();
-  return renderToStaticMarkup(page);
+function renderLanding(): string {
+  return renderToStaticMarkup(LandingPage());
 }
 
 async function renderWaitlist(searchParams: unknown): Promise<string> {
@@ -164,53 +162,36 @@ async function renderWaitlist(searchParams: unknown): Promise<string> {
 afterEach(() => vi.resetAllMocks());
 
 describe("랜딩 페이지의 인증 전 서버 렌더", () => {
-  it("userId 가 있으면 정확히 한 번 /strategies 로 redirect 한다", async () => {
-    mockedGetServerSession.mockResolvedValue({ userId: "user-123" });
+  // 로그인 사용자의 / → /strategies 는 proxy.ts 가 단독으로 맡는다(proxy-gate.test.ts).
+  // 페이지가 세션을 조회하면 headers() 때문에 /가 정적 프리렌더에서 빠진다.
+  it("세션을 조회하지 않고 동기적으로 렌더한다", () => {
+    const page = LandingPage();
 
-    await LandingPage();
-
-    expect(mockedRedirect).toHaveBeenCalledOnce();
-    expect(mockedRedirect).toHaveBeenCalledWith("/strategies");
-  });
-
-  it("redirect 가 던지면 랜딩 섹션을 렌더하지 않고 즉시 끝난다", async () => {
-    const redirectSignal = new Error("NEXT_REDIRECT");
-    mockedGetServerSession.mockResolvedValue({ userId: "user-123" });
-    mockedRedirect.mockImplementation(() => {
-      throw redirectSignal;
-    });
-
-    await expect(LandingPage()).rejects.toThrow(redirectSignal);
-
-    expect(mockedRedirect).toHaveBeenCalledOnce();
-    for (const name of LANDING_SECTION_NAMES) {
-      expect(landingSectionMocks[name]).not.toHaveBeenCalled();
-    }
-  });
-
-  it("userId 가 null 이면 redirect 하지 않고 랜딩을 렌더한다", async () => {
-    const html = await renderAnonymousLanding();
-
+    expect(page).not.toBeInstanceOf(Promise);
+    expect(mockedGetServerSession).not.toHaveBeenCalled();
     expect(mockedRedirect).not.toHaveBeenCalled();
-    expect(html).not.toBe("");
   });
 
-  it("skip link 목적지 #main-content 를 가진다", async () => {
-    const html = await renderAnonymousLanding();
+  it("랜딩을 렌더한다", () => {
+    expect(renderLanding()).not.toBe("");
+  });
+
+  it("skip link 목적지 #main-content 를 가진다", () => {
+    const html = renderLanding();
 
     expect(html).toContain('id="main-content"');
   });
 
-  it("page.tsx 가 조립하는 모든 마케팅 섹션을 렌더한다", async () => {
-    await renderAnonymousLanding();
+  it("page.tsx 가 조립하는 모든 마케팅 섹션을 렌더한다", () => {
+    renderLanding();
 
     for (const name of LANDING_SECTION_NAMES) {
       expect(landingSectionMocks[name]).toHaveBeenCalledOnce();
     }
   });
 
-  it("제한 지역 안내용 GeoBlockBanner 를 렌더한다", async () => {
-    await renderAnonymousLanding();
+  it("제한 지역 안내용 GeoBlockBanner 를 렌더한다", () => {
+    renderLanding();
 
     expect(landingSectionMocks.GeoBlockBanner).toHaveBeenCalledOnce();
   });
