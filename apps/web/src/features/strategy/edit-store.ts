@@ -18,7 +18,7 @@ export interface EditState {
   lastSavedAt: Date | null;
   setPineSource: (source: string) => void;
   loadServerSnapshot: (strategyId: string, pineSource: string) => void;
-  markSaved: (savedAt: Date) => void;
+  markSaved: (savedAt: Date, savedSource: string) => void;
   resetDirty: () => void;
 }
 
@@ -35,11 +35,8 @@ export const useEditStore = create<EditState>((set) => ({
       serverSnapshot: pineSource,
       lastSavedAt: null,
     }),
-  markSaved: (savedAt) =>
-    set((state) => ({
-      serverSnapshot: state.pineSource,
-      lastSavedAt: savedAt,
-    })),
+  // 스냅샷은 **보낸 소스**다. 성공 시점의 버퍼로 잡으면 저장 왕복 중 입력이 저장된 것처럼 보인다.
+  markSaved: (savedAt, savedSource) => set({ serverSnapshot: savedSource, lastSavedAt: savedAt }),
   resetDirty: () =>
     set((state) => ({
       pineSource: state.serverSnapshot,

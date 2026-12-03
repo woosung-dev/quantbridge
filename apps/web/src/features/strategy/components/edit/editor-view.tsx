@@ -104,7 +104,6 @@ export function EditorView({ id }: { id: string }) {
 
   const update = useUpdateStrategy(id, {
     onSuccess: () => {
-      markSaved(new Date());
       toast.success("저장했습니다");
     },
     onError: (e) => toast.error(`저장 실패: ${describeApiError(e)}`),
@@ -112,7 +111,12 @@ export function EditorView({ id }: { id: string }) {
 
   const handleSave = () => {
     if (!isDirty || update.isPending) return;
-    update.mutate({ pine_source: useEditStore.getState().pineSource });
+    // 보낸 소스를 캡처해 둔다 — 저장 중에 더 입력한 내용은 dirty 로 남아야 한다.
+    const savedSource = useEditStore.getState().pineSource;
+    update.mutate(
+      { pine_source: savedSource },
+      { onSuccess: () => markSaved(new Date(), savedSource) },
+    );
   };
 
   if (isLoading) {

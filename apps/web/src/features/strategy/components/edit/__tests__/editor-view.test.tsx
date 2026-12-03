@@ -31,7 +31,7 @@ vi.mock("../tab-webhook", () => ({ TabWebhook: () => null }));
 vi.mock("../delete-dialog", () => ({ DeleteDialog: () => null }));
 
 import { EditorView } from "../editor-view";
-import { useEditStore } from "@/features/strategy/edit-store";
+import { selectIsDirty, useEditStore } from "@/features/strategy/edit-store";
 import { StrategyResponseSchema } from "@/features/strategy/schemas";
 
 beforeEach(() => {
@@ -94,7 +94,15 @@ describe("EditorView 타이핑 구독", () => {
     expect(metadataRender).not.toHaveBeenCalled();
     expect(screen.getByRole("heading", { name: "Pine 소스 2줄" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /^저장$/ }));
-    expect(mutate).toHaveBeenCalledWith({ pine_source: "latest edit\nsecond line" });
+    expect(mutate).toHaveBeenCalledWith(
+      { pine_source: "latest edit\nsecond line" },
+      expect.objectContaining({ onSuccess: expect.any(Function) }),
+    );
+    // 저장 왕복 중 추가 입력 → 성공 콜백 뒤에도 dirty 로 남아야 한다(보낸 소스가 스냅샷).
+    act(() => useEditStore.getState().setPineSource("typed during save"));
+    act(() => mutate.mock.calls[0]?.[1]?.onSuccess());
+    expect(useEditStore.getState().serverSnapshot).toBe("latest edit\nsecond line");
+    expect(selectIsDirty(useEditStore.getState())).toBe(true);
   });
 });
 
