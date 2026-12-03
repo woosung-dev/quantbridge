@@ -26,6 +26,7 @@ import src as src_module
 from src.common import logging_config
 from src.common.logging_config import (
     LOG_FORMAT,
+    AccessLogRedactFilter,
     KeyValueFormatter,
     build_logging_config,
     configure_logging,
@@ -313,6 +314,53 @@ def test_httpx_request_url_with_secret_is_not_logged(_restore_root_logging: None
     rendered = stream.getvalue()
     assert "positive_control" in rendered
     assert "SECRET-TOKEN" not in rendered
+
+
+@pytest.mark.parametrize(
+    ("path", "expected"),
+    [
+        (
+            "/api/v1/webhooks/abc?token=deadbeef&Idempotency-Key=k1",
+            "/api/v1/webhooks/abc?token=<redacted>&Idempotency-Key=<redacted>",
+        ),
+        ("/api/v1/backtests/share/s3cr3t", "/api/v1/backtests/share/<redacted>"),
+        ("/api/v1/waitlist/invite/s3cr3t", "/api/v1/waitlist/invite/<redacted>"),
+        ("/api/v1/strategies", "/api/v1/strategies"),
+    ],
+)
+def test_access_log_filter_redacts_tokens(path: str, expected: str):
+    """uvicorn 이 access log 에 넘기는 args 모양 그대로 — `(client, method, path, ver, status)`."""
+    record = logging.LogRecord(
+        name="uvicorn.access",
+        level=logging.INFO,
+        pathname=__file__,
+        lineno=0,
+        msg='%s - "%s %s HTTP/%s" %d',
+        args=("127.0.0.1:1", "POST", path, "1.1", 201),
+        exc_info=None,
+    )
+    assert AccessLogRedactFilter().filter(record) is True
+    assert record.getMessage() == f'127.0.0.1:1 - "POST {expected} HTTP/1.1" 201'
+
+
+def test_access_log_filter_passes_unexpected_shapes():
+    """모양이 다른 레코드는 손대지 않고 통과시킨다 — 필터가 로깅을 깨면 더 큰 사고다."""
+    record = logging.LogRecord("uvicorn.access", logging.INFO, __file__, 0, "plain", None, None)
+    assert AccessLogRedactFilter().filter(record) is True
+    assert record.getMessage() == "plain"
+
+
+def test_configure_logging_attaches_access_filter_once(_restore_root_logging: None):
+    """★표적 변이: `configure_logging()` 의 필터 배선을 지우면 실패한다."""
+    access = logging.getLogger("uvicorn.access")
+    saved_filters = access.filters[:]
+    try:
+        access.filters = [f for f in access.filters if not isinstance(f, AccessLogRedactFilter)]
+        configure_logging(level="INFO", force=True)
+        configure_logging(level="INFO", force=True)
+        assert sum(isinstance(f, AccessLogRedactFilter) for f in access.filters) == 1
+    finally:
+        access.filters = saved_filters
 
 
 def test_root_config_does_not_touch_propagation():

@@ -138,6 +138,34 @@ class KeyValueFormatter(logging.Formatter):
         return f"{base}{extras}" if extras else base
 
 
+# 경로에 토큰이 박힌 공개 라우트 — `/backtests/share/{token}` · `/waitlist/invite/{token}`.
+_PATH_TOKEN = re.compile(r"(/share/|/waitlist/invite/)[^/?\s]+")
+# 쿼리 값 전부 — webhook 의 `?token=<HMAC>` 이 대표. 키는 남겨 디버깅에 쓴다.
+_QUERY_VALUE = re.compile(r"=[^&\s]*")
+
+
+def _redact_path(path: str) -> str:
+    path = _PATH_TOKEN.sub(r"\1<redacted>", path)
+    base, sep, query = path.partition("?")
+    return f"{base}{sep}{_QUERY_VALUE.sub('=<redacted>', query)}" if sep else base
+
+
+class AccessLogRedactFilter(logging.Filter):
+    """uvicorn access log 의 URL 에서 토큰을 가린다.
+
+    uvicorn 은 INFO 로 `get_path_with_query_string(scope)` 를 찍는다(args 3번째).
+    webhook HMAC 은 nonce·timestamp 가 없어 같은 body 로 재생 가능하고, share·invite
+    토큰은 그 자체로 접근 권한이다. 접근 기록은 남기되 값만 지운다.
+    ★레코드를 버리지 않는다 — 필터가 예외를 던지면 로깅이 깨지므로 모양이 다르면 통과시킨다.
+    """
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        args = record.args
+        if isinstance(args, tuple) and len(args) >= 3 and isinstance(args[2], str):
+            record.args = (*args[:2], _redact_path(args[2]), *args[3:])
+        return True
+
+
 def normalize_level(level: str | None) -> str:
     """레벨 문자열 정규화. 모르는 값이면 INFO 로 떨어뜨린다(기동을 막지 않는다)."""
     candidate = (level or "").strip().upper()
@@ -200,4 +228,9 @@ def configure_logging(level: str | None = None, *, force: bool = False) -> None:
 
         resolved = str(settings.log_level)
     logging.config.dictConfig(build_logging_config(resolved))
+    # uvicorn 이 자기 dictConfig 로 세운 `uvicorn.access` 는 위 설정이 건드리지 않는다
+    # (dictConfig 의 `loggers` 에 넣으면 uvicorn 이 붙인 핸들러가 제거된다). 필터만 더한다.
+    access = logging.getLogger("uvicorn.access")
+    if not any(isinstance(f, AccessLogRedactFilter) for f in access.filters):
+        access.addFilter(AccessLogRedactFilter())
     _configured = True
