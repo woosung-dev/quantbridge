@@ -14,6 +14,7 @@ import type {
   RegisterLiveSessionRequest,
 } from "../schemas";
 import { liveSessionKeys } from "../query-keys";
+import { LIVE_SESSION_LIST_REFETCH_MS } from "../utils";
 
 const apiFetchMock = vi.hoisted(() => vi.fn());
 
@@ -443,6 +444,37 @@ describe("live session core hooks", () => {
 
     expect(result.current.fetchStatus).toBe("idle");
     expect(apiFetchMock).not.toHaveBeenCalled();
+  });
+
+  it("세션 ID가 없으면 포지션 조회를 발사하지 않는다", () => {
+    const { result } = renderHook(() => useLiveSessionPositions(null), {
+      wrapper: makeWrapper(makeClient()),
+    });
+
+    expect(result.current.fetchStatus).toBe("idle");
+    expect(apiFetchMock).not.toHaveBeenCalled();
+  });
+
+  // 단건 훅과 팬아웃이 같은 캐시 항목을 쓰므로 키·폴링 설정이 둘 사이에서 갈리면 안 된다.
+  it("단건·팬아웃 포지션 훅은 같은 캐시 키와 같은 폴링 간격을 쓴다", async () => {
+    const key = liveSessionKeys.positions("user-1", SESSION_ID);
+    const hooks: Array<() => unknown> = [
+      () => useLiveSessionPositions(SESSION_ID),
+      () => useLiveSessionsPositions([makeSession()]),
+    ];
+    const intervals: unknown[] = [];
+    for (const useHook of hooks) {
+      apiFetchMock.mockResolvedValueOnce(makeSessionPositions(SESSION_ID));
+      const queryClient = makeClient();
+      renderHook(useHook, { wrapper: makeWrapper(queryClient) });
+      await waitFor(() => expect(queryClient.getQueryData(key)).toBeDefined());
+      const query = queryClient.getQueryCache().find({ queryKey: key, exact: true });
+      // 옵저버가 넘긴 refetchInterval 은 query.options 에 실리지만 QueryOptions 타입에는 없다.
+      const { refetchInterval } = (query?.options ?? {}) as { refetchInterval?: unknown };
+      intervals.push(typeof refetchInterval === "function" ? refetchInterval(query) : undefined);
+    }
+
+    expect(intervals).toEqual([LIVE_SESSION_LIST_REFETCH_MS, LIVE_SESSION_LIST_REFETCH_MS]);
   });
 
   it("세션 ID가 없으면 outcome parity 조회를 발사하지 않는다", () => {
