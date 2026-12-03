@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from decimal import ROUND_CEILING, Decimal, InvalidOperation
 from types import TracebackType
-from typing import Any, Literal, NoReturn, Protocol
+from typing import Any, Literal, Protocol
 from uuid import UUID
 
 import ccxt.async_support as ccxt_async
@@ -23,7 +23,7 @@ import ccxt.async_support as ccxt_async
 from src.common.metrics import ccxt_timer, qb_closed_pnl_backfill_total
 from src.common.metrics_multiproc import _count_safely
 from src.trading.code_price_rules import protection_prices
-from src.trading.exceptions import BybitDemoOnlyError, ProviderError, TrailingContractError
+from src.trading.exceptions import ProviderError, TrailingContractError
 from src.trading.models import ExchangeMode, ExchangeName, OrderSide, OrderType
 from src.trading.product_policy import require_bybit_demo_account
 
@@ -2224,149 +2224,6 @@ class BybitFuturesProvider:
                 logger.warning("bybit_futures_close_failed", exc_info=True)
 
 
-class OkxDemoProvider:
-    """보존된 legacy OKX 이름용 fail-closed provider.
-
-    과거 행 역직렬화 호환 때문에 클래스는 남아 있지만, 모든 public egress 메서드는
-    CCXT 인스턴스 생성 전에 Bybit Demo 전용 제품 정책으로 실패한다.
-    """
-
-    async def create_order(self, creds: Credentials, order: OrderSubmit) -> OrderReceipt:
-        self._raise_product_policy_error()
-        if creds.passphrase is None:
-            # 방어: OKX 라우팅인데 passphrase가 비어 있으면 CCXT가 런타임에 auth error를
-            # 던지기 전에 명시적으로 실패시켜 traceback에 credentials가 섞이지 않게 한다.
-            raise ProviderError("OkxDemoProvider requires a passphrase (OKX auth)")
-
-        exchange = ccxt_async.okx(
-            {
-                "apiKey": creds.api_key,
-                "secret": creds.api_secret,
-                "password": creds.passphrase,
-                "enableRateLimit": True,
-                "timeout": 30000,
-                "options": {"defaultType": "spot"},
-            }
-        )
-        # OKX는 sandbox 라우팅을 전용 API로 전환. testnet 옵션은 무시됨.
-        exchange.set_sandbox_mode(creds.environment == ExchangeMode.demo)
-        async with _CcxtCallGuard(exchange, "okx_close_failed"):
-            async with ccxt_timer("okx", "create_order"):
-                # MP-4: float() 대신 거래소 precision 문자열 제출(정밀도 손실 차단).
-                amount, price = await _to_exchange_precision(exchange, order.symbol, order)
-                # Sprint 12 Phase C clOrdId + Wave 1 exit-primitive params 조건부 병합.
-                # OKX 는 triggerBy 미지원(trigger px type 기본 'last') → trigger_by_key=None.
-                params = _merge_exit_params(
-                    order, client_order_id_key="clOrdId", trigger_by_key=None
-                )
-                if params:
-                    result = await exchange.create_order(
-                        order.symbol,
-                        order.type.value,
-                        order.side.value,
-                        amount,
-                        price,
-                        params,
-                    )
-                else:
-                    result = await exchange.create_order(
-                        order.symbol,
-                        order.type.value,
-                        order.side.value,
-                        amount,
-                        price,
-                    )
-            if "id" not in result:
-                raise ProviderError(
-                    f"malformed OKX response: missing 'id' (keys={list(result)[:5]})"
-                )
-            avg = result.get("average")
-            return OrderReceipt(
-                exchange_order_id=str(result["id"]),
-                filled_price=_decimal_or_none(avg),
-                status=_map_ccxt_status(result.get("status")),
-                raw=dict(result),
-                filled_quantity=_decimal_or_none(result.get("filled")),
-            )
-
-    async def cancel_order(self, creds: Credentials, exchange_order_id: str, symbol: str) -> None:
-        self._raise_product_policy_error()
-        # functional-parity 2026-07-23 — ccxt okx cancelOrder() 도 symbol(instId) 필수.
-        if creds.passphrase is None:
-            raise ProviderError("OkxDemoProvider requires a passphrase (OKX auth)")
-
-        exchange = ccxt_async.okx(
-            {
-                "apiKey": creds.api_key,
-                "secret": creds.api_secret,
-                "password": creds.passphrase,
-                "enableRateLimit": True,
-                "options": {"defaultType": "spot"},
-            }
-        )
-        exchange.set_sandbox_mode(creds.environment == ExchangeMode.demo)
-        async with (
-            _CcxtCallGuard(exchange, "okx_close_failed"),
-            ccxt_timer("okx", "cancel_order"),
-        ):
-            await exchange.cancel_order(exchange_order_id, symbol)
-
-    async def fetch_order(
-        self,
-        creds: Credentials,
-        exchange_order_id: str,
-        symbol: str,
-        *,
-        trigger: bool = False,
-    ) -> OrderStatusFetch:
-        """Sprint 15 Phase A.1 — OKX Demo spot fetch_order. passphrase 필수."""
-        self._raise_product_policy_error()
-        if creds.passphrase is None:
-            raise ProviderError("OkxDemoProvider requires a passphrase (OKX auth)")
-
-        exchange = ccxt_async.okx(
-            {
-                "apiKey": creds.api_key,
-                "secret": creds.api_secret,
-                "password": creds.passphrase,
-                "enableRateLimit": True,
-                "timeout": 30000,
-                "options": {"defaultType": "spot"},
-            }
-        )
-        exchange.set_sandbox_mode(creds.environment == ExchangeMode.demo)
-        try:
-            async with ccxt_timer("okx", "fetch_order"):
-                result = await exchange.fetch_order(exchange_order_id, symbol)
-            return _build_order_status_fetch(exchange_order_id, result)
-        except ProviderError:
-            raise
-        except ccxt_async.BaseError as e:
-            raise ProviderError(f"{type(e).__name__}: {e}") from e
-        except Exception:
-            # SECURITY: non-CCXT 예외 traceback 에 password 노출 차단.
-            raise ProviderError("unexpected non-CCXT error in fetch_order") from None
-        finally:
-            try:
-                await exchange.close()
-            except Exception:
-                logger.warning("okx_close_failed", exc_info=True)
-
-    async def fetch_order_by_client_id(
-        self,
-        creds: Credentials,
-        client_order_id: str,
-        symbol: str,
-        *,
-        trigger: bool = False,
-    ) -> OrderStatusFetch | None:
-        self._raise_product_policy_error()
-
-    @staticmethod
-    def _raise_product_policy_error() -> NoReturn:
-        raise BybitDemoOnlyError(exchange=ExchangeName.okx, mode=ExchangeMode.demo)
-
-
 async def _bybit_fetch_order_impl(
     *,
     creds: Credentials,
@@ -2575,40 +2432,3 @@ def _map_ccxt_status_for_fetch(
             return "submitted"
         case _:
             return "submitted"
-
-
-class BybitLiveProvider:
-    """보존된 legacy 이름용 fail-closed provider.
-
-    기존 데이터나 직접 import가 이 클래스를 참조해도 mainnet client를 만들지 않는다.
-    """
-
-    async def create_order(self, creds: Credentials, order: OrderSubmit) -> OrderReceipt:
-        self._raise_product_policy_error()
-
-    async def cancel_order(self, creds: Credentials, exchange_order_id: str, symbol: str) -> None:
-        self._raise_product_policy_error()
-
-    async def fetch_order(
-        self,
-        creds: Credentials,
-        exchange_order_id: str,
-        symbol: str,
-        *,
-        trigger: bool = False,
-    ) -> OrderStatusFetch:
-        self._raise_product_policy_error()
-
-    async def fetch_order_by_client_id(
-        self,
-        creds: Credentials,
-        client_order_id: str,
-        symbol: str,
-        *,
-        trigger: bool = False,
-    ) -> OrderStatusFetch | None:
-        self._raise_product_policy_error()
-
-    @staticmethod
-    def _raise_product_policy_error() -> NoReturn:
-        raise BybitDemoOnlyError(exchange=ExchangeName.bybit, mode=ExchangeMode.live)

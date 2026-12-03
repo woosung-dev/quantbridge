@@ -32,8 +32,8 @@ ProviderFactory = Callable[[], providers.ExchangeProvider]
 
 
 # (exchange, mode, has_leverage) → factory.
-# 사용자 계정 dispatch는 Bybit Demo만 허용한다. legacy provider 클래스는 과거 데이터
-# 역직렬화 호환을 위해 남겨도, registry를 통해 외부 client까지 도달할 수는 없다.
+# 사용자 계정 dispatch는 Bybit Demo만 허용한다. 과거 행의 okx·binance·live 값은
+# `dispatch` 첫 줄의 `require_bybit_demo_account`가 BybitDemoOnlyError로 거부한다.
 PROVIDER_REGISTRY: dict[tuple[ExchangeName, ExchangeMode, bool], ProviderFactory] = {
     # Bybit Demo Spot
     (ExchangeName.bybit, ExchangeMode.demo, False): providers.BybitDemoProvider,

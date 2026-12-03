@@ -45,3 +45,31 @@ def test_dispatch_legacy_okx_live_futures_is_blocked_by_product_policy() -> None
     with pytest.raises(BybitDemoOnlyError) as exc_info:
         registry.dispatch(*key)
     assert isinstance(exc_info.value, ProviderError)
+
+
+def test_registry_keys_are_bybit_demo_only() -> None:
+    """registry 는 Bybit Demo 두 키만 갖는다 — okx·live 행은 어떤 factory 에도 닿지 않는다."""
+    assert set(registry.PROVIDER_REGISTRY) == {
+        (ExchangeName.bybit, ExchangeMode.demo, False),
+        (ExchangeName.bybit, ExchangeMode.demo, True),
+    }
+
+
+@pytest.mark.parametrize(
+    "exchange,mode",
+    [
+        (ExchangeName.okx, ExchangeMode.demo),
+        (ExchangeName.okx, ExchangeMode.live),
+        (ExchangeName.bybit, ExchangeMode.live),
+        (ExchangeName.binance, ExchangeMode.demo),
+        (ExchangeName.binance, ExchangeMode.live),
+    ],
+)
+@pytest.mark.parametrize("has_leverage", [False, True])
+def test_dispatch_rejects_legacy_rows_with_product_policy_error(
+    exchange: ExchangeName, mode: ExchangeMode, has_leverage: bool
+) -> None:
+    """과거 DB 행의 okx·live 값은 UnsupportedExchangeError 가 아니라 제품 정책 오류로 거부된다."""
+    with pytest.raises(BybitDemoOnlyError) as exc_info:
+        registry.dispatch(exchange, mode, has_leverage)
+    assert exc_info.value.code == "bybit_demo_only"

@@ -23,13 +23,6 @@ def credentials():
     return Credentials(api_key="test-key", api_secret="test-secret")
 
 
-@pytest.fixture
-def okx_credentials():
-    from src.trading.providers import Credentials
-
-    return Credentials(api_key="okx-key", api_secret="okx-secret", passphrase="okx-pass")
-
-
 def _make_ccxt_mock(monkeypatch, exchange_name: str):
     mock_exchange = MagicMock()
     mock_exchange.create_order = AsyncMock(
@@ -39,12 +32,9 @@ def _make_ccxt_mock(monkeypatch, exchange_name: str):
     mock_exchange.load_markets = AsyncMock(return_value={})
     mock_exchange.amount_to_precision = MagicMock(side_effect=lambda s, a: str(a))
     mock_exchange.price_to_precision = MagicMock(side_effect=lambda s, p: str(p))
-    if exchange_name == "okx":
-        mock_exchange.set_sandbox_mode = MagicMock()
-    else:
-        # Bybit futures: set_margin_mode / set_leverage 도 stub
-        mock_exchange.set_margin_mode = AsyncMock()
-        mock_exchange.set_leverage = AsyncMock()
+    # Bybit futures: set_margin_mode / set_leverage 도 stub
+    mock_exchange.set_margin_mode = AsyncMock()
+    mock_exchange.set_leverage = AsyncMock()
     mock_cls = MagicMock(return_value=mock_exchange)
     import ccxt.async_support as ccxt_async
 
@@ -55,11 +45,6 @@ def _make_ccxt_mock(monkeypatch, exchange_name: str):
 @pytest.fixture
 def bybit_mock(monkeypatch):
     return _make_ccxt_mock(monkeypatch, "bybit")
-
-
-@pytest.fixture
-def okx_mock(monkeypatch):
-    return _make_ccxt_mock(monkeypatch, "okx")
 
 
 # ── Bybit demo spot ──────────────────────────────────────────────────────
@@ -173,50 +158,3 @@ async def test_bybit_futures_trigger_market_reduce_only(credentials, bybit_mock)
             "triggerBy": "MarkPrice",
         },
     )
-
-
-# ── Legacy OKX — product policy blocks egress ─────────────────────────────
-
-
-async def test_okx_legacy_bracket_order_is_blocked_before_submission(okx_credentials, okx_mock):
-    """legacy OKX adapter는 exit param 처리 전에 제품 정책으로 차단한다."""
-    from src.trading.exceptions import BybitDemoOnlyError
-    from src.trading.models import OrderSide, OrderType
-    from src.trading.providers import OkxDemoProvider, OrderSubmit
-
-    submit = OrderSubmit(
-        symbol="BTC/USDT",
-        side=OrderSide.sell,
-        type=OrderType.market,
-        quantity=Decimal("0.001"),
-        price=None,
-        client_order_id="cid-3",
-        reduce_only=True,
-        trigger_price=Decimal("48000"),
-        trigger_by="MarkPrice",  # OKX 에는 주입되지 않아야 함
-        take_profit=Decimal("52000"),
-        stop_loss=Decimal("47000"),
-    )
-    with pytest.raises(BybitDemoOnlyError):
-        await OkxDemoProvider().create_order(okx_credentials, submit)
-
-    okx_mock.create_order.assert_not_awaited()
-
-
-async def test_okx_legacy_plain_entry_is_blocked_before_submission(okx_credentials, okx_mock):
-    """exit 필드가 없어도 legacy OKX egress는 허용하지 않는다."""
-    from src.trading.exceptions import BybitDemoOnlyError
-    from src.trading.models import OrderSide, OrderType
-    from src.trading.providers import OkxDemoProvider, OrderSubmit
-
-    submit = OrderSubmit(
-        symbol="BTC/USDT",
-        side=OrderSide.buy,
-        type=OrderType.market,
-        quantity=Decimal("0.001"),
-        price=None,
-    )
-    with pytest.raises(BybitDemoOnlyError):
-        await OkxDemoProvider().create_order(okx_credentials, submit)
-
-    okx_mock.create_order.assert_not_awaited()

@@ -1,4 +1,5 @@
 """FixtureExchangeProvider — 결정적 mock (CCXT 실호출 없음)."""
+
 from __future__ import annotations
 
 from decimal import Decimal
@@ -9,6 +10,7 @@ import pytest
 @pytest.fixture
 def credentials():
     from src.trading.providers import Credentials
+
     return Credentials(api_key="fake-key", api_secret="fake-secret")
 
 
@@ -26,7 +28,9 @@ def order_submit():
     )
 
 
-async def test_fixture_provider_create_order_returns_deterministic_receipt(credentials, order_submit):
+async def test_fixture_provider_create_order_returns_deterministic_receipt(
+    credentials, order_submit
+):
     from src.trading.providers import FixtureExchangeProvider
 
     provider = FixtureExchangeProvider()
@@ -82,3 +86,16 @@ def test_credentials_repr_masks_secrets():
     assert "AKIA1234567890SECRET" not in rendered
     assert "CRET" in rendered  # last 4 chars of api_key visible — debug-friendly suffix
     assert "***" in rendered
+
+
+def test_credentials_repr_masks_passphrase():
+    """SECURITY: passphrase 는 값 없이 present/none 표식만 보인다."""
+    from src.trading.providers import Credentials
+
+    credentials = Credentials(api_key="abcd1234", api_secret="xxx", passphrase="secret-pass")
+
+    rendered = repr(credentials)
+
+    assert "secret-pass" not in rendered
+    assert "passphrase=<present>" in rendered
+    assert "passphrase=<none>" in repr(Credentials(api_key="abcd1234", api_secret="xxx"))

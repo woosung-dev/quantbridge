@@ -31,8 +31,6 @@ from src.trading.models import (
 from src.trading.providers import (
     BybitDemoProvider,
     BybitFuturesProvider,
-    BybitLiveProvider,
-    Credentials,
     FixtureExchangeProvider,
     OrderSubmit,
 )
@@ -83,43 +81,12 @@ class TestProviderDispatchPolicy:
         assert issubclass(BybitDemoOnlyError, ProviderError)
 
 
-class TestBybitLiveProviderBlock:
-    """직접 legacy provider를 호출해도 CCXT 이전에 제품 정책으로 막힌다."""
+class TestBybitLiveDispatchBlock:
+    """Bybit live 계정은 provider 인스턴스를 만들기 전에 제품 정책으로 막힌다."""
 
     def test_bybit_live_dispatch_is_blocked(self) -> None:
         with pytest.raises(BybitDemoOnlyError):
             _provider_for_account_and_leverage(ExchangeName.bybit, ExchangeMode.live, False)
-
-    @pytest.mark.asyncio
-    async def test_bybit_live_create_order_raises_provider_error(self) -> None:
-        """legacy provider의 create_order는 안전한 기본 credentials여도 차단한다."""
-        provider = BybitLiveProvider()
-        creds = Credentials(api_key="k", api_secret="s")
-        submit = OrderSubmit(
-            symbol="BTCUSDT",
-            side=OrderSide.buy,
-            type=OrderType.market,
-            quantity=Decimal("0.001"),
-            price=None,
-        )
-        with pytest.raises(BybitDemoOnlyError):
-            await provider.create_order(creds, submit)
-
-    @pytest.mark.asyncio
-    async def test_bybit_live_cancel_order_raises_provider_error(self) -> None:
-        """legacy provider의 cancel_order도 차단한다."""
-        provider = BybitLiveProvider()
-        creds = Credentials(api_key="k", api_secret="s")
-        with pytest.raises(BybitDemoOnlyError):
-            await provider.cancel_order(creds, "fake-id", "BTC/USDT")
-
-    @pytest.mark.asyncio
-    async def test_bybit_live_fetch_order_raises_provider_error(self) -> None:
-        """legacy provider의 fetch_order도 차단한다."""
-        provider = BybitLiveProvider()
-        creds = Credentials(api_key="k", api_secret="s")
-        with pytest.raises(BybitDemoOnlyError):
-            await provider.fetch_order(creds, "fake-id", "BTCUSDT")
 
 
 class TestHasLeverageHelper:
@@ -264,8 +231,13 @@ def _fake_engine_factory(db_session: AsyncSession):
 
 
 @pytest.fixture
-async def binance_pending_order(db_session: AsyncSession):
-    """Binance legacy account의 pending Order — egress 없이 rejected 되어야 한다."""
+def legacy_exchange() -> ExchangeName:
+    return ExchangeName.binance
+
+
+@pytest.fixture
+async def binance_pending_order(db_session: AsyncSession, legacy_exchange: ExchangeName):
+    """legacy(binance·okx) account의 pending Order — egress 없이 rejected 되어야 한다."""
     crypto = EncryptionService(settings.trading_encryption_keys)
 
     user = User(
@@ -288,7 +260,7 @@ async def binance_pending_order(db_session: AsyncSession):
 
     account = ExchangeAccount(
         user_id=user.id,
-        exchange=ExchangeName.binance,  # 미지원 (Sprint 22)
+        exchange=legacy_exchange,  # 미지원 (Sprint 22)
         mode=ExchangeMode.demo,
         api_key_encrypted=crypto.encrypt("k"),
         api_secret_encrypted=crypto.encrypt("s"),
@@ -357,6 +329,7 @@ async def bybit_live_pending_order(db_session: AsyncSession):
     return order
 
 
+@pytest.mark.parametrize("legacy_exchange", [ExchangeName.binance, ExchangeName.okx])
 @pytest.mark.asyncio
 async def test_legacy_exchange_routes_to_rejected_before_credential_decrypt(
     db_session: AsyncSession,
