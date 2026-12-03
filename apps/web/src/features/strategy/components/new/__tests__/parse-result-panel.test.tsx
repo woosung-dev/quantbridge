@@ -96,7 +96,11 @@ describe("ParseResultPanel — C 이식 시맨틱 구조", () => {
   it("미지원: state-box.failed + 미지원 함수 목록 + 전체 미지원 정책 문구", () => {
     render(
       <ParseResultPanel
-        result={makeResult({ status: "unsupported", unsupported_builtins: ["request.security"] })}
+        result={makeResult({
+          status: "unsupported",
+          unsupported_builtins: ["request.security"],
+          is_runnable: false,
+        })}
         loading={false}
       />,
     );
@@ -107,11 +111,25 @@ describe("ParseResultPanel — C 이식 시맨틱 구조", () => {
     expect(screen.getByText(/부분 실행 없이 전체를 지원되지 않음으로 처리/)).toBeTruthy();
   });
 
+  it("파싱은 됐어도 실행 불가 판정이면 지원됨 칩과 저장 버튼을 그리지 않는다", () => {
+    render(
+      <ParseResultPanel
+        result={makeResult({ unsupported_builtins: ["request.security"], is_runnable: false })}
+        loading={false}
+        canSave
+      />,
+    );
+    expect(screen.getByTestId("parse-unsupported")).toBeTruthy();
+    expect(screen.queryByText("지원됨")).toBeNull();
+    expect(screen.queryByTestId("parse-save")).toBeNull();
+  });
+
   it("미지원: BE가 보낸 줄번호와 우회안을 렌더한다", () => {
     render(
       <ParseResultPanel
         result={makeResult({
           status: "unsupported",
+          is_runnable: false,
           unsupported_builtins: ["ta.alma"],
           unsupported_calls: [
             {
@@ -139,6 +157,7 @@ describe("ParseResultPanel — C 이식 시맨틱 구조", () => {
       <ParseResultPanel
         result={makeResult({
           status: "error",
+          is_runnable: false,
           errors: [
             { code: "SYNTAX_ERROR", message: messages[0]!, line: 2 },
             { code: "UNEXPECTED_TOKEN", message: messages[1]!, line: 7 },
@@ -176,6 +195,7 @@ describe("ParseResultPanel — C 이식 시맨틱 구조", () => {
       <ParseResultPanel
         result={makeResult({
           status: "error",
+          is_runnable: false,
           errors: [{ code: "SYNTAX_ERROR", message, line: null }],
         })}
         loading={false}
@@ -192,6 +212,7 @@ describe("ParseResultPanel — C 이식 시맨틱 구조", () => {
       <ParseResultPanel
         result={makeResult({
           status: "error",
+          is_runnable: false,
           errors: [
             { code: "SYNTAX_ERROR", message: "bad token", line: 7 },
             { code: "SYNTAX_ERROR", message: "duplicate line", line: 7 },
@@ -220,6 +241,7 @@ describe("ParseResultPanel — C 이식 시맨틱 구조", () => {
       <ParseResultPanel
         result={makeResult({
           status: "error",
+          is_runnable: false,
           errors: [{ code: "SYNTAX_ERROR", message: "bad token", line: 3 }],
         })}
         loading={false}
@@ -231,7 +253,13 @@ describe("ParseResultPanel — C 이식 시맨틱 구조", () => {
   });
 
   it("세부 진단이 없는 오류도 복구 안내를 유지하고 저장하지 못한다", () => {
-    render(<ParseResultPanel result={makeResult({ status: "error" })} loading={false} canSave />);
+    render(
+      <ParseResultPanel
+        result={makeResult({ status: "error", is_runnable: false })}
+        loading={false}
+        canSave
+      />,
+    );
     expect(screen.getByText("Pine 구문을 확인해 주세요.")).toBeVisible();
     expect(screen.queryByText(/서버 진단 보기/)).toBeNull();
     expect(screen.queryByTestId("parse-save")).toBeNull();

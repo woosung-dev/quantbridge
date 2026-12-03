@@ -101,6 +101,44 @@ describe("DiagnosticsStrip — C 이식 진짜 탭 구조 (§3-6)", () => {
     expect(screen.getByText("3 / 3")).toBeTruthy();
   });
 
+  // 판정 톤은 BE `is_runnable` 이 정한다(ADR-040 — 판정어는 결정론 층이 낸다).
+  it("실행 가능 판정이면 판정 칩은 done, 미터는 bull 이다", () => {
+    mockUsePreviewParse.mockReturnValue({
+      data: makeResult(),
+      isFetching: false,
+      isError: false,
+      refetch: vi.fn(),
+    });
+    const { container } = render(<DiagnosticsStrip strategy={makeStrategy()} />);
+    const result = screen.getByTestId("diag-parse-result");
+    expect(within(result).getByText("변환 가능").className).toBe("chip done");
+    expect(container.querySelector(".verdict .meter")?.className).toBe("meter bull");
+  });
+
+  it("파싱은 됐어도 미지원 builtin 이 있으면 판정 칩은 warn, 미터는 bull 이 아니다", () => {
+    mockUsePreviewParse.mockReturnValue({
+      data: makeResult({ unsupported_builtins: ["request.security"], is_runnable: false }),
+      isFetching: false,
+      isError: false,
+      refetch: vi.fn(),
+    });
+    const { container } = render(<DiagnosticsStrip strategy={makeStrategy()} />);
+    const result = screen.getByTestId("diag-parse-result");
+    expect(within(result).getByText("변환 가능").className).toBe("chip warn");
+    expect(container.querySelector(".verdict .meter")?.className).toBe("meter");
+  });
+
+  it("파싱 결과가 없으면 미터는 bull 이 아니다", () => {
+    mockUsePreviewParse.mockReturnValue({
+      data: null,
+      isFetching: false,
+      isError: false,
+      refetch: vi.fn(),
+    });
+    const { container } = render(<DiagnosticsStrip strategy={makeStrategy()} />);
+    expect(container.querySelector(".verdict .meter")?.className).toBe("meter");
+  });
+
   it("탭 클릭 시 aria-selected + 패널 hidden 이 전환된다", () => {
     mockUsePreviewParse.mockReturnValue({
       data: makeResult(),

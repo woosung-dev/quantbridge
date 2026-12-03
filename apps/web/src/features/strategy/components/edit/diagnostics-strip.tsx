@@ -42,7 +42,7 @@ export function DiagnosticsStrip({ strategy }: { strategy: StrategyResponse }) {
   const unsupportedCount = live?.unsupported_builtins.length ?? 0;
   const detected = supportedCount + unsupportedCount;
   const pct = detected > 0 ? Math.round((supportedCount / detected) * 100) : 100;
-  const verdictTone = live && unsupportedCount === 0 && live.status === "ok" ? "done" : "warn";
+  const verdictTone = live?.is_runnable === true ? "done" : "warn";
 
   return (
     <div className="card">
