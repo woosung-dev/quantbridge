@@ -25,6 +25,7 @@ vi.mock("@/lib/api-client", async (importOriginal) => {
 import {
   ACTIVE_ORDER_STATES,
   computeOrdersRefetchInterval,
+  exchangeAccountsQuery,
   ORDERS_REFETCH_INTERVAL_ACTIVE_MS,
   ORDERS_REFETCH_INTERVAL_IDLE_MS,
   useAccountBalances,
@@ -312,6 +313,24 @@ describe("trading core hooks", () => {
     expect(apiFetchMock).toHaveBeenCalledWith("/api/v1/exchange-accounts", {
       method: "GET",
       token: "test-token",
+    });
+  });
+
+  // 전역 기본값(retry: false)을 덮는 retry: 1 이 조회 정의에 남아 있어야 한다.
+  it("거래소 계정 목록 조회는 계정 키에 retry 1 로 캐시된다", async () => {
+    apiFetchMock.mockResolvedValueOnce({ items: [] });
+    const queryClient = makeClient();
+    renderHook(() => useExchangeAccounts(), { wrapper: makeWrapper(queryClient) });
+
+    const key = tradingKeys.exchangeAccounts("user-1");
+    await waitFor(() => expect(queryClient.getQueryData(key)).toEqual([]));
+    expect(queryClient.getQueryCache().find({ queryKey: key, exact: true })?.options.retry).toBe(1);
+  });
+
+  it("거래소 계정 조회 정의는 uid 키와 retry 1 을 갖는다", () => {
+    expect(exchangeAccountsQuery("user-1", async () => "jwt")).toMatchObject({
+      queryKey: ["trading", "user-1", "exchange-accounts"],
+      retry: 1,
     });
   });
 

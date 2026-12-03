@@ -284,14 +284,23 @@ export function useResolveKillSwitchEvent(): UseMutationResult<void, Error, stri
   });
 }
 
-export function useExchangeAccounts(): UseQueryResult<ExchangeAccount[], Error> {
-  const { uid, getToken } = useAuthCtx();
-  return useQuery({
+/**
+ * 거래소 계정 목록 조회 정의 — queryKey · fetcher · retry 의 유일한 자리.
+ * 같은 캐시 항목을 쓰는 소비자가 정의를 따로 적으면 먼저 마운트된 쪽 설정이 조용히 이긴다.
+ * H-2: `getToken` 은 queryFn 에만 들어가고 queryKey 에는 넣지 않는다.
+ */
+export function exchangeAccountsQuery(uid: string, getToken: TokenGetter) {
+  return {
     queryKey: tradingKeys.exchangeAccounts(uid),
     queryFn: makeExchangeAccountsFetcher(getToken),
     // Sprint 14 Phase B-2 — dogfood 지연 회피용 retry: 1.
     retry: 1,
-  });
+  };
+}
+
+export function useExchangeAccounts(): UseQueryResult<ExchangeAccount[], Error> {
+  const { uid, getToken } = useAuthCtx();
+  return useQuery(exchangeAccountsQuery(uid, getToken));
 }
 
 /** 활성 세션이 참조하는 계정의 잔고를 계정별로 폴링한다. */
