@@ -24,8 +24,23 @@ def strategy_repo_mock():
 
 
 @pytest.fixture
-def service(user_repo_mock, strategy_repo_mock):
-    return UserService(user_repo=user_repo_mock, strategy_repo=strategy_repo_mock)
+def live_session_repo_mock():
+    return AsyncMock()
+
+
+@pytest.fixture
+def webhook_secret_repo_mock():
+    return AsyncMock()
+
+
+@pytest.fixture
+def service(user_repo_mock, strategy_repo_mock, live_session_repo_mock, webhook_secret_repo_mock):
+    return UserService(
+        user_repo=user_repo_mock,
+        strategy_repo=strategy_repo_mock,
+        live_session_repo=live_session_repo_mock,
+        webhook_secret_repo=webhook_secret_repo_mock,
+    )
 
 
 @pytest.mark.asyncio
@@ -91,3 +106,13 @@ async def test_deactivate_account_unknown_user_is_noop(service, user_repo_mock, 
     user_repo_mock.set_inactive.assert_not_awaited()
     strategy_repo_mock.archive_all_by_owner.assert_not_awaited()
     user_repo_mock.commit.assert_not_awaited()
+
+
+def test_constructor_requires_money_stopping_repos(user_repo_mock):
+    """탈퇴의 돈 멈춤 단계(전략 archive·세션 종료·시크릿 회수)를 맡는 repo 3개는 필수다.
+
+    종전에는 `| None = None` 이라 빠진 인스턴스가 `deactivate_account` 에서 그 단계를
+    에러 없이 건너뛰고 commit 했다 — 탈퇴한 사용자의 웹훅이 계속 주문을 내는 상태.
+    """
+    with pytest.raises(TypeError):
+        UserService(user_repo=user_repo_mock)  # type: ignore[call-arg]
