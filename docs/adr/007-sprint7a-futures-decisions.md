@@ -85,6 +85,10 @@ T5: (Optional) 실서버 준비
     - Config: "bybit_live", "bybit_futures_live"
 ```
 
+> 구현 상태 주석(2026-12-03): T5 는 제품 결정(2026-08-23 — mainnet 에 가지 않는다, Bybit demo 단일)으로 대체됐다.
+> fail-closed stub 으로 남아 있던 `BybitLiveProvider` 클래스는 삭제됐다. live 행은 `trading/registry.py` 의
+> `dispatch` 가 `require_bybit_demo_account` 로 거부한다(`BybitDemoOnlyError`). 위 결정 본문은 바꾸지 않는다.
+
 ## 보안 체크리스트
 
 - [ ] 레버리지 상한 검증 (config MAX_LEVERAGE, 기본 20x 권장)

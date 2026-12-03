@@ -1,6 +1,6 @@
 """거래소 호출 공통 예외 사다리의 특성화 테스트.
 
-`BybitDemoProvider`·`BybitFuturesProvider`·`OkxDemoProvider` 의 14개 메서드는 같은
+`BybitDemoProvider`·`BybitFuturesProvider` 의 12개 메서드는 같은
 사다리를 갖는다. 메서드마다 아래를 고정한다.
 
 - 본문이 던진 `ProviderError` 는 **같은 객체**로 통과한다(재포장 금지).
@@ -28,7 +28,6 @@ from src.trading.providers import (
     BybitDemoProvider,
     BybitFuturesProvider,
     Credentials,
-    OkxDemoProvider,
     OrderSubmit,
 )
 
@@ -140,20 +139,6 @@ _SITES: list[tuple[str, str, str, Call, str]] = [
         lambda: BybitFuturesProvider().fetch_usdt_balance_snapshot(_CREDS),
         "bybit_futures_close_failed",
     ),
-    (
-        "okx.create_order",
-        "okx",
-        "create_order",
-        lambda: OkxDemoProvider().create_order(_CREDS, _SPOT_ORDER),
-        "okx_close_failed",
-    ),
-    (
-        "okx.cancel_order",
-        "okx",
-        "cancel_order",
-        lambda: OkxDemoProvider().cancel_order(_CREDS, "oid", "BTC/USDT"),
-        "okx_close_failed",
-    ),
 ]
 
 _SITE_PARAMS = [
@@ -174,8 +159,6 @@ def _install_exchange(
     exchange.close = AsyncMock()
     setattr(exchange, method, AsyncMock(side_effect=side_effect))
     monkeypatch.setattr(ccxt_async, cls_name, MagicMock(return_value=exchange))
-    # OKX 는 제품 정책이 CCXT 생성 전에 막는다. 사다리 자체를 재기 위해서만 연다.
-    monkeypatch.setattr(OkxDemoProvider, "_raise_product_policy_error", staticmethod(lambda: None))
     return exchange
 
 

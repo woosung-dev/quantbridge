@@ -433,30 +433,6 @@ async def test_bybit_futures_fetch_order_normalizes_spot_symbol(credentials, byb
     assert call.args[1] == "BTC/USDT:USDT"
 
 
-# -------------------------------------------------------------------------
-# Legacy OkxDemoProvider.fetch_order — product policy
-# -------------------------------------------------------------------------
-
-
-async def test_okx_demo_fetch_order_is_blocked_before_ccxt_client_creation(monkeypatch):
-    import ccxt.async_support as ccxt_async
-
-    from src.trading.exceptions import BybitDemoOnlyError
-    from src.trading.providers import Credentials, OkxDemoProvider
-
-    okx_factory = MagicMock()
-    monkeypatch.setattr(ccxt_async, "okx", okx_factory)
-
-    with pytest.raises(BybitDemoOnlyError):
-        await OkxDemoProvider().fetch_order(
-            Credentials(api_key="okx-fetch", api_secret="okx-secret", passphrase="okx-pass"),
-            "okx-order-7",
-            "BTC/USDT",
-        )
-
-    okx_factory.assert_not_called()
-
-
 @pytest.mark.parametrize("shape", ["v5", "ccxt"])
 def test_exact_cumulative_value_is_normalized_without_rounded_average_reconstruction(shape):
     from src.trading.providers import _build_bybit_v5_order_status_fetch, _build_order_status_fetch
