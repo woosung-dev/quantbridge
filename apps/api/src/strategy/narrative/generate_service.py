@@ -18,7 +18,6 @@ import re
 from typing import Any
 
 from src.core.config import Settings
-from src.strategy.narrative.catalog import resolve_override
 from src.strategy.narrative.generate_prompt import SYSTEM_PROMPT, USER_TEMPLATE
 from src.strategy.narrative.providers import complete_json
 from src.strategy.narrative.schemas import (
@@ -123,11 +122,17 @@ class GenerateService:
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
 
-    def generate(self, req: GenerateStrategyRequest) -> GenerateStrategyResponse:
+    def generate(
+        self, req: GenerateStrategyRequest, *, settings_override: Settings | None = None
+    ) -> GenerateStrategyResponse:
+        """★`settings_override` 는 **요청이 고른 provider/model** 이다.
+
+        검증은 라우터가 `catalog.resolve_override` 로 이미 했다 — 여기서 다시 하지 않는다
+        (`NarrativeService.explain` 과 같은 계약).
+        """
         user = USER_TEMPLATE.format(prompt=req.prompt, symbol=req.symbol, timeframe=req.timeframe)
-        effective = resolve_override(self._settings, provider=req.provider, model=req.model)
         completion = complete_json(
-            effective,
+            settings_override or self._settings,
             system=SYSTEM_PROMPT,
             user=user,
             schema=_OUTPUT_SCHEMA,

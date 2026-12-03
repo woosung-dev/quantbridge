@@ -1,9 +1,9 @@
 // 서버가 만든 **상관 ID** 를 화면으로 꺼낸다.
 //
-// ★배경 — BE 의 `_opaque()`(`strategy/router.py` · `strategy/convert/router.py`)는 SDK 예외
+// ★배경 — BE 의 `opaque_http_error()`(`strategy/http_errors.py`)는 SDK 예외
 // 문자열을 응답에서 지우는 대신 `error_id` 를 만들어 로그와 잇는다([BL-772]). 그런데 FE 는
 // 이 값을 **전역에서 한 번도 쓰지 않았다**(2026-08-27 실측: `grep -rn error_id src/` → 0건).
-// 지우기만 하고 ID 를 버리면 사용자 문의를 추적할 수 없다 — `_opaque` 의 docstring 이 명시한
+// 지우기만 하고 ID 를 버리면 사용자 문의를 추적할 수 없다 — `opaque_http_error` 의 docstring 이 명시한
 // 설계 의도가 FE 에서 깨져 있던 것이다.
 
 import { ApiError } from "@/lib/api-client";
