@@ -31,7 +31,11 @@ import {
 } from "@/features/strategy/labels";
 import { useStrategies } from "@/features/strategy/hooks";
 import type { ParseStatus, StrategyListItem, StrategyListQuery } from "@/features/strategy/schemas";
-import { STRATEGY_SORT_OPTIONS, resolveStrategySort } from "@/features/strategy/sort";
+import {
+  STRATEGY_SORT_OPTIONS,
+  buildStrategyListQuery,
+  resolveStrategySort,
+} from "@/features/strategy/sort";
 import { formatDateTime } from "@/features/strategy/utils";
 import { formatPercent } from "@/features/backtest/utils";
 import { describeSharpe } from "@/features/backtest/sharpe-convention";
@@ -42,7 +46,6 @@ import { CHIP_TONE_CLASS, EMPTY_CELL } from "@/lib/labels";
 import { TableScrollRegion } from "@/components/table-scroll-region";
 import { describeApiError } from "@/lib/api-client";
 
-const PAGE_SIZE = 20;
 const SKELETON_ROW_KEYS = ["row-1", "row-2", "row-3", "row-4", "row-5", "row-6"] as const;
 const SKELETON_CELL_KEYS = [
   "cell-1",
@@ -82,16 +85,17 @@ export function StrategyList() {
 
   const orderByParam = searchParams.get("order_by");
   const orderParam = searchParams.get("order");
-  const { order_by: orderBy, order } = resolveStrategySort(orderByParam, orderParam);
+  const { order_by: orderBy } = resolveStrategySort(orderByParam, orderParam);
 
   // 검색·심볼은 클라이언트 로컬 상태로 두고, parse_status·정렬은 URL 스칼라로 유지한다.
   // hook query가 URL 정렬 축·방향을 포함하므로 queryKey와 서버 요청이 함께 바뀐다(H-2 정합).
   const [searchText, setSearchText] = useState("");
   const [symbolFilter, setSymbolFilter] = useState<string>(SYMBOL_ALL);
 
-  const query = useMemo<StrategyListQuery>(
-    () => ({ limit: PAGE_SIZE, offset: 0, is_archived: false, order_by: orderBy, order }),
-    [orderBy, order],
+  // ★queryKey 는 페이지(Server Component)의 prefetch 키와 **같은 생성자**로 만든다.
+  const query = useMemo(
+    () => buildStrategyListQuery(orderByParam, orderParam),
+    [orderByParam, orderParam],
   );
   const { data, isLoading, isError, error, refetch } = useStrategies(query);
 
