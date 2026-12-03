@@ -24,12 +24,13 @@ import {
   rowsToParameters,
 } from "@/features/optimizer/form-schemas";
 import { useSubmitGeneticSearch } from "@/features/optimizer/hooks";
+import { OPTIMIZER_EVALUATION_CAP } from "@/features/optimizer/schemas";
 import type { InputDecl } from "@/features/strategy/schemas";
 import { zodV4Resolver } from "@/lib/zod-v4-resolver";
 
 const FormSchema = z
   .object({
-    ...makeOptimizerFormBaseFields(100), // BL-237: 50→100
+    ...makeOptimizerFormBaseFields(OPTIMIZER_EVALUATION_CAP.genetic), // BL-237: 50→100
     population_size: z.coerce
       .number()
       .int("개체군 크기는 정수여야 합니다.")
@@ -72,11 +73,11 @@ const FormSchema = z
         message: `평가 예산(${budget}) > 최대 평가 횟수(${values.max_evaluations})입니다.`,
       });
     }
-    if (budget > 100) {
+    if (budget > OPTIMIZER_EVALUATION_CAP.genetic) {
       ctx.addIssue({
         code: "custom",
         path: ["population_size"],
-        message: `평가 예산(${budget}) > 서버 상한(100)입니다.`,
+        message: `평가 예산(${budget}) > 서버 상한(${OPTIMIZER_EVALUATION_CAP.genetic})입니다.`,
       });
     }
   });
@@ -170,7 +171,7 @@ export function GeneticSearchForm({ backtestId, inputs, onSuccess }: Props) {
       <ObjectiveFields
         register={form.register}
         errors={form.formState.errors}
-        maxEvaluations={100}
+        maxEvaluations={OPTIMIZER_EVALUATION_CAP.genetic}
       />
 
       <div className="opt-field-grid-4">

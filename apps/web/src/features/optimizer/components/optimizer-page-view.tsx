@@ -15,6 +15,7 @@ import {
   OPTIMIZER_DOMAIN_LABEL,
   OPTIMIZER_LIMIT_NOTE,
 } from "@/features/optimizer/labels";
+import { OPTIMIZER_EVALUATION_CAP, type OptimizationKind } from "@/features/optimizer/schemas";
 import { useStrategyInputs } from "@/features/optimizer/use-strategy-inputs";
 
 import { BayesianSearchForm } from "./bayesian-search-form";
@@ -22,20 +23,18 @@ import { GeneticSearchForm } from "./genetic-search-form";
 import { GridSearchForm } from "./grid-search-form";
 import { OptimizerRunList } from "./optimizer-run-list";
 
-type Algorithm = "grid_search" | "bayesian" | "genetic";
-
 const PICKER_LIMIT = 100;
 
 // 방식별 평가 상한 힌트 — 셀렉트 옵션 라벨에 붙인다 (screen-09 셀렉트 관례).
-const KIND_LIMIT_HINT: Record<Algorithm, string> = {
-  grid_search: "최대 9조합",
-  bayesian: "최대 100회 평가",
-  genetic: "최대 100회 평가",
+const KIND_LIMIT_HINT: Record<OptimizationKind, string> = {
+  grid_search: `최대 ${OPTIMIZER_EVALUATION_CAP.grid_search}조합`,
+  bayesian: `최대 ${OPTIMIZER_EVALUATION_CAP.bayesian}회 평가`,
+  genetic: `최대 ${OPTIMIZER_EVALUATION_CAP.genetic}회 평가`,
 };
 
 export function OptimizerPageView() {
   const [backtestId, setBacktestId] = useState("");
-  const [algorithm, setAlgorithm] = useState<Algorithm>("grid_search");
+  const [algorithm, setAlgorithm] = useState<OptimizationKind>("grid_search");
   const [showForm, setShowForm] = useState(false);
 
   // P1-8 (S7-B): raw UUID paste 대신 useBacktests Select picker.
@@ -70,8 +69,10 @@ export function OptimizerPageView() {
             </p>
             <div className="report-meta">
               <span className="chip">완료된 백테스트에서만 시작</span>
-              <span className="chip">그리드 최대 9조합</span>
-              <span className="chip">베이지안 · 유전 최대 100회 평가</span>
+              <span className="chip">그리드 최대 {OPTIMIZER_EVALUATION_CAP.grid_search}조합</span>
+              <span className="chip">
+                베이지안 · 유전 최대 {OPTIMIZER_EVALUATION_CAP.bayesian}회 평가
+              </span>
               <span className="chip accent">바 단위 이벤트 루프</span>
             </div>
           </div>
@@ -124,7 +125,7 @@ export function OptimizerPageView() {
                   className="select"
                   value={algorithm}
                   onChange={(e) => {
-                    setAlgorithm(e.target.value as Algorithm);
+                    setAlgorithm(e.target.value as OptimizationKind);
                     setShowForm(false);
                   }}
                   aria-label="최적화 알고리즘"
