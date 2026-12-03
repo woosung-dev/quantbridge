@@ -573,6 +573,26 @@ describe("코드 전략 작업 공간", () => {
     );
   });
 
+  it("저장하면 백테스트 화면 전략 칩이 읽는 상세 캐시도 무효화한다", async () => {
+    const { client } = setup([saved()], [], STRATEGY_ID, { staleTime: 60_000 });
+    await ready();
+    // 백테스트 상세(backtest-strategy-link)가 먼저 채워 둔 옛 이름 캐시.
+    const detailKey = codeStrategyKeys.detail("user-1", STRATEGY_ID);
+    // 키 문자열 값은 바뀌지 않는다(기존 캐시 정체성 유지).
+    expect(detailKey).toEqual(["code-strategies", "user-1", "detail", STRATEGY_ID]);
+    expect(codeStrategyKeys.list("user-1")).toEqual(["code-strategies", "user-1", "list"]);
+    client.setQueryData(detailKey, saved());
+    fireEvent.change(screen.getByLabelText("전략 이름"), { target: { value: "새 이름" } });
+    fireEvent.click(screen.getByRole("button", { name: "새 버전 저장" }));
+    await waitFor(() =>
+      expect(mocks.apiFetch).toHaveBeenCalledWith(
+        `/api/v1/strategies/code/${STRATEGY_ID}`,
+        expect.objectContaining({ method: "PUT" }),
+      ),
+    );
+    await waitFor(() => expect(client.getQueryState(detailKey)?.isInvalidated).toBe(true));
+  });
+
   it("목록의 최신 버전이 바뀌어도 화면에서 검토한 버전으로 백테스트를 요청한다", async () => {
     const original = saved();
     const { client } = setup([original], [], STRATEGY_ID);
@@ -829,6 +849,27 @@ describe("연구 코드와 대량 목록", () => {
     fireEvent.change(screen.getByLabelText("소스 코드"), { target: { value: "changed research" } });
     expect(screen.getByRole("button", { name: "새 버전 저장" })).toBeDisabled();
     expect(screen.getByText(/연구 원문·입력 변경은 새 코드에서/)).toBeInTheDocument();
+  });
+
+  it("목록 페이지 이동은 작업 공간을 로딩 화면으로 가리지 않고 선택 전략을 다시 조회하지 않는다", async () => {
+    const items = Array.from({ length: 41 }, (_, index) =>
+      saved(
+        `목록 ${index}`,
+        `${(index + 1).toString().padStart(8, "0")}-1111-4111-8111-111111111111`,
+      ),
+    );
+    const selectedId = items[40]!.id;
+    setup(items, [], selectedId);
+    await ready();
+    const detailCalls = () =>
+      mocks.apiFetch.mock.calls.filter(([path]) => path === `/api/v1/strategies/code/${selectedId}`)
+        .length;
+    expect(detailCalls()).toBe(1);
+    fireEvent.click(screen.getByRole("button", { name: "다음 페이지" }));
+    expect(screen.queryByText("코드 전략을 불러오는 중…")).toBeNull();
+    expect(screen.getByLabelText("전략 이름")).toHaveValue("목록 40");
+    await screen.findByRole("button", { name: "목록 20 · Python" });
+    expect(detailCalls()).toBe(1);
   });
 
   it("20개 밖 정의도 다음 페이지와 직접 선택 링크로 열 수 있다", async () => {

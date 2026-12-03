@@ -343,7 +343,7 @@ function CodeWorkspaceContent({ initialStrategyId }: { initialStrategyId?: strin
               <button
                 type="button"
                 className="btn"
-                disabled={work.busy || work.offset === 0}
+                disabled={work.busy || work.isPaging || work.offset === 0}
                 onClick={() => work.setOffset(Math.max(0, work.offset - 20))}
               >
                 이전 페이지
@@ -351,7 +351,9 @@ function CodeWorkspaceContent({ initialStrategyId }: { initialStrategyId?: strin
               <button
                 type="button"
                 className="btn"
-                disabled={work.busy || work.offset + work.items.length >= work.total}
+                disabled={
+                  work.busy || work.isPaging || work.offset + work.items.length >= work.total
+                }
                 onClick={() => work.setOffset(work.offset + 20)}
               >
                 다음 페이지
