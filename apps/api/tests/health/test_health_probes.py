@@ -174,16 +174,20 @@ async def test_check_celery_workers_reports_module_import_failure(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """sys.modules None sentinel으로 지연 celery import 실패를 재현한다."""
+    from src.health import router as health_router
     from src.health.router import _check_celery_workers
 
     monkeypatch.setitem(sys.modules, "src.tasks.celery_app", None)
+    warnings: list[tuple[object, ...]] = []
+    monkeypatch.setattr(health_router.logger, "warning", lambda *args, **_kw: warnings.append(args))
 
     worker_count, error = await _check_celery_workers()
 
     assert worker_count == 0
-    assert error is not None
-    assert error.startswith("celery_app import failed: ")
-    assert "src.tasks.celery_app" in error
+    # 익명 응답에는 예외 클래스 이름만 — 원문(모듈 경로)은 로그에만 남는다.
+    assert error == "celery_app import failed: ModuleNotFoundError"
+    assert len(warnings) == 1
+    assert "src.tasks.celery_app" in str(warnings[0][1])
 
 
 @pytest.mark.asyncio
