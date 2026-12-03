@@ -207,19 +207,22 @@ export function useOrders(
  *   이전 state 맵이 비어 전환을 놓친다).
  */
 export function useOrderTransitionToasts(
-  query: Pick<UseQueryResult<{ items: Order[]; total: number }, Error>, "data" | "dataUpdatedAt">,
+  query: Pick<UseQueryResult<{ items: Order[]; total: number }, Error>, "data">,
 ): void {
   // 이전 주문 state 추적 — Map<orderId, state>
   // useRef 사용: 렌더 트리거 없이 mutable reference 유지
   const prevStatesRef = useRef<OrderStateMap>(new Map());
-  // 마지막으로 전환 감지를 수행한 폴링 응답의 dataUpdatedAt — 커밋마다 재순회 방지 가드.
-  const processedAtRef = useRef(0);
+  // 마지막으로 전환 감지를 수행한 응답의 data 참조 — 커밋마다 재순회 방지 가드.
+  const processedDataRef = useRef<unknown>(undefined);
 
   // H-1 준수: dep array 없는 sync useEffect — 매 commit 후 실행하되,
-  // dataUpdatedAt 스칼라 가드로 새 폴링 응답이 있을 때만 orders 를 순회한다.
+  // data 참조 가드로 내용이 바뀐 응답에서만 orders 를 순회한다.
+  // ★dataUpdatedAt 을 읽지 않는다 — 호스트의 tracked result(Proxy)는 effect 안의 읽기도 구독으로
+  //   잡아, 내용이 같은 폴링마다 호스트(블로터 전체)를 다시 렌더시킨다. structural sharing 이
+  //   내용이 같으면 data 참조를 유지하고, 그 응답에는 전환이 있을 수 없다.
   useEffect(() => {
-    if (query.dataUpdatedAt === processedAtRef.current) return;
-    processedAtRef.current = query.dataUpdatedAt;
+    if (query.data === processedDataRef.current) return;
+    processedDataRef.current = query.data;
 
     const items = query.data?.items;
     if (!items) return;
