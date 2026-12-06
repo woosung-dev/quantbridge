@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Literal
 from uuid import UUID
 
@@ -108,18 +109,19 @@ def _status_with_coverage(
     return ParseStatus.unsupported, [*(parse_errors or []), *reasons]
 
 
-async def _parse(
-    source: str,
-) -> tuple[
-    ParseStatus,
-    PineVersion,
-    list[str],
-    list[ParseError],
-    int,
-    int,
-    list[str],
-]:
-    """pine_v2 `parse_to_ast` 로 파싱 → (status, version, warnings, errors, entry_count, exit_count, functions_used).
+@dataclass(frozen=True, slots=True)
+class ParseResult:
+    status: ParseStatus
+    version: PineVersion
+    warnings: list[str]
+    errors: list[ParseError]
+    entry_count: int
+    exit_count: int
+    functions_used: list[str]
+
+
+async def _parse(source: str) -> ParseResult:
+    """pine_v2 `parse_to_ast` 로 파싱 → ParseResult.
 
     AST 생성에 성공하면 status=ok. entry/exit 개수와 함수 사용 목록은 원본
     소스에서 regex 로 근사 수집 (실행 없이 정적 분석). CPU 병목인 parse_to_ast
@@ -135,11 +137,11 @@ async def _parse(
     try:
         await asyncio.to_thread(parse_to_ast, source)
     except Exception as exc:  # pynescript / lexer / classifier 오류 전부 error
-        return (
-            ParseStatus.error,
-            version,
-            [],
-            [
+        return ParseResult(
+            status=ParseStatus.error,
+            version=version,
+            warnings=[],
+            errors=[
                 ParseError(
                     code=type(exc).__name__,
                     message=str(exc),
@@ -148,19 +150,19 @@ async def _parse(
                     or getattr(getattr(exc, "details", None), "lineno", None),
                 )
             ],
-            entry_count,
-            exit_count,
-            functions_used,
+            entry_count=entry_count,
+            exit_count=exit_count,
+            functions_used=functions_used,
         )
 
-    return (
-        ParseStatus.ok,
-        version,
-        [],
-        [],
-        entry_count,
-        exit_count,
-        functions_used,
+    return ParseResult(
+        status=ParseStatus.ok,
+        version=version,
+        warnings=[],
+        errors=[],
+        entry_count=entry_count,
+        exit_count=exit_count,
+        functions_used=functions_used,
     )
 
 
@@ -285,28 +287,26 @@ class StrategyService:
         self._narrative_svc = narrative_svc
 
     async def parse_preview(self, pine_source: str) -> ParsePreviewResponse:
-        status, version, warnings, errors, entry_count, exit_count, functions_used = await _parse(
-            pine_source
-        )
+        parsed = await _parse(pine_source)
         # Sprint Y1: pre-flight coverage analyzer — 미지원 built-in 식별
         coverage = analyze_coverage(pine_source)
         # [ADR-040] Stage 1 — 선언부 + 파라미터 표. `_parse` 의 L1 캐시에 얹히지만
         # 트리 순회는 CPU 라 to_thread 선례(`_parse`)를 그대로 따른다.
         declaration, inputs = await asyncio.to_thread(_extract_structure, pine_source)
         return ParsePreviewResponse(
-            status=status,
-            pine_version=version,
-            warnings=warnings,
-            errors=errors,
-            entry_count=entry_count,
-            exit_count=exit_count,
-            functions_used=functions_used,
+            status=parsed.status,
+            pine_version=parsed.version,
+            warnings=parsed.warnings,
+            errors=parsed.errors,
+            entry_count=parsed.entry_count,
+            exit_count=parsed.exit_count,
+            functions_used=parsed.functions_used,
             unsupported_builtins=list(coverage.all_unsupported),
             # Sprint 29 Slice B: line 번호 + workaround 포함 상세 응답
             unsupported_calls=[UnsupportedCallResponse(**c) for c in coverage.unsupported_calls],
             # Sprint 29 Slice A: heikinashi Trust Layer 위반 경고
             dogfood_only_warning=coverage.dogfood_only_warning,
-            is_runnable=(status == ParseStatus.ok and coverage.is_runnable),
+            is_runnable=(parsed.status == ParseStatus.ok and coverage.is_runnable),
             declaration=declaration,
             inputs=inputs,
         )
@@ -320,15 +320,15 @@ class StrategyService:
         가 add+flush 만 하고, repo.commit() 이 둘 다 영구 저장. repo.commit() 실패 시
         plaintext 응답 X (둘 다 rollback).
         """
-        status, version, _warnings, errors, _e, _x, _fu = await _parse(data.pine_source)
-        parse_errors = [e.model_dump() for e in errors] if errors else None
-        status, parse_errors = _status_with_coverage(status, data.pine_source, parse_errors)
+        parsed = await _parse(data.pine_source)
+        parse_errors = [e.model_dump() for e in parsed.errors] if parsed.errors else None
+        status, parse_errors = _status_with_coverage(parsed.status, data.pine_source, parse_errors)
         strategy = Strategy(
             user_id=owner_id,
             name=data.name,
             description=data.description,
             pine_source=data.pine_source,
-            pine_version=version,
+            pine_version=parsed.version,
             parse_status=status,
             parse_errors=parse_errors,
             timeframe=data.timeframe,
@@ -537,11 +537,13 @@ class StrategyService:
         if data.is_archived is not None:
             strategy.is_archived = data.is_archived
         if data.pine_source is not None:
-            status, version, _w, errors, _e, _x, _fu = await _parse(data.pine_source)
-            parse_errors = [e.model_dump() for e in errors] if errors else None
-            status, parse_errors = _status_with_coverage(status, data.pine_source, parse_errors)
+            parsed = await _parse(data.pine_source)
+            parse_errors = [e.model_dump() for e in parsed.errors] if parsed.errors else None
+            status, parse_errors = _status_with_coverage(
+                parsed.status, data.pine_source, parse_errors
+            )
             strategy.pine_source = data.pine_source
-            strategy.pine_version = version
+            strategy.pine_version = parsed.version
             strategy.parse_status = status
             strategy.parse_errors = parse_errors
             version_snapshot = await self.repo.create_version(
