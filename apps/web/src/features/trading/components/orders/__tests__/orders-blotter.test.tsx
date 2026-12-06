@@ -408,6 +408,25 @@ describe("OrdersBlotter — 프로토타입 시맨틱 구조", () => {
     expect(dataRows.find((row) => row[1] === "ETH/USDT")![filledQuantityIndex]).toBe("1");
   });
 
+  it("CSV 의 오류 메시지가 수식으로 시작하면 ' 를 붙여 무력화한다", () => {
+    withOrders([
+      makeOrder({
+        id: "formula-csv",
+        symbol: "BTC/USDT",
+        state: "rejected",
+        error_message: "+cmd",
+      }),
+    ]);
+    render(<OrdersBlotter />);
+    fireEvent.click(screen.getByRole("button", { name: "CSV 내보내기" }));
+
+    const csv = mockDownloadCsv.mock.calls[0]![1] as string;
+    const [header, row] = csv.split("\n").map((line) => line.slice(1, -1).split('","'));
+    const errorIndex = header!.indexOf("오류");
+    expect(errorIndex).toBeGreaterThan(-1);
+    expect(row![errorIndex]).toBe("'+cmd");
+  });
+
   it("본전 손익 0 은 무데이터로 숨기지 않고, 표기만 다른 완전체결은 부분으로 읽지 않는다", () => {
     withOrders([
       makeOrder({
