@@ -36,6 +36,7 @@ from src.optimizer.engine._common import (
     build_cell_config,
     metric_value_for_objective,
     pick_best_index,
+    reject_undeclared_inputs,
 )
 from src.optimizer.exceptions import (
     OptimizationExecutionError,
@@ -48,7 +49,7 @@ from src.optimizer.schemas import (
     IntegerField,
     ParamSpace,
 )
-from src.strategy.pine_v2.coverage import analyze_coverage
+from src.strategy.pine_preflight import require_runnable_pine
 
 _MAX_GRID_CELLS: Final[int] = 9  # Sprint 50/51/52 pattern mirror — soft_time_limit 부재 시 보호.
 
@@ -142,22 +143,11 @@ def _validate_grid_search_pre(
     """
     from src.strategy.pine_v2.ast_extractor import extract_content
 
-    coverage = analyze_coverage(pine_source)
-    if not coverage.is_runnable:
-        unsupported = ", ".join(coverage.all_unsupported)
-        raise ValueError(
-            f"Strategy contains unsupported Pine built-ins: {unsupported}. "
-            f"See docs/domain/supported-indicators.md for the supported list."
-        )
+    require_runnable_pine(pine_source)
 
     content = extract_content(pine_source)
     declared = {decl.var_name for decl in content.inputs}
-    unknown = set(grid.keys()) - declared
-    if unknown:
-        raise ValueError(
-            f"param_space var_names {sorted(unknown)} are not declared as pine input variables. "
-            f"Declared inputs: {sorted(declared)}."
-        )
+    reject_undeclared_inputs(set(grid.keys()), declared)
 
     # BL-225 — input_type 별 grid value validation.
     decl_by_name: dict[str, object] = {d.var_name: d for d in content.inputs}

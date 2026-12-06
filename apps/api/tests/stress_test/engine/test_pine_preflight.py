@@ -15,6 +15,7 @@ from src.optimizer.engine.bayesian import _validate_bayesian_search_pre
 from src.optimizer.engine.genetic import _validate_genetic_search_pre
 from src.optimizer.engine.grid_search import _validate_grid_search_pre
 from src.optimizer.schemas import ParamSpace
+from src.strategy.pine_preflight import require_runnable_pine, unsupported_builtins_message
 from src.strategy.pine_v2.coverage import analyze_coverage
 from src.stress_test.engine import run_walk_forward
 from src.stress_test.engine.cost_assumption_sensitivity import (
@@ -104,6 +105,19 @@ def _cost_assumption(pine: str) -> None:
 
 def _walk_forward(pine: str) -> None:
     run_walk_forward(pine, make_sine_ohlcv(n_bars=500), train_bars=100, test_bars=50, step_bars=50)
+
+
+def test_unsupported_builtins_message_literal() -> None:
+    """`BacktestService.submit` 의 422 detail 도 이 포매터를 쓴다 — 여러 개는 `, ` 로 잇는다."""
+    assert unsupported_builtins_message(["ta.alma"]) == UNSUPPORTED_MESSAGE
+    assert unsupported_builtins_message(("ta.alma", "ta.zzz")) == (
+        "Strategy contains unsupported Pine built-ins: ta.alma, ta.zzz. "
+        "See docs/domain/supported-indicators.md for the supported list."
+    )
+
+
+def test_require_runnable_pine_returns_report_when_runnable() -> None:
+    assert require_runnable_pine(RUNNABLE_PINE).is_runnable
 
 
 def test_fixture_is_unsupported_only_by_ta_alma() -> None:

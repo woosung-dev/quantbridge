@@ -49,6 +49,7 @@ from src.optimizer.engine._common import (
     _objective_from_metrics,
     _pick_best_iteration_idx,
     build_cell_config,
+    reject_undeclared_inputs,
 )
 from src.optimizer.exceptions import (
     OptimizationExecutionError,
@@ -62,7 +63,7 @@ from src.optimizer.schemas import (
     IntegerField,
     ParamSpace,
 )
-from src.strategy.pine_v2.coverage import analyze_coverage
+from src.strategy.pine_preflight import require_runnable_pine
 
 # Sprint 57 BL-237 — optimizer_heavy queue 도입으로 50 → 100 relax.
 # Sprint 55/56: default queue 보호 목적 50 상한.
@@ -210,23 +211,11 @@ def _validate_bayesian_search_pre(pine_source: str, param_space: ParamSpace) -> 
     """
     from src.strategy.pine_v2.ast_extractor import extract_content
 
-    coverage = analyze_coverage(pine_source)
-    if not coverage.is_runnable:
-        unsupported = ", ".join(coverage.all_unsupported)
-        raise ValueError(
-            f"Strategy contains unsupported Pine built-ins: {unsupported}. "
-            f"See docs/domain/supported-indicators.md for the supported list."
-        )
+    require_runnable_pine(pine_source)
 
     content = extract_content(pine_source)
     declared = {decl.var_name for decl in content.inputs}
-    requested = set(param_space.parameters.keys())
-    unknown = requested - declared
-    if unknown:
-        raise ValueError(
-            f"param_space var_names {sorted(unknown)} are not declared as pine input variables. "
-            f"Declared inputs: {sorted(declared)}."
-        )
+    reject_undeclared_inputs(set(param_space.parameters.keys()), declared)
 
     # BL-225 input_type 검증 (grid_search 패턴 mirror).
     decl_by_name: dict[str, Any] = {d.var_name: d for d in content.inputs}
@@ -253,7 +242,7 @@ def _validate_bayesian_search_pre(pine_source: str, param_space: ParamSpace) -> 
             for value in field.values:
                 try:
                     parsed_value = Decimal(value)
-                except (InvalidOperation, TypeError, ValueError):
+                except InvalidOperation, TypeError, ValueError:
                     raise ValueError(
                         f"Bayesian CategoricalField (var_name={var_name!r}) values must be "
                         f"numeric (ordinal). Got non-numeric {value!r}. "
