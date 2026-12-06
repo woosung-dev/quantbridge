@@ -3,7 +3,7 @@
 // 무단위 지표(sharpe_ratio)는 기존 소수 표기를 유지한다. 같은 화면에서 「최적 목표값 0.87」과
 // 「총 수익률 87.40%」가 공존하던 단위 불일치를 이 분기 하나로 닫는다.
 
-import { formatPercent } from "@/features/backtest/utils";
+import { formatPercent } from "@/lib/format";
 import type { OptimizationObjectiveMetric } from "@/features/optimizer/schemas";
 
 // % 로 인쇄해야 하는 ratio 지표 집합 (승률류 지표가 생기면 여기에 추가).

@@ -12,7 +12,7 @@ import { ORDER_REALIZED_PNL_SOURCE_HINT } from "@/features/trading/labels";
 import { CancelOrderResponseSchema, type Order } from "@/features/trading/schemas";
 import { EMPTY_CELL } from "@/lib/labels";
 import type * as TradingHooks from "@/features/trading/hooks";
-import type * as BacktestUtils from "@/features/backtest/utils";
+import type * as CsvLib from "@/lib/csv";
 
 const mockUseOrders = vi.fn();
 const mockUseCancelOrder = vi.fn();
@@ -26,8 +26,8 @@ vi.mock("@/features/trading/hooks", async (importOriginal) => {
     useCancelOrder: () => mockUseCancelOrder(),
   };
 });
-vi.mock("@/features/backtest/utils", async (importOriginal) => {
-  const actual = await importOriginal<typeof BacktestUtils>();
+vi.mock("@/lib/csv", async (importOriginal) => {
+  const actual = await importOriginal<typeof CsvLib>();
   return {
     ...actual,
     downloadCsv: (...args: unknown[]) => mockDownloadCsv(...args),

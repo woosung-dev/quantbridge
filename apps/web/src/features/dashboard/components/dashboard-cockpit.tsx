@@ -19,7 +19,7 @@ import type { ChartPoint } from "@/components/charts/trading-chart";
 import { useBacktests } from "@/features/backtest/hooks";
 import { BACKTEST_STATUS_LABEL } from "@/features/backtest/labels";
 import type { BacktestSummary } from "@/features/backtest/schemas";
-import { formatDateTime, formatPercent } from "@/features/backtest/utils";
+import { formatDateTime, formatPercent } from "@/lib/format";
 import { describeSharpe } from "@/features/backtest/sharpe-convention";
 // BL-662 — 배럴(`@/features/live-sessions`)이 아니라 직접 경로로 받는다. 이 화면은 훅만 쓰고
 // 배럴이 함께 내보내는 세션 컴포넌트 4종을 하나도 렌더하지 않는다.

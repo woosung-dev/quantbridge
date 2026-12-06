@@ -16,7 +16,7 @@ import {
 
 import { extractBestParams } from "@/features/optimizer/best-params";
 import { formatObjectiveValue } from "@/features/optimizer/format";
-import { formatPercent } from "@/features/backtest/utils";
+import { formatPercent } from "@/lib/format";
 import { useOptimizationRun } from "@/features/optimizer/hooks";
 import { useStrategy } from "@/features/strategy/hooks";
 import {
