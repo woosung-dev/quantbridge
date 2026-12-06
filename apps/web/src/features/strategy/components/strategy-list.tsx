@@ -37,7 +37,8 @@ import {
   resolveStrategySort,
 } from "@/features/strategy/sort";
 import { formatDateTime } from "@/features/strategy/utils";
-import { formatPercent } from "@/features/backtest/utils";
+import { formatPercent } from "@/lib/format";
+import { csvQuote } from "@/lib/csv";
 import { describeSharpe } from "@/features/backtest/sharpe-convention";
 import type { BacktestMetricsSummary } from "@/features/backtest/schemas";
 import { StateBox } from "@/components/state-box";
@@ -573,11 +574,6 @@ function buildParseStatusCounts(items: readonly StrategyListItem[]) {
   return result;
 }
 
-// CSV 한 필드를 RFC 4180 규약으로 감싼다(쌍따옴표 이스케이프). 콤마·개행·따옴표 안전.
-function csvField(value: string): string {
-  return `"${value.replace(/"/g, '""')}"`;
-}
-
 // backed 열만 내보낸다 — 렌더 표와 열 구성이 같다.
 function buildCsv(rows: readonly StrategyListItem[]): string {
   const header = [
@@ -591,7 +587,7 @@ function buildCsv(rows: readonly StrategyListItem[]): string {
     "백테스트",
     "마지막 수정",
   ];
-  const lines = [header.map(csvField).join(",")];
+  const lines = [header.map(csvQuote).join(",")];
   for (const s of rows) {
     const lifecycleLabel = STRATEGY_LIFECYCLE_LABEL[s.lifecycle ?? "draft"].label;
     const symbolTf =
@@ -615,7 +611,7 @@ function buildCsv(rows: readonly StrategyListItem[]): string {
         String(s.backtest_count ?? EMPTY_CELL),
         formatDateTime(s.updated_at),
       ]
-        .map(csvField)
+        .map(csvQuote)
         .join(","),
     );
   }

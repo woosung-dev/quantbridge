@@ -6,7 +6,7 @@ import { ChevronDown, ChevronsUpDown, ChevronUp, Loader2 } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { formatDate } from "@/features/backtest/utils";
+import { formatDate } from "@/lib/format";
 import { WAITLIST_ACTION_EMPTY_REASON, WAITLIST_STATUS_LABEL } from "@/features/waitlist/labels";
 import type { WaitlistApplicationResponse, WaitlistStatus } from "@/features/waitlist/schemas";
 import { CHIP_TONE_CLASS, EMPTY_CELL, statusLabelOf } from "@/lib/labels";
