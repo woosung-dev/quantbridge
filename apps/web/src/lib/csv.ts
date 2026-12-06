@@ -5,6 +5,15 @@ export function csvQuote(value: string): string {
   return `"${value.replace(/"/g, '""')}"`;
 }
 
+/**
+ * 자유 텍스트 셀의 스프레드시트 수식 주입을 막는다(OWASP CSV Injection).
+ * `=`·`+`·`-`·`@`·탭·CR 로 시작하면 앞에 `'` 를 붙여 텍스트로 읽히게 한다.
+ * 숫자·포맷된 값(음수 손익, `-12.30%`)에는 쓰지 않는다 — 값이 바뀐다.
+ */
+export function neutralizeCsvFormula(value: string): string {
+  return /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+}
+
 /** 브라우저에서 CSV 문자열을 파일 다운로드. SSR 환경에서는 no-op. */
 export function downloadCsv(filename: string, csv: string): void {
   if (typeof window === "undefined") return;

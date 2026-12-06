@@ -2,6 +2,8 @@
 // Sprint X1+X3 W4: 방향(long/short)별 승률·평균 PnL breakdown 추가.
 // Sprint 30-β (W2): computeBuyAndHold 추가 (lightweight-charts equity-chart-v2 보조).
 
+import { neutralizeCsvFormula } from "@/lib/csv";
+
 import type { EquityPoint, TradeItem } from "./schemas";
 
 /**
@@ -116,7 +118,8 @@ export function tradesToCsv(trades: readonly TradeItem[]): string {
       t.fee_paid != null ? String(t.fee_paid) : "",
       t.slippage_paid != null ? String(t.slippage_paid) : "",
       t.exit_kind ?? "",
-      escapeCsv(t.comment ?? ""),
+      // Pine strategy comment 는 외부 스크립트가 정하는 자유 텍스트 — 수식 주입을 막는다.
+      escapeCsv(neutralizeCsvFormula(t.comment ?? "")),
     ];
     lines.push(row.join(","));
   }
