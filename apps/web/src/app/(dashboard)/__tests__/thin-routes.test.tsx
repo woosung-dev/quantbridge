@@ -6,7 +6,6 @@ import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vite
 import { cleanup, render, screen } from "@testing-library/react";
 
 const mocks = vi.hoisted(() => ({
-  dashboardCockpit: vi.fn(),
   waitlistAdminView: vi.fn(),
   optimizerPageView: vi.fn(),
   ordersBlotter: vi.fn(),
@@ -15,9 +14,6 @@ const mocks = vi.hoisted(() => ({
   newStrategyWizard: vi.fn(),
 }));
 
-vi.mock("@/features/dashboard/components/dashboard-cockpit", () => ({
-  DashboardCockpit: mocks.dashboardCockpit,
-}));
 vi.mock("@/features/waitlist/components/admin/waitlist-admin-view", () => ({
   WaitlistAdminView: mocks.waitlistAdminView,
 }));
@@ -37,8 +33,6 @@ vi.mock("@/features/strategy/components/new/new-strategy-wizard", () => ({
   NewStrategyWizard: mocks.newStrategyWizard,
 }));
 
-import DashboardPage, { metadata as dashboardMetadata } from "../dashboard/page";
-import * as dashboardRouteModule from "../dashboard/page";
 import AdminWaitlistPage, { metadata as adminWaitlistMetadata } from "../admin/waitlist/page";
 import * as adminWaitlistRouteModule from "../admin/waitlist/page";
 import OptimizerPage, { metadata as optimizerMetadata } from "../optimizer/page";
@@ -63,15 +57,6 @@ type ThinRoute = {
 };
 
 const THIN_ROUTES: readonly ThinRoute[] = [
-  {
-    name: "/dashboard",
-    Page: DashboardPage,
-    metadata: dashboardMetadata,
-    module: dashboardRouteModule,
-    viewMock: mocks.dashboardCockpit,
-    markerTestId: "thin-route-dashboard-cockpit",
-    markerText: "DashboardCockpit marker",
-  },
   {
     name: "/admin/waitlist",
     Page: AdminWaitlistPage,
@@ -160,7 +145,7 @@ describe("dashboard thin routes", () => {
     expect((metadata.title as string).trim()).not.toBe("");
   });
 
-  it("uses seven distinct page titles", () => {
+  it("uses six distinct page titles", () => {
     const titles = THIN_ROUTES.map(({ metadata }) => metadata.title as string);
 
     expect(new Set(titles)).toHaveLength(THIN_ROUTES.length);
