@@ -461,3 +461,36 @@ async def test_evaluators_exclude_rejected_orders_carrying_an_estimated_pnl(
     )
     assert daily.gated is True
     assert daily.trigger_value == Decimal("-100")
+
+
+def test_build_loss_evaluators_wires_both_evaluators_from_settings():
+    """발주 경로 5곳이 공유하는 목록 — 순서·임계값·잔고 공급자 배선을 고정한다.
+
+    호출부 테스트는 평가기를 MagicMock 으로 갈아 끼우거나 손실 0 으로 지나간다. 여기서
+    `DailyLossEvaluator` 를 떨어뜨려도 `tests/trading tests/tasks` 가 전건 초록이었다(변이 실측).
+    """
+    from types import SimpleNamespace
+
+    from src.trading.kill_switch import build_loss_evaluators
+
+    order_repo, balance_provider = object(), object()
+    settings = SimpleNamespace(
+        kill_switch_cumulative_loss_percent=Decimal("12.5"),
+        kill_switch_capital_base_usd=Decimal("4321"),
+        kill_switch_daily_loss_usd=Decimal("77"),
+    )
+
+    cumulative, daily = build_loss_evaluators(
+        order_repo,  # type: ignore[arg-type]
+        settings=settings,  # type: ignore[arg-type]
+        balance_provider=balance_provider,  # type: ignore[arg-type]
+    )
+
+    assert type(cumulative).__name__ == "CumulativeLossEvaluator"
+    assert cumulative._repo is order_repo  # type: ignore[attr-defined]
+    assert cumulative._threshold == Decimal("12.5")  # type: ignore[attr-defined]
+    assert cumulative._capital == Decimal("4321")  # type: ignore[attr-defined]
+    assert cumulative._balance_provider is balance_provider  # type: ignore[attr-defined]
+    assert type(daily).__name__ == "DailyLossEvaluator"
+    assert daily._repo is order_repo  # type: ignore[attr-defined]
+    assert daily._threshold == Decimal("77")  # type: ignore[attr-defined]

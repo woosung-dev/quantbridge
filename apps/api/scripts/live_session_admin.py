@@ -92,12 +92,7 @@ def _build_close_service(session: AsyncSession) -> ClosePositionService:
     **"서비스를 HTTP 없이 쓰는 것"** 이다.
     """
     from src.core.config import settings
-    from src.trading.kill_switch import (
-        CumulativeLossEvaluator,
-        DailyLossEvaluator,
-        KillSwitchEvaluator,
-        KillSwitchService,
-    )
+    from src.trading.kill_switch import KillSwitchService, build_loss_evaluators
 
     bybit = get_bybit_futures_provider()
     account_service = ExchangeAccountService(
@@ -106,18 +101,9 @@ def _build_close_service(session: AsyncSession) -> ClosePositionService:
         bybit_futures_provider=bybit,
     )
     order_repo = OrderRepository(session)
-    evaluators: list[KillSwitchEvaluator] = [
-        CumulativeLossEvaluator(
-            order_repo,
-            threshold_percent=settings.kill_switch_cumulative_loss_percent,
-            capital_base=settings.kill_switch_capital_base_usd,
-            balance_provider=account_service,
-        ),
-        DailyLossEvaluator(
-            order_repo,
-            threshold_usd=settings.kill_switch_daily_loss_usd,
-        ),
-    ]
+    evaluators = build_loss_evaluators(
+        order_repo, settings=settings, balance_provider=account_service
+    )
     order_service = OrderService(
         session=session,
         repo=order_repo,

@@ -320,7 +320,7 @@ def _resolve_position_epoch(
             if not isinstance(raw_epoch, str):
                 raise TypeError("position epoch must be an ISO8601 string")
             epoch = normalize_utc(datetime.fromisoformat(raw_epoch))
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             logger.warning(
                 "live_signal_position_epoch_unparsable",
                 extra={"position_epoch": raw_epoch},
@@ -552,7 +552,7 @@ def _is_partial_conditional_fill(fill: Any, parsed: Any) -> bool:
         return False  # 키 형식이 수량을 안 싣는다 = 비교할 기준이 없다. 전량으로 본다.
     try:
         ordered = Decimal(str(raw))
-    except (InvalidOperation, ValueError, TypeError):
+    except InvalidOperation, ValueError, TypeError:
         return True
     if ordered <= 0:
         return True
@@ -958,7 +958,7 @@ def _to_engine_position(strategy_state_report: dict[str, Any]) -> Decimal | None
         return None
     try:
         value = Decimal(str(raw))
-    except (InvalidOperation, ValueError, TypeError):
+    except InvalidOperation, ValueError, TypeError:
         return None
     return value if value.is_finite() else None
 
@@ -1962,8 +1962,8 @@ def _build_sessions_adapter(session: Any) -> Any:
     """`_StrategySessionsAdapter` 를 repository 2벌로 조립한다.
 
     ★**감싸는 핸들러: 없다** — 호출부의 핸들러로 전파된다.
-    ★조립을 호출부에 인라인하면 `_async_dispatch_event` 의 `try` 본문이 동결 천장
-      (225줄)을 넘는다 — `tests/tasks/test_live_signal_handler_visibility.py`.
+    ★조립을 호출부에 인라인하면 `_async_dispatch_event` 의 `try` 본문이 동결 천장을
+      넘는다 — `tests/tasks/test_live_signal_handler_visibility.py`.
     """
     from src.auth.repository import UserRepository
     from src.strategy.repository import StrategyRepository
@@ -1980,29 +1980,16 @@ def _build_placement_order_service(
 ) -> Any:
     """발주용 `OrderService` 를 조립한다 (kill-switch 평가기 포함).
 
-    ★**감싸는 핸들러: 없다** — fail-open `except Exception` 으로 전파된다.
+    ★**감싸는 핸들러: 없다** — 리컨사일러 호출부에서는 fail-open `except Exception` 으로,
+    `_async_dispatch_event` 에서는 그 `try`/`finally` 를 지나 호출자로 전파된다.
     """
     from src.trading.dependencies import _CeleryOrderDispatcher
-    from src.trading.kill_switch import (
-        CumulativeLossEvaluator,
-        DailyLossEvaluator,
-        KillSwitchEvaluator,
-        KillSwitchService,
-    )
+    from src.trading.kill_switch import KillSwitchService, build_loss_evaluators
     from src.trading.services.order_service import OrderService
 
-    evaluators: list[KillSwitchEvaluator] = [
-        CumulativeLossEvaluator(
-            order_repo,
-            threshold_percent=settings.kill_switch_cumulative_loss_percent,
-            capital_base=settings.kill_switch_capital_base_usd,
-            balance_provider=exchange_service,
-        ),
-        DailyLossEvaluator(
-            order_repo,
-            threshold_usd=settings.kill_switch_daily_loss_usd,
-        ),
-    ]
+    evaluators = build_loss_evaluators(
+        order_repo, settings=settings, balance_provider=exchange_service
+    )
     return OrderService(
         session=session,
         repo=order_repo,
@@ -2340,7 +2327,7 @@ async def _place_planned_entry(
                     },
                 )
             return "converted_defer"
-    except (BalanceUnverified, MinNotionalNotMet, NotionalExceeded):
+    except BalanceUnverified, MinNotionalNotMet, NotionalExceeded:
         _count_safely(
             qb_live_conditional_reconcile_errors_total,
             stage=("market_place_gate" if planned_entry.as_market else "conditional_place_gate"),
@@ -4366,9 +4353,12 @@ async def _async_dispatch_event(event_id: UUID) -> dict[str, Any]:
     - mark_failed 도 commit 의무 (LESSON-019)
     """
     from src.strategy.repository import StrategyRepository
-    from src.trading.dependencies import _CeleryOrderDispatcher
+
+    # ★아래 `noqa: F401` 은 죽은 import 가 아니다 — 조립이 `_build_placement_order_service` 로
+    #   옮겨간 뒤에도 import 실패 시점을 engine 생성 전으로 고정한다(리컨사일러와 같은 이유).
+    from src.trading.dependencies import _CeleryOrderDispatcher  # noqa: F401
     from src.trading.encryption import EncryptionService
-    from src.trading.kill_switch import (
+    from src.trading.kill_switch import (  # noqa: F401
         CumulativeLossEvaluator,
         DailyLossEvaluator,
         KillSwitchEvaluator,
@@ -4472,26 +4462,11 @@ async def _async_dispatch_event(event_id: UUID) -> dict[str, Any]:
                     outcome="close_position_flat",
                 )
                 return {"failed": "close_position_flat"}
-            evaluators: list[KillSwitchEvaluator] = [
-                CumulativeLossEvaluator(
-                    order_repo,
-                    threshold_percent=settings.kill_switch_cumulative_loss_percent,
-                    capital_base=settings.kill_switch_capital_base_usd,
-                    balance_provider=exchange_svc,
-                ),
-                DailyLossEvaluator(
-                    order_repo,
-                    threshold_usd=settings.kill_switch_daily_loss_usd,
-                ),
-            ]
-            ks_svc = KillSwitchService(evaluators=evaluators, events_repo=kse_repo)
-
-            order_svc = OrderService(
-                session=session,
-                repo=order_repo,
-                dispatcher=_CeleryOrderDispatcher(),
-                kill_switch=ks_svc,
-                sessions_port=_build_sessions_adapter(session),  # P1 #5 fix
+            # 조립은 리컨사일러와 같은 빌더를 쓴다 — sessions_port 주입(P1 #5)도 그 안에 있다.
+            order_svc: OrderService = _build_placement_order_service(
+                session,
+                order_repo=order_repo,
+                kse_repo=kse_repo,
                 exchange_service=exchange_svc,
             )
 
