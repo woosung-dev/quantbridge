@@ -146,7 +146,7 @@ rewrites 를 안 넘김, 2026-08-07 실측 · ★★) · FastAPI/OIDC 로 인증
 **상태:** ⏳ 대기 (트리거 미도래) — 2026-10-02 등재
 **출처:** 2026-10-02 [ADR-044] — 주문 푸시를 `publish_realtime` 한 곳에 걸었다
 
-**원인 / 영향:** `src/tasks/trading.py` 의 `transition_to_rejected` 호출 중 일부(358·376·395·438·501 행 근처 — 거래소 호출 **전** 거부·레거시 pending 등)는 `publish_realtime` 을 안 지나 화면 갱신도 푸시도 없다. 재집계 = `grep -n "transition_to_rejected\|publish_realtime" src/tasks/trading.py`.
+**원인 / 영향:** `src/tasks/trading.py` 의 `transition_to_rejected` 호출 중 일부(360·378·397·440·503 행 근처 — 거래소 호출 **전** 거부·레거시 pending 등)는 `publish_realtime` 을 안 지나 화면 갱신도 푸시도 없다. 재집계 = `grep -n "transition_to_rejected\|publish_realtime" src/tasks/trading.py`.
 **권장 접근:** 거부 종결 지점에서 `publish_realtime("order_update", state=rejected)` 를 부르게 하면 화면·푸시가 함께 해결된다(푸시 전용 훅을 따로 두지 마라).
 
 ### BL-869
@@ -301,7 +301,7 @@ BL-563 이 같은 조건을 다른 각도에서 이미 경고하고 있다("`str
 | `_enqueue_conditional_reversal_measure` | 🟡 불필요 — 크기 분포 프로브라 1건 유실이 판정을 안 뒤집는다 (BL-562 가 이미 at-least-once 수용) |
 | `_enqueue_trailing_if_intended`         | ❌ **없다**                                                                                      |
 
-`place_trailing_stop_task` 는 `_enqueue_trailing_if_intended`(`tasks/trading.py:1141-1152`)
+`place_trailing_stop_task` 는 `_enqueue_trailing_if_intended`(`tasks/trading.py:1230-1241`)
 **한 곳에서만** 예약되고, 그 시점엔 행이 이미 `filled` 이라 다른 terminal 경로도 다시
 오지 않는다. 결과 = **의도한 트레일링이 없는 채로 포지션이 열려 있다**(무방비).
 
@@ -310,7 +310,7 @@ BL-563 이 같은 조건을 다른 각도에서 이미 경고하고 있다("`str
 문제는 **회수 경로가 없다**는 것이지 삼킨 것이 아니다.
 
 ★**이 한계는 write-back 이 만든 것이 아니다** — 같은 훅을 쓰는 기존 3 사이트
-(`tasks/trading.py:526,867`)도 동일하다(janitor 는 2026-12-03 부터 이 헬퍼를 직접 부른다). write-back 이
+(`tasks/trading.py:622,952`)도 동일하다(janitor 는 2026-12-03 부터 이 헬퍼를 직접 부른다). write-back 이
 그 사실을 counter 로 **보이게** 만들었을 뿐이다.
 
 **권장 접근:** `sweep_closed_pnl` 과 같은 모양의 비트 스윕 — `filled` + `trailing_stop IS NOT NULL`
@@ -351,7 +351,7 @@ BL-562 는 "증명하지 못하면 버킷에 넣지 않는다" 를 원칙으로 
 일어나는지 아닌지를 말할 수 없다.
 
 `unmeasured_position_predates_order` 는 `_reversal_bucket_at_fill`
-(`apps/api/src/tasks/trading.py:1595`) 의 마지막 분기다 — 같은 방향 + `size < filled_quantity`
+(`apps/api/src/tasks/trading.py:1741`) 의 마지막 분기다 — 같은 방향 + `size < filled_quantity`
 까지 온 뒤 `created_at < submitted_at - 2s` 면 여기로 떨어진다.
 
 **[가정] anchor 가 구조적으로 뒤진다는 후보 1.** `position.created_at` 은
@@ -856,7 +856,7 @@ runbook → [BL-005] 실자본 dogfood → [BL-070~072] Beta`** 였다.
 **Priority:** P3
 **출처:** [BL-824] 잔여 축 (2026-08-25 qa-sweep J7 — FE 라벨 최소 수리로 종결, 원문 = git)
 
-**증상 (실측, 2026-08-25):** cancelled **431/431** · rejected **88/88** 이 `filled_at` 을 보유하나 부분 체결 0건 — 값의 실체는 체결이 아니라 **종결 전이 시각**이다. rejected 축은 `order_repository.py:941-945` 가 주석으로 문서화까지 해 뒀다.
+**증상 (실측, 2026-08-25):** cancelled **431/431** · rejected **88/88** 이 `filled_at` 을 보유하나 부분 체결 0건 — 값의 실체는 체결이 아니라 **종결 전이 시각**이다. rejected 축은 `order_repository.py:215-217` 가 주석으로 문서화까지 해 뒀다.
 **영향:** 컬럼 이름이 값의 의미와 어긋나 소비자마다 라벨 분기를 반복해야 한다 — FE 드로어가 두 번(2026-08-15 rejected · 2026-08-25 cancelled) 같은 병을 앓았고, CSV/API 를 직접 읽는 쪽은 여전히 「체결 시각」으로 오독한다.
 **권장 접근:** cancelled/rejected 의 종결 시각을 `filled_at` 이 아닌 별도 컬럼(예: `closed_at`)에 쓰거나 `filled_at` 은 null 유지. migration + 기존 519건 backfill + FE 라벨 분기 단순화(`order-detail-drawer.tsx` BL-824 주석 참조)가 한 묶음이다.
 
