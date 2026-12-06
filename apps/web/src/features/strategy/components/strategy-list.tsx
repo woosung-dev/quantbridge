@@ -38,7 +38,7 @@ import {
 } from "@/features/strategy/sort";
 import { formatDateTime } from "@/features/strategy/utils";
 import { formatPercent } from "@/lib/format";
-import { csvQuote } from "@/lib/csv";
+import { csvQuote, neutralizeCsvFormula } from "@/lib/csv";
 import { describeSharpe } from "@/features/backtest/sharpe-convention";
 import type { BacktestMetricsSummary } from "@/features/backtest/schemas";
 import { StateBox } from "@/components/state-box";
@@ -594,7 +594,7 @@ function buildCsv(rows: readonly StrategyListItem[]): string {
       s.symbol || s.timeframe ? `${s.symbol ?? ""} · ${s.timeframe ?? ""}`.trim() : "";
     lines.push(
       [
-        s.name,
+        neutralizeCsvFormula(s.name),
         lifecycleLabel,
         symbolTf,
         String(s.param_count ?? EMPTY_CELL),

@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 
 import { StateBox } from "@/components/state-box";
-import { csvQuote, downloadCsv } from "@/lib/csv";
+import { csvQuote, downloadCsv, neutralizeCsvFormula } from "@/lib/csv";
 import { formatDate, formatTimeSeconds } from "@/lib/format";
 import {
   ACTIVE_ORDER_STATES,
@@ -178,7 +178,7 @@ function ordersToCsv(orders: readonly Order[]): string {
       ORDER_STATE_LABEL[o.state].label,
       tpSlText(o),
       o.exchange_order_id != null ? o.exchange_order_id.slice(-8) : "",
-      o.error_message ?? "",
+      neutralizeCsvFormula(o.error_message ?? ""),
     ];
   });
   return [CSV_HEADER as readonly string[], ...rows]

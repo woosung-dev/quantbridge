@@ -48,6 +48,20 @@ describe("tradesToCsv (Sprint 30-δ)", () => {
     expect(csv.includes("\n")).toBe(true);
   });
 
+  it("comment 가 수식으로 시작하면 ' 를 붙여 무력화한다 (CSV 수식 주입)", () => {
+    const csv = tradesToCsv([T({ comment: '=HYPERLINK("x")' })]);
+    const row = csv.slice(1).split("\n")[1] ?? "";
+    // 따옴표가 있어 escapeCsv 가 감싼다 — 셀 안쪽 첫 글자가 ' 여야 한다.
+    expect(row.endsWith(`"'=HYPERLINK(""x"")"`)).toBe(true);
+  });
+
+  it("음수 pnl·return_pct 는 숫자 그대로 둔다 (무력화 대상 아님)", () => {
+    const csv = tradesToCsv([T({ pnl: -3, return_pct: -0.05 })]);
+    const cols = csv.slice(1).split("\n")[1]?.split(",") ?? [];
+    expect(cols[9]).toBe("-3");
+    expect(cols[10]).toBe("-0.05");
+  });
+
   it("non-finite pnl 은 0 처리 (cumulative 안전)", () => {
     const csv = tradesToCsv([T({ pnl: Number.NaN })]);
     const cols = csv.slice(1).split("\n")[1]?.split(",") ?? [];
