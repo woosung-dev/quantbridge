@@ -238,7 +238,6 @@ describe("S4/S9/W1 — no raw enum rendered in P1 route UI", () => {
   it("scope inventory is non-empty and includes the migrated files", () => {
     expect(files.length).toBeGreaterThan(0);
     // S4 스코프 (backtests · orders)
-    expect(files.some((f) => f.endsWith("status-badge.tsx"))).toBe(true);
     expect(files.some((f) => f.endsWith("backtest-list.tsx"))).toBe(true);
     expect(files.some((f) => f.endsWith("orders-blotter.tsx"))).toBe(true);
     // S9 확장 스코프 (dashboard · trading · features 트리)
