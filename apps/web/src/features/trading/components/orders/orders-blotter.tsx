@@ -19,7 +19,8 @@ import {
 } from "lucide-react";
 
 import { StateBox } from "@/components/state-box";
-import { downloadCsv, formatDate, formatTimeSeconds } from "@/features/backtest/utils";
+import { csvQuote, downloadCsv } from "@/lib/csv";
+import { formatDate, formatTimeSeconds } from "@/lib/format";
 import {
   ACTIVE_ORDER_STATES,
   useCancelOrder,
@@ -181,7 +182,7 @@ function ordersToCsv(orders: readonly Order[]): string {
     ];
   });
   return [CSV_HEADER as readonly string[], ...rows]
-    .map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(","))
+    .map((r) => r.map((c) => csvQuote(String(c))).join(","))
     .join("\n");
 }
 

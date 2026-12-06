@@ -20,7 +20,7 @@ import {
   OPTIMIZER_LIST_ERROR_STATE,
   OPTIMIZER_LIST_HEADER,
 } from "@/features/optimizer/labels";
-import { formatDateTime } from "@/features/backtest/utils";
+import { formatDateTime } from "@/lib/format";
 import { formatObjectiveValue } from "@/features/optimizer/format";
 import { StateBox } from "@/components/state-box";
 import { CHIP_TONE_CLASS, EMPTY_CELL, statusLabelOf } from "@/lib/labels";

@@ -23,7 +23,7 @@ import {
 import { PineEditor, type PineEditorHandle } from "@/components/monaco/pine-editor";
 import { StateBox } from "@/components/state-box";
 import { useAuthCtx } from "@/hooks/use-auth-ctx";
-import { formatDateTime } from "@/features/backtest/utils";
+import { formatDateTime } from "@/lib/format";
 import { useCreateStrategy, useCurrentSourceParse } from "@/features/strategy/hooks";
 import { handleMutationError } from "@/features/strategy/error-handler";
 import { PINE_FUNCTION_LEXICON } from "@/features/strategy/pine-lexicon";
