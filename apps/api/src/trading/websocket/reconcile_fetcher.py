@@ -13,13 +13,11 @@ import logging
 from typing import Any
 from uuid import UUID
 
-import ccxt.async_support as ccxt_async
-
 from src.common.metrics import ccxt_timer
 from src.trading.encryption import EncryptionService
 from src.trading.models import ExchangeAccount
 from src.trading.product_policy import require_bybit_demo_account
-from src.trading.providers import _apply_bybit_env
+from src.trading.providers import Credentials, build_bybit_client
 
 logger = logging.getLogger(__name__)
 
@@ -50,20 +48,13 @@ class BybitReconcileFetcher:
         require_bybit_demo_account(self._account.exchange, self._account.mode)
         api_key = self._crypto.decrypt(self._account.api_key_encrypted)
         api_secret = self._crypto.decrypt(self._account.api_secret_encrypted)
-        exchange = ccxt_async.bybit(
-            {
-                "apiKey": api_key,
-                "secret": api_secret,
-                "enableRateLimit": True,
-                "timeout": 30000,
-                "options": {
-                    "defaultType": self._category,
-                    "testnet": False,
-                },
-            }
+        creds = Credentials(
+            api_key=api_key,
+            api_secret=api_secret,
+            exchange=self._account.exchange,
+            environment=self._account.mode,
         )
-        _apply_bybit_env(exchange, self._account.mode)
-        return exchange
+        return build_bybit_client(creds, default_type=self._category)
 
     async def fetch_open_orders(self, account_id: UUID) -> list[dict[str, Any]]:
         """현재 active (Bybit: New / PartiallyFilled) orders."""

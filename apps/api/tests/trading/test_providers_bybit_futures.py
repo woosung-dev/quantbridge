@@ -2,6 +2,7 @@
 
 실제 Bybit 호출 금지 (네트워크 isolation). BybitDemoProvider 테스트 패턴 계승.
 """
+
 from __future__ import annotations
 
 from dataclasses import replace
@@ -14,6 +15,7 @@ import pytest
 @pytest.fixture
 def credentials():
     from src.trading.providers import Credentials
+
     return Credentials(api_key="test-key", api_secret="test-secret")
 
 
@@ -21,6 +23,7 @@ def credentials():
 def order_submit_futures():
     from src.trading.models import OrderSide, OrderType
     from src.trading.providers import OrderSubmit
+
     return OrderSubmit(
         symbol="BTC/USDT:USDT",
         side=OrderSide.buy,
@@ -56,6 +59,7 @@ def ccxt_mock(monkeypatch):
 
     mock_bybit_cls = MagicMock(return_value=mock_exchange)
     import ccxt.async_support as ccxt_async
+
     monkeypatch.setattr(ccxt_async, "bybit", mock_bybit_cls)
     return mock_exchange, mock_bybit_cls
 
@@ -169,7 +173,7 @@ async def test_bybit_futures_rejects_missing_leverage(credentials, ccxt_mock):
         type=OrderType.market,
         quantity=Decimal("0.001"),
         price=None,
-        leverage=None,   # Missing
+        leverage=None,  # Missing
         margin_mode="cross",
     )
     provider = BybitFuturesProvider()
@@ -192,7 +196,7 @@ async def test_bybit_futures_rejects_missing_margin_mode(credentials, ccxt_mock)
         quantity=Decimal("0.001"),
         price=None,
         leverage=5,
-        margin_mode=None,   # Missing
+        margin_mode=None,  # Missing
     )
     provider = BybitFuturesProvider()
     with pytest.raises(ProviderError, match="requires leverage and margin_mode"):
@@ -205,9 +209,7 @@ async def test_bybit_futures_close_called_on_exchange_error(
     mock_exchange, _ = ccxt_mock
     import ccxt.async_support as ccxt_async
 
-    mock_exchange.create_order = AsyncMock(
-        side_effect=ccxt_async.InsufficientFunds("margin low")
-    )
+    mock_exchange.create_order = AsyncMock(side_effect=ccxt_async.InsufficientFunds("margin low"))
     from src.trading.exceptions import ProviderError
     from src.trading.providers import BybitFuturesProvider
 
@@ -233,7 +235,7 @@ async def test_bybit_futures_non_ccxt_exception_wrapped(
 
 
 async def test_bybit_futures_cancel_order(credentials, ccxt_mock):
-    mock_exchange, _ = ccxt_mock
+    mock_exchange, mock_bybit_cls = ccxt_mock
     from src.trading.providers import BybitFuturesProvider
 
     provider = BybitFuturesProvider()
@@ -241,13 +243,27 @@ async def test_bybit_futures_cancel_order(credentials, ccxt_mock):
     # functional-parity 2026-07-23 — symbol 필수 + linear 정규화(BL-404 동형) 회귀 가드.
     mock_exchange.cancel_order.assert_awaited_once_with("bybit-futures-42", "BTC/USDT:USDT")
     mock_exchange.close.assert_awaited_once()
+    # 현행 고정 — 이 경로는 `timeout` 키 없이 client 를 만든다(CCXT 기본값).
+    assert "timeout" not in mock_bybit_cls.call_args.args[0]
+
+
+async def test_bybit_futures_fetch_position_builds_client_without_timeout(credentials, ccxt_mock):
+    """현행 고정 — fetch_position 은 `timeout` 키 없이 client 를 만든다(CCXT 기본값)."""
+    mock_exchange, mock_bybit_cls = ccxt_mock
+    mock_exchange.fetch_positions = AsyncMock(return_value=[])
+    from src.trading.providers import BybitFuturesProvider
+
+    assert await BybitFuturesProvider().fetch_position(credentials, "BTC/USDT") is None
+
+    config = mock_bybit_cls.call_args.args[0]
+    assert "timeout" not in config
+    assert config["options"] == {"defaultType": "linear", "testnet": False}
 
 
 # ── Sprint 8+ fetch_balance ───────────────────────────────────────────
 
-async def test_bybit_futures_fetch_balance_returns_free_as_decimal(
-    credentials, ccxt_mock
-):
+
+async def test_bybit_futures_fetch_balance_returns_free_as_decimal(credentials, ccxt_mock):
     """CCXT fetch_balance 응답의 free 값을 Decimal로 정규화."""
     mock_exchange, _ = ccxt_mock
     mock_exchange.fetch_balance = AsyncMock(
@@ -268,9 +284,7 @@ async def test_bybit_futures_fetch_balance_returns_free_as_decimal(
     mock_exchange.close.assert_awaited_once()
 
 
-async def test_bybit_futures_fetch_balance_wraps_ccxt_error(
-    credentials, ccxt_mock
-):
+async def test_bybit_futures_fetch_balance_wraps_ccxt_error(credentials, ccxt_mock):
     """CCXT BaseError → ProviderError 래핑 + 클라이언트 close."""
     import ccxt.async_support as ccxt_async
 
@@ -287,9 +301,7 @@ async def test_bybit_futures_fetch_balance_wraps_ccxt_error(
     mock_exchange.close.assert_awaited_once()
 
 
-async def test_bybit_futures_fetch_balance_skips_malformed_entries(
-    credentials, ccxt_mock
-):
+async def test_bybit_futures_fetch_balance_skips_malformed_entries(credentials, ccxt_mock):
     """free 값이 None·비숫자·dict 아님인 항목은 건너뜀."""
     mock_exchange, _ = ccxt_mock
     mock_exchange.fetch_balance = AsyncMock(
