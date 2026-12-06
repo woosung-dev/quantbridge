@@ -18,12 +18,7 @@ from src.common.redis_client import get_redis_lock_pool
 from src.core.config import settings
 from src.strategy.repository import StrategyRepository
 from src.trading.encryption import EncryptionService
-from src.trading.kill_switch import (
-    CumulativeLossEvaluator,
-    DailyLossEvaluator,
-    KillSwitchEvaluator,
-    KillSwitchService,
-)
+from src.trading.kill_switch import KillSwitchService, build_loss_evaluators
 from src.trading.outcome_parity_service import OutcomeParityService
 from src.trading.providers import BybitFuturesProvider
 from src.trading.repositories.alert_rule_repository import AlertRuleRepository
@@ -121,20 +116,9 @@ async def get_kill_switch_service(
 ) -> KillSwitchService:
     order_repo = OrderRepository(session)
     events_repo = KillSwitchEventRepository(session)
-    evaluators: list[KillSwitchEvaluator] = [
-        CumulativeLossEvaluator(
-            order_repo,
-            threshold_percent=settings.kill_switch_cumulative_loss_percent,
-            capital_base=settings.kill_switch_capital_base_usd,
-            # Sprint 8+ 동적 바인딩: ExchangeAccountService가 BalanceProvider Protocol 충족.
-            # config capital_base는 fetch 실패 시 fallback.
-            balance_provider=exchange_service,
-        ),
-        DailyLossEvaluator(
-            order_repo,
-            threshold_usd=settings.kill_switch_daily_loss_usd,
-        ),
-    ]
+    evaluators = build_loss_evaluators(
+        order_repo, settings=settings, balance_provider=exchange_service
+    )
     return KillSwitchService(evaluators=evaluators, events_repo=events_repo)
 
 

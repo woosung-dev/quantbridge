@@ -52,7 +52,7 @@ async def _async_recover_breached_entry(order_id: str) -> dict[str, str]:
     """
     try:
         parsed_order_id = UUID(order_id)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return {"order_id": str(order_id), "outcome": "not_applicable"}
 
     from src.auth.repository import UserRepository
@@ -60,12 +60,7 @@ async def _async_recover_breached_entry(order_id: str) -> dict[str, str]:
     from src.trading.dependencies import _CeleryOrderDispatcher, _StrategySessionsAdapter
     from src.trading.encryption import EncryptionService
     from src.trading.exceptions import ProviderError
-    from src.trading.kill_switch import (
-        CumulativeLossEvaluator,
-        DailyLossEvaluator,
-        KillSwitchEvaluator,
-        KillSwitchService,
-    )
+    from src.trading.kill_switch import KillSwitchService, build_loss_evaluators
     from src.trading.repositories.exchange_account_repository import ExchangeAccountRepository
     from src.trading.repositories.kill_switch_event_repository import KillSwitchEventRepository
     from src.trading.repositories.live_signal_session_repository import LiveSignalSessionRepository
@@ -152,7 +147,7 @@ async def _async_recover_breached_entry(order_id: str) -> dict[str, str]:
 
             try:
                 bar_time = datetime.fromtimestamp(parsed_key.bar_epoch, tz=UTC)
-            except (OSError, OverflowError, ValueError):
+            except OSError, OverflowError, ValueError:
                 return {"order_id": str(order_id), "outcome": "not_applicable"}
             since = bar_time - timedelta(seconds=interval_seconds * 2)
             if await order_repo.has_recent_market_converted_entry(
@@ -281,18 +276,9 @@ async def _async_recover_breached_entry(order_id: str) -> dict[str, str]:
                 return {"order_id": str(order_id), "outcome": "not_applicable"}
 
             kse_repo = KillSwitchEventRepository(session)
-            evaluators: list[KillSwitchEvaluator] = [
-                CumulativeLossEvaluator(
-                    order_repo,
-                    threshold_percent=settings.kill_switch_cumulative_loss_percent,
-                    capital_base=settings.kill_switch_capital_base_usd,
-                    balance_provider=exchange_service,
-                ),
-                DailyLossEvaluator(
-                    order_repo,
-                    threshold_usd=settings.kill_switch_daily_loss_usd,
-                ),
-            ]
+            evaluators = build_loss_evaluators(
+                order_repo, settings=settings, balance_provider=exchange_service
+            )
             order_service = OrderService(
                 session=session,
                 repo=order_repo,
