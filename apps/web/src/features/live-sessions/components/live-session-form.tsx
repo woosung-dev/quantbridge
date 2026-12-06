@@ -10,7 +10,7 @@
 //  - Bybit 데모 한정 안내(가상 자금만, 실제 자금 손실 없음)
 //  - 5건 quota 도달 → submit disabled + tooltip
 //  - 422 inline error (StrategySettingsRequired / InvalidStrategySettings /
-//    AccountModeNotAllowed / LiveSessionQuotaExceeded)
+//    BybitDemoOnlyError / LiveSessionQuotaExceeded)
 //
 // LESSON-004 의무 준수: useEffect dep primitive only.
 

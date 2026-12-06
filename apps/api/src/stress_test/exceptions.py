@@ -31,14 +31,6 @@ class StressTestNotFound(StressTestError):
     detail = "Stress test not found"
 
 
-class StressTestStateConflict(StressTestError):
-    """상태 전이 허용되지 않음 (예: 실행 중 재실행)."""
-
-    status_code = status.HTTP_409_CONFLICT
-    code = "stress_test_state_conflict"
-    detail = "Stress test state does not allow this action"
-
-
 class BacktestNotCompletedForStressTest(StressTestError):
     """참조된 Backtest 가 COMPLETED 상태가 아님 — equity_curve 부재."""
 

@@ -180,24 +180,6 @@ class LeverageCapExceeded(AppException):
         self.cap = cap
 
 
-class AccountModeNotAllowed(AppException):
-    """Sprint 26 — Live Session 은 Bybit Demo 한정 (BL-003 mainnet runbook 완료 전까지).
-
-    account.exchange != ExchangeName.bybit OR account.mode != ExchangeMode.demo 시 raise.
-    """
-
-    status_code = 422
-    code = "account_mode_not_allowed"
-
-    def __init__(self, *, exchange: object, mode: object) -> None:
-        super().__init__(
-            f"Live Session 은 Bybit Demo 한정 (BL-003 mainnet runbook 완료 전까지). "
-            f"received: exchange={exchange}, mode={mode}"
-        )
-        self.exchange = exchange
-        self.mode = mode
-
-
 class ReadOnlyAccountNotAllowed(AppException):
     """읽기 전용 API 키는 라이브 세션의 주문 경로를 열 수 없다."""
 

@@ -30,14 +30,6 @@ class UserInactiveError(AuthError):
     detail = "User account deactivated"
 
 
-class WebhookSignatureError(AuthError):
-    """Svix 서명 검증 실패."""
-
-    status_code = status.HTTP_400_BAD_REQUEST
-    code = "webhook_signature_invalid"
-    detail = "Svix signature verification failed"
-
-
 class GeoBlockedCountryError(AuthError):
     """Sprint 11 Phase A — 지원 제외 국가 (US/EU) 가입 차단.
 
