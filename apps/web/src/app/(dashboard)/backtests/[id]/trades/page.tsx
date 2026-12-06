@@ -10,12 +10,11 @@ import {
   TradeDetailShell,
   TradeDetailSkeleton,
 } from "@/features/backtest/components/trades/trade-detail-shell";
+import { UUID_REGEX } from "@/lib/uuid";
 
 export const metadata: Metadata = {
   title: "거래 내역",
 };
-
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface PageProps {
   params: Promise<{ id: string }>;

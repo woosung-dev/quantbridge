@@ -18,7 +18,7 @@ vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }));
 
-import { ConvertWithAIButton } from "../ConvertWithAIButton";
+import { ConvertWithAIButton } from "../convert-with-ai-button";
 
 const CONVERTED_RESULT = {
   converted_code: 'strategy("Converted")',
