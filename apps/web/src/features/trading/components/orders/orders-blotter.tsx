@@ -34,7 +34,6 @@ import {
   ORDER_EMPTY_REASON,
   ORDER_EMPTY_STATE,
   ORDER_ERROR_NONE_TITLE,
-  ORDER_FILTER_HINT,
   ORDER_FILLED_QUANTITY,
   ORDER_FLAG_HINT,
   ORDER_FLAG_LABEL,
@@ -44,9 +43,7 @@ import {
   ORDER_POLLING_NOTE,
   ORDER_REALIZED_PNL_SOURCE_HINT,
   ORDER_REALIZED_PNL_SOURCE_LABEL,
-  ORDER_SIDE_HEADER_HINT,
   ORDER_SIDE_LABEL,
-  ORDER_STATE_FILTER_LABEL,
   ORDER_STATE_LABEL,
   ORDER_TABLE_HEADER,
   realizedPnlEmptyReason,
@@ -57,6 +54,9 @@ import type { Order } from "@/features/trading/schemas";
 import { CHIP_TONE_CLASS, EMPTY_CELL } from "@/lib/labels";
 
 import { displayRealizedPnl, realizedPnlSource } from "./order-fill-display";
+import { OrdersPager } from "./orders-pager";
+import { OrdersStateFilter } from "./orders-state-filter";
+import { OrdersTableHead } from "./orders-table";
 import { TableScrollRegion } from "@/components/table-scroll-region";
 import { describeApiError } from "@/lib/api-client";
 
@@ -68,8 +68,6 @@ const FETCH_LIMIT = 200;
 const PAGE_SIZE = 10;
 // 원장 조회 엔드포인트 — 에러 상태에 실제 경로를 노출한다 (프로토타입 state-code 관례).
 const LIST_ENDPOINT = "GET /api/v1/orders";
-
-const STATE_FILTERS: readonly OrderStateFilter[] = ["all", "filled", "open", "closed"];
 
 // 마지막 갱신 chip — 폴링 화면의 신선도 단서(프로토타입 screen-11:1184).
 // ★자체 useOrders 구독으로 격리한 이유: dataUpdatedAt 은 내용이 같아도 매 성공 fetch 마다
@@ -269,23 +267,6 @@ export function OrdersBlotter() {
 
   const fillRatio = allOrders.length > 0 ? (counts.filled / allOrders.length) * 100 : 0;
 
-  // 헤더 라벨은 스칼라로 푼다. ORDER_TABLE_HEADER.state 는 enum 값이 아닌 헤더 문자열이지만,
-  // no-raw-enum-labels 가드가 `.state` 로 끝나는 JSX 멤버 체인을 전부 잡으므로 우회한다(backtest-list 관례).
-  const {
-    createdAt: hCreatedAt,
-    symbol: hSymbol,
-    side: hSide,
-    quantity: hQuantity,
-    filledPrice: hFilledPrice,
-    filledQuantity: hFilledQuantity,
-    realizedPnl: hRealizedPnl,
-    state: hState,
-    takeProfitStopLoss: hTpSl,
-    brokerOrderId: hBrokerOrderId,
-    errorMessage: hErrorMessage,
-    action: hAction,
-  } = ORDER_TABLE_HEADER;
-
   return (
     <main className="page">
       {/* ===== 헤더 카드 ===== */}
@@ -327,51 +308,13 @@ export function OrdersBlotter() {
       </section>
 
       {/* ===== 01 상태 필터 ===== */}
-      <section className="section" aria-label="상태 필터">
-        <header className="section-head">
-          <p className="eyebrow">
-            <span className="num">01</span> {ORDER_LEDGER_COPY.filterEyebrow}
-          </p>
-          <h2 className="section-title">{ORDER_LEDGER_COPY.filterTitle}</h2>
-          <p className="section-desc">{ORDER_LEDGER_COPY.filterDesc}</p>
-        </header>
-
-        <div className="card">
-          <div className="card-body">
-            {/* 탭이 아니라 상호배타 토글 — fieldset + aria-pressed (프로토타입 §3-6 교정). */}
-            <fieldset className="tabs">
-              <legend className="sr-only">주문 상태 필터</legend>
-              {STATE_FILTERS.map((f) => {
-                const active = f === filter;
-                return (
-                  <button
-                    key={f}
-                    type="button"
-                    className={`tab${active ? " active" : ""}`}
-                    aria-pressed={active}
-                    data-testid={`order-filter-${f}`}
-                    onClick={() => handleFilter(f)}
-                  >
-                    {ORDER_STATE_FILTER_LABEL[f]} <span className="mono">{filterCounts[f]}</span>
-                  </button>
-                );
-              })}
-            </fieldset>
-            <p
-              className="filter-state"
-              role="status"
-              aria-live="polite"
-              data-testid="order-filter-state"
-            >
-              지금 보고 있는 상태는 <span className="mono">{ORDER_STATE_FILTER_LABEL[filter]}</span>{" "}
-              입니다. 조건에 맞는 <span className="mono">{filtered.length}</span>건 가운데 이
-              페이지에 실린 <span className="mono">{pageRows.length}</span>건이 아래 표에 보입니다.
-            </p>
-            <p className="filter-hint">{ORDER_FILTER_HINT.scope}</p>
-            <p className="filter-hint">{ORDER_FILTER_HINT.navCount}</p>
-          </div>
-        </div>
-      </section>
+      <OrdersStateFilter
+        filter={filter}
+        filterCounts={filterCounts}
+        filteredCount={filtered.length}
+        pageRowCount={pageRows.length}
+        onFilter={handleFilter}
+      />
 
       {/* ===== 02 목록 ===== */}
       <section className="section" aria-label="주문 원장">
@@ -480,34 +423,7 @@ export function OrdersBlotter() {
                   className="trades orders-table"
                   aria-label={`주문 원장 ${filtered.length}건, 시각 내림차순`}
                 >
-                  <thead>
-                    <tr>
-                      <th scope="col">{hCreatedAt}</th>
-                      <th scope="col">{hSymbol}</th>
-                      <th scope="col" title={ORDER_SIDE_HEADER_HINT}>
-                        {hSide}
-                      </th>
-                      <th scope="col" className="num">
-                        {hQuantity}
-                      </th>
-                      <th scope="col" className="num">
-                        {hFilledPrice}
-                      </th>
-                      <th scope="col" className="num">
-                        {hFilledQuantity}
-                      </th>
-                      <th scope="col" className="num">
-                        {hRealizedPnl}
-                      </th>
-                      <th scope="col" className="col-state">
-                        {hState}
-                      </th>
-                      <th scope="col">{hTpSl}</th>
-                      <th scope="col">{hBrokerOrderId}</th>
-                      <th scope="col">{hErrorMessage}</th>
-                      <th scope="col">{hAction}</th>
-                    </tr>
-                  </thead>
+                  <OrdersTableHead />
                   <tbody>
                     {pageRows.map((o) => (
                       <OrderRow
@@ -533,43 +449,14 @@ export function OrdersBlotter() {
                 <span>{ORDER_NUMBER_NOTE}</span>
               </p>
 
-              <div className="pager">
-                <span>
-                  {filtered.length}건 중 {filtered.length === 0 ? 0 : pageStart + 1}번부터{" "}
-                  {Math.min(pageStart + PAGE_SIZE, filtered.length)}번까지
-                </span>
-                <span className="pager-nums">
-                  <button
-                    className="pg"
-                    type="button"
-                    aria-label="이전 페이지"
-                    disabled={safePage === 0}
-                    onClick={() => setPage((p) => Math.max(0, p - 1))}
-                  >
-                    ‹
-                  </button>
-                  {Array.from({ length: pageCount }, (_, page) => page + 1).map((pageNumber) => (
-                    <button
-                      key={pageNumber}
-                      className={`pg${pageNumber - 1 === safePage ? " active" : ""}`}
-                      type="button"
-                      aria-current={pageNumber - 1 === safePage ? "page" : undefined}
-                      onClick={() => setPage(pageNumber - 1)}
-                    >
-                      {pageNumber}
-                    </button>
-                  ))}
-                  <button
-                    className="pg"
-                    type="button"
-                    aria-label="다음 페이지"
-                    disabled={safePage >= pageCount - 1}
-                    onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}
-                  >
-                    ›
-                  </button>
-                </span>
-              </div>
+              <OrdersPager
+                filteredCount={filtered.length}
+                pageStart={pageStart}
+                pageSize={PAGE_SIZE}
+                safePage={safePage}
+                pageCount={pageCount}
+                setPage={setPage}
+              />
             </>
           )}
         </div>
