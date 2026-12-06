@@ -11,40 +11,27 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import {
-  AlertTriangleIcon,
-  CheckIcon,
-  DownloadIcon,
-  InboxIcon,
-  PlusIcon,
-  RefreshCwIcon,
-} from "lucide-react";
+import { AlertTriangleIcon, DownloadIcon, InboxIcon, PlusIcon, RefreshCwIcon } from "lucide-react";
 
-import {
-  PARSE_STATUS_FILTER_LABEL,
-  STRATEGY_BACKTEST_COUNT_HINT,
-  STRATEGY_EMPTY_REASON,
-  STRATEGY_LIST_HEADER,
-  STRATEGY_LIFECYCLE_LABEL,
-  type ParseStatusFilter,
-} from "@/features/strategy/labels";
+import { PARSE_STATUS_FILTER_LABEL, STRATEGY_LIFECYCLE_LABEL } from "@/features/strategy/labels";
 import { useStrategies } from "@/features/strategy/hooks";
-import type { ParseStatus, StrategyListItem, StrategyListQuery } from "@/features/strategy/schemas";
+import type { ParseStatus, StrategyListItem } from "@/features/strategy/schemas";
 import {
-  STRATEGY_SORT_OPTIONS,
-  buildStrategyListQuery,
-  resolveStrategySort,
-} from "@/features/strategy/sort";
+  STATUS_FILTERS,
+  useStrategyListUrlState,
+} from "@/features/strategy/use-strategy-list-url-state";
+import {
+  SYMBOL_ALL,
+  StrategyFilterToolbar,
+} from "@/features/strategy/components/strategy-filter-toolbar";
+import { StrategyTable } from "@/features/strategy/components/strategy-table";
 import { formatDateTime } from "@/features/strategy/utils";
 import { formatPercent } from "@/lib/format";
 import { csvQuote, neutralizeCsvFormula } from "@/lib/csv";
 import { describeSharpe } from "@/features/backtest/sharpe-convention";
-import type { BacktestMetricsSummary } from "@/features/backtest/schemas";
 import { StateBox } from "@/components/state-box";
 import { StatValue } from "@/components/stat-value";
-import { CHIP_TONE_CLASS, EMPTY_CELL } from "@/lib/labels";
-import { TableScrollRegion } from "@/components/table-scroll-region";
+import { EMPTY_CELL } from "@/lib/labels";
 import { describeApiError } from "@/lib/api-client";
 
 const SKELETON_ROW_KEYS = ["row-1", "row-2", "row-3", "row-4", "row-5", "row-6"] as const;
@@ -63,41 +50,14 @@ const SKELETON_CELL_KEYS = [
 // 목록 조회 엔드포인트 — 에러 상태에 실제 경로를 노출한다 (프로토타입 state-code 관례).
 const LIST_ENDPOINT = "GET /api/v1/strategies";
 
-// parse_status 필터 옵션. 수명주기 칩과 별개로 파싱 결과를 좁히는 실존 필드다.
-const STATUS_FILTERS: ReadonlyArray<{ id: ParseStatusFilter }> = [
-  { id: "all" },
-  { id: "ok" },
-  { id: "unsupported" },
-  { id: "error" },
-];
-
-type StrategyOrderBy = NonNullable<StrategyListQuery["order_by"]>;
-const SYMBOL_ALL = "all";
-
 export function StrategyList() {
-  const searchParams = useSearchParams();
-  const router = useRouter();
-  const pathname = usePathname();
-
-  const statusParam = searchParams.get("parse_status") ?? "all";
-  const activeStatus: ParseStatusFilter = STATUS_FILTERS.some((f) => f.id === statusParam)
-    ? (statusParam as ParseStatusFilter)
-    : "all";
-
-  const orderByParam = searchParams.get("order_by");
-  const orderParam = searchParams.get("order");
-  const { order_by: orderBy } = resolveStrategySort(orderByParam, orderParam);
+  const { activeStatus, orderBy, query, pushStatus, pushSort } = useStrategyListUrlState();
 
   // 검색·심볼은 클라이언트 로컬 상태로 두고, parse_status·정렬은 URL 스칼라로 유지한다.
   // hook query가 URL 정렬 축·방향을 포함하므로 queryKey와 서버 요청이 함께 바뀐다(H-2 정합).
   const [searchText, setSearchText] = useState("");
   const [symbolFilter, setSymbolFilter] = useState<string>(SYMBOL_ALL);
 
-  // ★queryKey 는 페이지(Server Component)의 prefetch 키와 **같은 생성자**로 만든다.
-  const query = useMemo(
-    () => buildStrategyListQuery(orderByParam, orderParam),
-    [orderByParam, orderParam],
-  );
   const { data, isLoading, isError, error, refetch } = useStrategies(query);
 
   // useMemo dep 안정성을 위해 items reference 자체를 memoize (H-1 정합 — RQ data 직접 dep 금지).
@@ -131,23 +91,6 @@ export function StrategyList() {
   const isFiltering =
     activeStatus !== "all" || symbolFilter !== SYMBOL_ALL || searchText.trim() !== "";
 
-  const pushStatus = (id: ParseStatusFilter) => {
-    const params = new URLSearchParams(searchParams.toString());
-    if (id === "all") params.delete("parse_status");
-    else params.set("parse_status", id);
-    const qs = params.toString();
-    router.replace(qs ? `${pathname}?${qs}` : pathname);
-  };
-
-  const pushSort = (nextOrderBy: StrategyOrderBy) => {
-    const option = STRATEGY_SORT_OPTIONS.find((candidate) => candidate.id === nextOrderBy);
-    if (!option) return;
-    const params = new URLSearchParams(searchParams.toString());
-    params.set("order_by", option.id);
-    params.set("order", option.order);
-    router.replace(`${pathname}?${params.toString()}`);
-  };
-
   const resetFilters = () => {
     setSearchText("");
     setSymbolFilter(SYMBOL_ALL);
@@ -167,21 +110,6 @@ export function StrategyList() {
     anchor.click();
     URL.revokeObjectURL(url);
   };
-
-  // 헤더 라벨은 스칼라로 푼다. STRATEGY_LIST_HEADER.status 는 헤더 문자열이지만
-  // no-raw-enum-labels 가드가 `.status` 로 끝나는 JSX 멤버 체인을 잡으므로 우회한다.
-  const {
-    name: hName,
-    status: hStatus,
-    symbolTimeframe: hSymbolTf,
-    paramCount: hParamCount,
-    lastRunReturn: hLastRunReturn,
-    maxDrawdown: hMaxDrawdown,
-    sharpeRatio: hSharpeRatio,
-    backtestCount: hBacktestCount,
-    updatedAt: hUpdatedAt,
-    action: hAction,
-  } = STRATEGY_LIST_HEADER;
 
   return (
     <main className="page">
@@ -224,83 +152,19 @@ export function StrategyList() {
       </section>
 
       {/* ===== 01 필터 ===== */}
-      <section className="section" aria-label="전략 필터">
-        <header className="section-head">
-          <p className="eyebrow">
-            <span className="num">01</span> 필터
-          </p>
-          <h2 className="section-title">전략 찾기</h2>
-          <p className="section-desc">
-            전략명이나 전략 ID 로 검색하고, 심볼과 정렬로 범위를 좁힙니다. 필터는 지금 페이지에
-            불러온 목록에 적용됩니다.
-          </p>
-        </header>
-
-        <div className="card">
-          <div className="card-body">
-            <div className="toolbar">
-              <input
-                className="input"
-                type="text"
-                value={searchText}
-                onChange={(e) => setSearchText(e.target.value)}
-                placeholder="전략명, 전략 ID 검색"
-                aria-label="전략 검색"
-                data-testid="strategy-search"
-              />
-              <select
-                className="select"
-                value={symbolFilter}
-                onChange={(e) => setSymbolFilter(e.target.value)}
-                aria-label="심볼 필터"
-                data-testid="strategy-symbol-filter"
-              >
-                <option value={SYMBOL_ALL}>심볼 전체</option>
-                {symbolOptions.map((sym) => (
-                  <option key={sym} value={sym}>
-                    {sym}
-                  </option>
-                ))}
-              </select>
-              <select
-                className="select"
-                value={orderBy}
-                onChange={(e) => pushSort(e.target.value as StrategyOrderBy)}
-                aria-label="정렬 기준"
-                data-testid="strategy-sort"
-              >
-                {STRATEGY_SORT_OPTIONS.map((o) => (
-                  <option key={o.id} value={o.id}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <p className="filter-note" data-testid="strategy-filter-note">
-              {isFiltering ? (
-                <>
-                  <span>필터 적용 결과</span>
-                  <span>
-                    <span className="mono">{filtered.length}</span>개 · 불러온{" "}
-                    <span className="mono">{items.length}</span>개 중
-                  </span>
-                </>
-              ) : (
-                <>
-                  <span>필터를 적용하지 않았습니다. 지금 보이는 것은</span>
-                  <span>
-                    <span className="mono">{items.length}</span>개 · 변환 가능{" "}
-                    <span className="mono">{counts.ok}</span> · 일부 미지원{" "}
-                    <span className="mono">{counts.unsupported}</span> · 오류{" "}
-                    <span className="mono">{counts.error}</span> 입니다.
-                  </span>
-                </>
-              )}
-            </p>
-          </div>
-        </div>
-      </section>
+      <StrategyFilterToolbar
+        searchText={searchText}
+        onSearchChange={setSearchText}
+        symbolFilter={symbolFilter}
+        onSymbolChange={setSymbolFilter}
+        symbolOptions={symbolOptions}
+        orderBy={orderBy}
+        onSortChange={pushSort}
+        isFiltering={isFiltering}
+        filteredCount={filtered.length}
+        itemCount={items.length}
+        counts={counts}
+      />
 
       {/* ===== 02 목록 ===== */}
       <section className="section" aria-label="전략 목록">
@@ -427,144 +291,11 @@ export function StrategyList() {
               </StateBox>
             </div>
           ) : (
-            <TableScrollRegion label="전략 목록 표">
-              <table className="trades runs-table" aria-label={`전략 목록 ${filtered.length}개`}>
-                <thead>
-                  <tr>
-                    <th scope="col">{hName}</th>
-                    <th scope="col" className="col-status">
-                      {hStatus}
-                    </th>
-                    <th scope="col">{hSymbolTf}</th>
-                    <th scope="col" className="num">
-                      {hParamCount}
-                    </th>
-                    <th scope="col" className="num">
-                      {hLastRunReturn}
-                    </th>
-                    <th scope="col" className="num">
-                      {hMaxDrawdown}
-                    </th>
-                    <th scope="col" className="num">
-                      {hSharpeRatio}
-                    </th>
-                    <th scope="col" className="num" title={STRATEGY_BACKTEST_COUNT_HINT}>
-                      {hBacktestCount}
-                    </th>
-                    <th scope="col">{hUpdatedAt}</th>
-                    <th scope="col">{hAction}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filtered.map((s) => {
-                    // 수명주기 라벨·톤은 용어 SSOT 에서만 온다 (원시 enum 렌더 금지).
-                    const { label, tone, showCheckIcon } =
-                      STRATEGY_LIFECYCLE_LABEL[s.lifecycle ?? "draft"];
-                    return (
-                      <tr
-                        key={s.id}
-                        data-testid={`strategy-row-${s.id}`}
-                        data-status={s.parse_status}
-                        data-lifecycle={s.lifecycle}
-                      >
-                        <td>
-                          <Link className="strat-name" href={`/strategies/${s.id}/edit`}>
-                            {s.name}
-                          </Link>
-                          <span className="strat-id">{s.id.slice(0, 8)}</span>
-                        </td>
-                        <td className="col-status">
-                          <span className={CHIP_TONE_CLASS[tone]}>
-                            {showCheckIcon ? <CheckIcon aria-hidden="true" /> : null}
-                            {label}
-                          </span>
-                        </td>
-                        {/* 무데이터 셀 — 심볼·주기가 전략에 저장돼 있지 않으면 EMPTY_CELL 로 표기한다. */}
-                        <td className="mono-l">
-                          {s.symbol || s.timeframe ? (
-                            <>
-                              {s.symbol ?? EMPTY_CELL} · {s.timeframe ?? EMPTY_CELL}
-                            </>
-                          ) : (
-                            <span title="이 전략에는 심볼과 주기가 저장돼 있지 않습니다.">
-                              {EMPTY_CELL}
-                            </span>
-                          )}
-                        </td>
-                        <td className="num">{s.param_count ?? EMPTY_CELL}</td>
-                        <StrategyMetricCell
-                          value={s.latest_backtest?.metrics?.total_return}
-                          missing={s.latest_backtest == null}
-                          format={(value) => formatPercent(value)}
-                        />
-                        <StrategyMetricCell
-                          value={s.latest_backtest?.metrics?.max_drawdown}
-                          missing={s.latest_backtest == null}
-                          format={(value) => formatPercent(value)}
-                        />
-                        <StrategySharpeCell
-                          metrics={s.latest_backtest?.metrics}
-                          missing={s.latest_backtest == null}
-                        />
-                        <td
-                          className="num"
-                          data-testid="strategy-backtest-count"
-                          title={
-                            s.backtest_count === 0 ? STRATEGY_EMPTY_REASON.noBacktestYet : undefined
-                          }
-                        >
-                          {s.backtest_count ?? EMPTY_CELL}
-                        </td>
-                        <td className="mono-l dim">{formatDateTime(s.updated_at)}</td>
-                        <td>
-                          <Link className="btn btn-ghost btn-xs" href={`/strategies/${s.id}/edit`}>
-                            편집
-                          </Link>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </TableScrollRegion>
+            <StrategyTable rows={filtered} />
           )}
         </div>
       </section>
     </main>
-  );
-}
-
-function StrategyMetricCell({
-  value,
-  missing,
-  format,
-}: {
-  value: number | null | undefined;
-  missing: boolean;
-  format: (value: number) => string;
-}) {
-  return (
-    <td className="num" title={missing ? "완료 실행 없음" : undefined}>
-      {value == null ? EMPTY_CELL : format(value)}
-    </td>
-  );
-}
-
-// 샤프는 값만으로 표시할 수 없다 — 컨벤션이 있어야 degenerate 실행을 `—` 로
-// 구분한다. 엔진이 그 경우 의도적으로 0 을 반환하므로(`engine/metrics.py:76-103`)
-// 형제 `StrategyMetricCell` 의 `format(value)` 서명으로는 표현 불가라 전용 셀을 둔다.
-function StrategySharpeCell({
-  metrics,
-  missing,
-}: {
-  metrics: BacktestMetricsSummary | null | undefined;
-  missing: boolean;
-}) {
-  const sharpe = describeSharpe(metrics?.sharpe_convention, metrics?.sharpe_ratio);
-  return (
-    <td className="num" title={missing ? "완료 실행 없음" : sharpe.foot}>
-      {sharpe.display}
-    </td>
   );
 }
 
