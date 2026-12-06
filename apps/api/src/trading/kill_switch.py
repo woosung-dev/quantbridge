@@ -322,3 +322,35 @@ class KillSwitchService:
             await send_critical_alert(settings, title, message, context)
         except Exception as exc:
             logger.warning("ks_alert_failed err=%s", exc)
+
+
+def build_loss_evaluators(
+    order_repo: OrderRepository,
+    *,
+    settings: Settings,
+    balance_provider: BalanceProvider | None,
+) -> list[KillSwitchEvaluator]:
+    """발주 경로가 공유하는 손실 평가기 목록(누적 손실 % → 일일 손실 $)을 만든다.
+
+    HTTP(`dependencies.get_kill_switch_service`) · 라이브 시그널 발주 · 조건부 진입 복구 ·
+    `scripts/live_session_admin.py` 가 같은 목록을 쓴다 — 평가기를 더하거나 임계값 배선을
+    바꿀 때 고칠 자리는 여기 하나다.
+
+    ★평가기 클래스는 **호출 시점에 이 모듈의 전역 이름으로** 찾는다. 테스트가
+    `kill_switch.CumulativeLossEvaluator` 를 patch 하는 방식이 유효하려면 이 함수가
+    이 모듈에 있어야 한다(`dependencies.py` 는 import 시점에 이름을 바인딩한다).
+    """
+    return [
+        CumulativeLossEvaluator(
+            order_repo,
+            threshold_percent=settings.kill_switch_cumulative_loss_percent,
+            capital_base=settings.kill_switch_capital_base_usd,
+            # Sprint 8+ 동적 바인딩: ExchangeAccountService가 BalanceProvider Protocol 충족.
+            # config capital_base는 fetch 실패 시 fallback.
+            balance_provider=balance_provider,
+        ),
+        DailyLossEvaluator(
+            order_repo,
+            threshold_usd=settings.kill_switch_daily_loss_usd,
+        ),
+    ]

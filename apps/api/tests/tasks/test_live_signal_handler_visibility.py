@@ -74,7 +74,7 @@ _NESTED_TRY_DEPTH: dict[str, int] = {
 
 # ── `try` 본문 raw 줄 수 천장 — 실측 최대(`_async_dispatch_event`). 범위 밖이다. ──────
 #   해체 전 이 값은 **845**(`_reconcile_conditional_entries`)였다.
-_MAX_TRY_BODY_LINES = 223
+_MAX_TRY_BODY_LINES = 208
 
 
 def _tree() -> ast.Module:
@@ -166,7 +166,7 @@ def test_remaining_nested_try_functions_are_exactly_the_frozen_list() -> None:
 
 
 def test_try_body_maximum_is_frozen_in_both_directions() -> None:
-    """`try` 본문 raw 줄 수 천장. 해체 전 845 → 지금 223.
+    """`try` 본문 raw 줄 수 천장. 해체 전 845 → 지금 208.
 
     긴 `try` 본문이 바로 2026-08-04 오독의 조건이었다 — 845줄을 다 읽어야만
     「이 계상이 어느 핸들러에 잡히나」를 답할 수 있었다.
