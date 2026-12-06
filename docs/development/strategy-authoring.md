@@ -2,7 +2,7 @@
 
 `/strategies/new`는 TradingView Pine 원문을 등록하고 서버의 지원 여부 판정을 확인하는 화면이다. 화면 구조와 시각 언어는 [DESIGN.md](../../DESIGN.md)의 Precision Instrument v3와 [screen-07 프로토타입](../design/prototypes/shotgun-2026-07/screen-07-strategy-create.html)을 따른다. 이 문서는 UX 상태와 FE 동작 경계를 기록한다.
 
-구현 기준은 `new-strategy-wizard.tsx`, `parse-result-panel.tsx`, `features/strategy/hooks.ts`, `features/strategy/draft.ts`, `components/monaco/pine-editor.tsx`, `styles/globals.css`다.
+구현 기준은 `new-strategy-wizard.tsx`(01 기본 정보 = `new-strategy-basic-info.tsx`, 04 진단 = `new-strategy-diagnostics-section.tsx`, 초안 복원 창 = `draft-restore-dialog.tsx`), `parse-result-panel.tsx`, `features/strategy/hooks.ts`, `features/strategy/draft.ts`, `components/monaco/pine-editor.tsx`, `styles/globals.css`다.
 
 ## 초안
 
