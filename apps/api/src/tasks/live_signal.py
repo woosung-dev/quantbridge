@@ -1962,8 +1962,8 @@ def _build_sessions_adapter(session: Any) -> Any:
     """`_StrategySessionsAdapter` 를 repository 2벌로 조립한다.
 
     ★**감싸는 핸들러: 없다** — 호출부의 핸들러로 전파된다.
-    ★조립을 호출부에 인라인하면 `_async_dispatch_event` 의 `try` 본문이 동결 천장
-      (225줄)을 넘는다 — `tests/tasks/test_live_signal_handler_visibility.py`.
+    ★조립을 호출부에 인라인하면 `_async_dispatch_event` 의 `try` 본문이 동결 천장을
+      넘는다 — `tests/tasks/test_live_signal_handler_visibility.py`.
     """
     from src.auth.repository import UserRepository
     from src.strategy.repository import StrategyRepository
@@ -4353,6 +4353,9 @@ async def _async_dispatch_event(event_id: UUID) -> dict[str, Any]:
     - mark_failed 도 commit 의무 (LESSON-019)
     """
     from src.strategy.repository import StrategyRepository
+
+    # ★아래 `noqa: F401` 은 죽은 import 가 아니다 — 조립이 `_build_placement_order_service` 로
+    #   옮겨간 뒤에도 import 실패 시점을 engine 생성 전으로 고정한다(리컨사일러와 같은 이유).
     from src.trading.dependencies import _CeleryOrderDispatcher  # noqa: F401
     from src.trading.encryption import EncryptionService
     from src.trading.kill_switch import (  # noqa: F401

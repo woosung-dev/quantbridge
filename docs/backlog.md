@@ -894,14 +894,14 @@ native SL은 별도 terminal-WS 전용이다. 통합 슬롯의 관련 검사 305
 
 ### BL-886
 
-**Title:** worker 쪽 OrderService·kill-switch 평가기 조립이 3벌(HTTP 포함 평가기 리스트 4벌) — 하나를 놓치면 그 경로만 kill-switch 가 다르다
+**Title:** `conditional_entry_recovery.py` 가 OrderService 를 따로 조립한다(평가기 목록은 `build_loss_evaluators` 로 공유됨) — 조립 인자가 바뀌면 이 경로만 어긋난다
 **Category:** Backend / Trading (module 깊이)
 **Priority:** P3
-**출처:** 2026-12-03 /improve-codebase-architecture 스캔(반증 2렌즈 통과). 발주 안전장치 경로라 리팩토링 회차에서 손대지 않음
-**증상:** `tasks/live_signal.py:1978` `_build_placement_order_service`(호출부 `:2555` 하나)가 있는데 같은 파일 `:4475-4496` 이 평가기 2종 + `_CeleryOrderDispatcher` + `_build_sessions_adapter` 조립을 인라인으로 반복한다. `tasks/conditional_entry_recovery.py:284-306` 도 같은 조립에 private `_CeleryOrderDispatcher`·`_StrategySessionsAdapter` 를 `trading.dependencies` 에서 import(`:60`). 평가기 리스트 4번째 복제 = `trading/dependencies.py:121-137` `get_kill_switch_service`.
-**권장 접근:** `trading/dependencies.py` 에 공개 `build_kill_switch_evaluators(order_repo, balance_provider)` + worker 용 `build_order_service_for_worker` 를 두고 세 worker 지점이 쓴다. HTTP `get_order_service`/`get_kill_switch_service` 는 Depends 로 남기되 평가기 helper 만 공유.
-**주의(동작 보존):** `live_signal.py:2389-2398` 의 `noqa: F401` top-level 선-import 는 commit 전후 예외 stage 를 고정한다 — 남겨라. `test_live_signal_handler_visibility.py:43` 이 builder 이름·try 중첩 천장을 양방향으로 고정한다. `test_conditional_entry_recovery.py:247` 이 `recovery_module.OrderService` 를 patch 한다 — 옮기면 patch 가 조용히 무효.
+**출처:** 2026-12-03 /improve-codebase-architecture 스캔(반증 2렌즈 통과)
+**증상:** 손실 평가기 목록은 `trading/kill_switch.py` `build_loss_evaluators` 한 곳이 만들고 조립 3곳(`trading/dependencies.py` · `live_signal.py` 빌더 · 복구 task)이 쓴다. 라이브 시그널 두 경로는 `tasks/live_signal.py` `_build_placement_order_service` 를 함께 쓴다. 남은 것은 `tasks/conditional_entry_recovery.py` 의 `OrderService(...)` 직접 조립 1벌이다 — private `_CeleryOrderDispatcher`·`_StrategySessionsAdapter` 를 `trading.dependencies` 에서 import 한다.
+**권장 접근:** 복구 task 가 `_build_placement_order_service` 와 같은 빌더를 쓰게 한다(빌더를 `live_signal.py` 밖 공유 자리로 옮긴다).
+**주의(동작 보존):** `test_conditional_entry_recovery.py` 가 `recovery_module.OrderService` 를 patch 한다 — 조립을 옮기면 patch 가 조용히 무효가 된다. `live_signal.py` 의 `noqa: F401` 선-import 는 import 실패 시점을 고정한다 — 남겨라.
 **인접 충돌:** [BL-880] 과 인접(자격증명·provider 준비 — OrderService 조립은 범위 밖). `tasks/trading.py` 는 안 건드린다.
 
-**상태:** 🔵 ACTIVE — 2026-12-03 등재, 미수리
+**상태:** 🟡 PARTIAL — 2026-12-07 평가기 목록·dispatch 경로 통합(#1013). recovery 조립 잔여
 **트리거 판정:** 도래
