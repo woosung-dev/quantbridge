@@ -1,4 +1,4 @@
-"""`_INPUT_RE` 기반 `param_count` 와 `extract_content().inputs` 는 **중복 구현이 아니다**.
+"""`INPUT_RE` 기반 `param_count` 와 `extract_content().inputs` 는 **중복 구현이 아니다**.
 
 두 수는 다른 것을 센다. 이 파일은 그 경계를 고정한다 — 다음 사람이 「이중 구현이니
 AST 로 통일하자」고 판단하지 않게 하려는 것이다. 실제로 그 판단이 한 번 서면 두 가지가
@@ -20,14 +20,14 @@ import pathlib
 
 import pytest
 
+from src.strategy.pine_text import INPUT_RE, strip_comments, strip_string_literals
 from src.strategy.pine_v2.ast_extractor import extract_content
-from src.strategy.service import _INPUT_RE, _strip_comments, _strip_string_literals
 
 _CORPUS = pathlib.Path(__file__).resolve().parents[1] / "fixtures" / "pine_corpus_v2"
 
 
 def _regex_count(source: str) -> int:
-    return len(_INPUT_RE.findall(_strip_comments(_strip_string_literals(source))))
+    return len(INPUT_RE.findall(strip_comments(strip_string_literals(source))))
 
 
 def _ast_count(source: str) -> int:
