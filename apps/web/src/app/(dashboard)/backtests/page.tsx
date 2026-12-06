@@ -1,12 +1,17 @@
 // 백테스트 목록 페이지 (/backtests, Server Component) — 세션 JWT 로 React Query 를
-// 서버에서 prefetch(PAGE_SIZE=20) 한 뒤 HydrationBoundary 로 BacktestList 에 hydrate.
+// 서버에서 prefetch(PAGE_SIZE=20 + 전략 이름 맵) 한 뒤 HydrationBoundary 로 BacktestList 에 hydrate.
 import type { Metadata } from "next";
 import { HydrationBoundary, QueryClient, dehydrate } from "@tanstack/react-query";
 
 import { getServerAuth } from "@/lib/auth-server";
 import { listBacktests } from "@/features/backtest/api";
-import { buildBacktestListQuery } from "@/features/backtest/list-query";
+import {
+  BACKTEST_STRATEGY_NAME_QUERY,
+  buildBacktestListQuery,
+} from "@/features/backtest/list-query";
 import { backtestKeys, type BacktestListQuery } from "@/features/backtest/query-keys";
+import { listStrategies } from "@/features/strategy/api";
+import { strategyKeys } from "@/features/strategy/query-keys";
 
 import { BacktestList } from "@/features/backtest/components/backtest-list";
 
@@ -16,6 +21,10 @@ export const metadata: Metadata = {
 
 function makePrefetchListFetcher(query: BacktestListQuery, token: string) {
   return () => listBacktests(query, token);
+}
+
+function makePrefetchStrategyNamesFetcher(token: string) {
+  return () => listStrategies(BACKTEST_STRATEGY_NAME_QUERY, token);
 }
 
 export default async function BacktestsPage({
@@ -38,10 +47,17 @@ export default async function BacktestsPage({
 
   if (token) {
     try {
-      await queryClient.prefetchQuery({
-        queryKey: backtestKeys.list(uid, query),
-        queryFn: makePrefetchListFetcher(query, token),
-      });
+      // 목록과 전략 이름 맵은 서로 독립이라 함께 기다린다(async-parallel).
+      await Promise.all([
+        queryClient.prefetchQuery({
+          queryKey: backtestKeys.list(uid, query),
+          queryFn: makePrefetchListFetcher(query, token),
+        }),
+        queryClient.prefetchQuery({
+          queryKey: strategyKeys.list(uid, BACKTEST_STRATEGY_NAME_QUERY),
+          queryFn: makePrefetchStrategyNamesFetcher(token),
+        }),
+      ]);
     } catch {
       // silent degrade — 클라이언트 측 재시도.
     }
