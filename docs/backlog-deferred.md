@@ -914,3 +914,29 @@ runbook → [BL-005] 실자본 dogfood → [BL-070~072] Beta`** 였다.
 ★**완화 요인 둘** — ⑴ `usePreviewParse` 가 `staleTime: Infinity` + 소스 문자열 키라 같은 전략 재방문은 요청 0회 ·
 ⑵ L2 디스크 캐시([BL-832] · PR #837)로 콜드는 **소스당 1회**(재방문 4.8ms)다. 위 「52.37초」는 캐시 이전 수치다.
 ⇒ **판정 불변(미도래)이지만 트리거 앞절이 가까워졌다** — strategy router 를 다음에 열 때 같이 닫아라.
+
+---
+
+### BL-892
+
+**Title:** Pine v5 점 철자 `strategy.commission.percent` 한 줄 때문에 스크립트 전체가 「지원되지 않음」
+**Category:** Backend / Pine 지원 범위
+**Priority:** P2
+**출처:** 2026-12-07 로컬 실화면 점검
+
+**증상:** 지원 목록(`apps/api/src/strategy/pine_v2/coverage.py:407`)에 밑줄 철자 `strategy.commission_percent` 만 있다. TradingView 전략 선언에 흔한 `commission_type=strategy.commission.percent` 가 미지원으로 떨어진다. 수수료는 백테스트 폼이 따로 받으므로 이 인자는 읽지 않아도 된다.
+
+**상태:** ⏳ 대기 (트리거 미도래) — 2026-12-07 등재
+**트리거 판정:** 미도래 — `strategy/pine_v2/` 는 진행 중 연구가 소스 해시를 고정한 경로다. 연구 고정이 풀리면 착수한다.
+
+---
+
+### BL-893
+
+**Title:** CCXT 호출 3경로에 timeout 이 없다 — Demo `cancel_order` · Futures `fetch_position` · Futures `cancel_order`
+**Category:** Backend / Trading
+**Priority:** P3
+**출처:** 2026-12-07 PR #1012 리뷰 nit
+
+**상태:** ⏳ 대기 (트리거 미도래) — 2026-12-07 등재
+**트리거 판정:** 미도래 — 주문 경로 동작 변경이라 리팩토링 PR 에서 뺐다. 다음 주문 경로 변경에 묶는다.
