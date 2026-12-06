@@ -12,7 +12,7 @@ from uuid import uuid4
 
 import pytest
 
-from src.trading import models
+from src.trading import models, providers
 from src.trading.exceptions import BybitDemoOnlyError
 from src.trading.websocket import reconcile_fetcher
 from src.trading.websocket.reconcile_fetcher import BybitReconcileFetcher
@@ -30,7 +30,9 @@ def _make_account() -> models.ExchangeAccount:
 
 
 def _patch_ccxt(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
-    """reconcile_fetcher 의 ccxt_async.bybit 를 mock exchange 로 교체.
+    """`providers.build_bybit_client` 가 부르는 ccxt_async.bybit 를 mock exchange 로 교체.
+
+    fetcher 는 client 를 직접 만들지 않으므로 patch 표적은 providers 모듈이다.
 
     P1-14 (S5-C): has['fetchCanceledOrders']=False 가 default — 기존 closed-only 테스트
     호환. 신규 union 테스트는 explicit 으로 has 와 fetch_canceled_orders 를 설정.
@@ -42,9 +44,7 @@ def _patch_ccxt(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
     mock_exchange.has = {"fetchCanceledOrders": False}  # default off
     mock_exchange.close = AsyncMock()
     mock_exchange.enable_demo_trading = MagicMock()  # _apply_bybit_env(demo) 호출
-    monkeypatch.setattr(
-        reconcile_fetcher.ccxt_async, "bybit", MagicMock(return_value=mock_exchange)
-    )
+    monkeypatch.setattr(providers.ccxt_async, "bybit", MagicMock(return_value=mock_exchange))
     return mock_exchange
 
 
@@ -92,7 +92,7 @@ async def test_build_exchange_decrypts_creds_and_configures(
 ) -> None:
     account = _make_account()
     bybit_cls = MagicMock(return_value=_patch_exchange())
-    monkeypatch.setattr(reconcile_fetcher.ccxt_async, "bybit", bybit_cls)
+    monkeypatch.setattr(providers.ccxt_async, "bybit", bybit_cls)
     crypto = _make_crypto()
     fetcher = BybitReconcileFetcher(account=account, crypto=crypto, category="spot")
 
@@ -115,7 +115,7 @@ def test_build_exchange_rejects_legacy_live_before_decrypt_or_client_creation(
     account.mode = models.ExchangeMode.live
     crypto = _make_crypto()
     bybit_cls = MagicMock()
-    monkeypatch.setattr(reconcile_fetcher.ccxt_async, "bybit", bybit_cls)
+    monkeypatch.setattr(providers.ccxt_async, "bybit", bybit_cls)
 
     with pytest.raises(BybitDemoOnlyError):
         BybitReconcileFetcher(account=account, crypto=crypto)._build_exchange()
