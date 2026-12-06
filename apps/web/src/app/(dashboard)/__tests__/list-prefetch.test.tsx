@@ -38,10 +38,11 @@ import StrategiesPage from "../strategies/page";
 import { listBacktests } from "@/features/backtest/api";
 import {
   BACKTEST_PAGE_SIZE,
+  BACKTEST_STRATEGY_NAME_QUERY,
   buildBacktestListQuery,
   resolveBacktestSort,
 } from "@/features/backtest/list-query";
-import { backtestKeys } from "@/features/backtest/query-keys";
+import { backtestKeys, type BacktestListQuery } from "@/features/backtest/query-keys";
 import type { BacktestListResponse } from "@/features/backtest/schemas";
 import { listStrategies } from "@/features/strategy/api";
 import { strategyKeys } from "@/features/strategy/query-keys";
@@ -91,6 +92,19 @@ function getPrefetchedKeys(element: ReactElement) {
     .map((query) => query.queryKey);
 }
 
+// /backtests 는 목록과 전략 이름 맵(BacktestList 의 useStrategies) 두 키를 prefetch 한다.
+// 두 prefetch 는 병렬이라 순서에 기대지 않는다.
+function expectBacktestPageKeys(element: ReactElement, uid: string, query: BacktestListQuery) {
+  const keys = getPrefetchedKeys(element);
+  expect(keys).toHaveLength(2);
+  expect(keys).toEqual(
+    expect.arrayContaining([
+      backtestKeys.list(uid, query),
+      strategyKeys.list(uid, BACKTEST_STRATEGY_NAME_QUERY),
+    ]),
+  );
+}
+
 function renderPage(element: ReactElement) {
   return renderToStaticMarkup(
     <QueryClientProvider client={new QueryClient()}>{element}</QueryClientProvider>,
@@ -113,9 +127,7 @@ describe("[BL-786] 목록 서버 prefetch queryKey", () => {
 
     const element = await renderBacktests({ order_by: "sharpe_ratio", order: "asc" });
 
-    expect(getPrefetchedKeys(element)).toEqual([
-      backtestKeys.list("u1", buildBacktestListQuery("sharpe_ratio", "asc")),
-    ]);
+    expectBacktestPageKeys(element, "u1", buildBacktestListQuery("sharpe_ratio", "asc"));
   });
 
   it("strategy — 서버 키는 클라이언트의 공용 목록 생성자와 같다", async () => {
@@ -135,9 +147,7 @@ describe("[BL-786] 목록 서버 prefetch queryKey", () => {
     const element = await renderBacktests();
     const sort = resolveBacktestSort(undefined, undefined);
 
-    expect(getPrefetchedKeys(element)).toEqual([
-      backtestKeys.list("u1", { limit: BACKTEST_PAGE_SIZE, offset: 0, ...sort }),
-    ]);
+    expectBacktestPageKeys(element, "u1", { limit: BACKTEST_PAGE_SIZE, offset: 0, ...sort });
   });
 
   it("strategy — 정렬이 없으면 기본 정렬로 키를 만든다", async () => {
@@ -155,9 +165,7 @@ describe("[BL-786] 목록 서버 prefetch queryKey", () => {
 
     const element = await renderBacktests({ order_by: ["total_return", "무시될값"] });
 
-    expect(getPrefetchedKeys(element)).toEqual([
-      backtestKeys.list("u1", buildBacktestListQuery("total_return", undefined)),
-    ]);
+    expectBacktestPageKeys(element, "u1", buildBacktestListQuery("total_return", undefined));
   });
 
   it("strategy — 배열 정렬값은 첫 값만 반영한다", async () => {
@@ -176,9 +184,7 @@ describe("[BL-786] 목록 서버 prefetch queryKey", () => {
     const element = await renderBacktests({ order_by: "존재하지않는컬럼" });
     const sort = resolveBacktestSort("존재하지않는컬럼", undefined);
 
-    expect(getPrefetchedKeys(element)).toEqual([
-      backtestKeys.list("u1", { limit: BACKTEST_PAGE_SIZE, offset: 0, ...sort }),
-    ]);
+    expectBacktestPageKeys(element, "u1", { limit: BACKTEST_PAGE_SIZE, offset: 0, ...sort });
   });
 
   it("strategy — 알 수 없는 정렬은 기본 키로 안전하게 떨어진다", async () => {
@@ -204,8 +210,9 @@ describe("[BL-786] 목록 서버 prefetch queryKey", () => {
 
   it("prefetch API가 실패해도 두 페이지는 목록 마커를 렌더한다", async () => {
     prepareSuccessfulPrefetch();
-    mockedListBacktests.mockRejectedValueOnce(new Error("backtests unavailable"));
-    mockedListStrategies.mockRejectedValueOnce(new Error("strategies unavailable"));
+    // ★Once 가 아니다 — /backtests 도 listStrategies 를 부르므로 Once 면 한쪽 페이지만 실패를 본다.
+    mockedListBacktests.mockRejectedValue(new Error("backtests unavailable"));
+    mockedListStrategies.mockRejectedValue(new Error("strategies unavailable"));
 
     const [backtests, strategies] = await Promise.all([renderBacktests(), renderStrategies()]);
 
@@ -220,9 +227,7 @@ describe("[BL-786] 목록 서버 prefetch queryKey", () => {
 
     const element = await renderBacktests();
 
-    expect(getPrefetchedKeys(element)).toEqual([
-      backtestKeys.list("anon", buildBacktestListQuery(undefined, undefined)),
-    ]);
+    expectBacktestPageKeys(element, "anon", buildBacktestListQuery(undefined, undefined));
   });
 
   it("strategy — userId가 null이면 anon 키로 격리한다", async () => {
@@ -244,6 +249,16 @@ describe("[BL-786] 목록 서버 prefetch queryKey", () => {
       buildBacktestListQuery("num_trades", undefined),
       "backtest-token",
     );
+  });
+
+  it("backtest — 전략 이름 맵 쿼리와 토큰을 그대로 prefetch에 넘긴다", async () => {
+    prepareSuccessfulPrefetch("u1", "server-jwt");
+
+    await renderBacktests();
+
+    // 값은 리터럴로 고정한다 — BacktestList 가 쓰던 {limit 100 · offset 0 · is_archived false}.
+    expect(BACKTEST_STRATEGY_NAME_QUERY).toEqual({ limit: 100, offset: 0, is_archived: false });
+    expect(mockedListStrategies).toHaveBeenCalledWith(BACKTEST_STRATEGY_NAME_QUERY, "server-jwt");
   });
 
   it("strategy — getServerAuth가 준 토큰을 그대로 prefetch에 넘긴다", async () => {
