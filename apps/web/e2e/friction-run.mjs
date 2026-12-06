@@ -255,7 +255,7 @@ async function journeyB() {
     });
     return die("저장 버튼 부재");
   }
-  // 이름 입력은 `new-strategy-wizard.tsx:241` 의 `id="f-name"` 하나다.
+  // 이름 입력은 `new-strategy-basic-info.tsx` 의 `id="f-name"` 하나다.
   // 2026-09-06 t0-B1 이 이 셀렉터를 못 찾아 `canSave` 가 false 인 채 저장 버튼을 눌렀다.
   await page.locator("input#f-name").fill(`d1 run ${RUN}`);
   await page.waitForTimeout(400);
