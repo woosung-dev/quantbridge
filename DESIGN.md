@@ -14,8 +14,8 @@
 - **테마:** **다크 디폴트** (카본/스틸 — 트레이딩 표준, 차트 몰입). 라이트(쿨 페이퍼) 완전 지원, `next-themes` 토글 유지. `enableSystem` 유지 — 기존 사용자 localStorage 선택 우선.
 - **정체성:** 뉴트럴 = **쿨 카본/스틸**(웜크림·웜니어블랙 폐기). 액센트 = **시그널 코퍼 유지**(라이트 `#b45309` / 다크 `#f08c2e`) — 브랜드 연속성 + 차트 equity 히어로 시리즈.
 - **시그니처 2종 (볼드함은 여기에만, 나머지는 절제):**
-  1. **계측 눈금(tick ruler)** — `components/tick-ruler.tsx` + `.qb-ruler-x/-y` + 사이드바 active 노치(`.qb-tick-active`). 구조적 경계에만.
-  2. **P&L Tape 모티프 승격** — `components/tape/` (pnl-tape `size:micro|default`, tape-progress, skeleton `variant:"tape"`). 테이블 인라인·진행률·스켈레톤까지.
+  1. **계측 눈금(tick ruler)** — `.qb-ruler-x/-y`(컴포넌트 `tick-ruler.tsx` 는 미사용으로 삭제 — CSS 만 잔존) + 사이드바 active 노치(`.qb-tick-active`). 구조적 경계에만.
+  2. **P&L Tape 모티프 승격** — `components/tape/` (tape-progress, `pnl-tape` 는 미사용으로 삭제, skeleton `variant:"tape"`). 테이블 인라인·진행률·스켈레톤까지.
 - **컴포넌트 무드:** **플랫 + 1px 보더가 주인공.** hover 만 미세 lift(1px)·보더 강조. 코퍼 글로우/그라디언트/3px lift 폐기. radius 타이트닝(md 6px). focus ring 2px 정밀 링.
 - **폰트:** **Archivo**(display, wdth 축) + **Pretendard Variable**(body — 한국어 UI 품질) + **IBM Plex Mono**(숫자/터미널 레이블). 숫자 = mono tabular 이 주인공. `font-stretch` 는 라틴 전용 유틸(`.qb-display-wide/-expanded`)로만 — 한글 폴백 혼합 폭 방지, h1-h6 블랭킷 금지.
 - **정규 어휘:** 테마 인지 시맨틱 토큰(shadcn + 금융 확장 `success/destructive/bullish/bearish` + `-subtle` + `--card-raised`), `:root`/`.dark` 양쪽 정의. 차트 토큰도 테마 인지(다크에서 자동 flip).
@@ -24,9 +24,9 @@
 
 | 모티프                                     | 사용                                                    | 금지                                       |
 | ------------------------------------------ | ------------------------------------------------------- | ------------------------------------------ |
-| tick ruler (`<TickRuler>`/`<SectionRule>`) | 섹션 헤더 경계, 키 스탯 스트립 상단, 사이드바 로고 하단 | 카드마다 도배, 본문 중간, 모바일 협소 영역 |
+| tick ruler (`.qb-ruler-x/-y`; 컴포넌트 삭제) | 섹션 헤더 경계, 키 스탯 스트립 상단, 사이드바 로고 하단 | 카드마다 도배, 본문 중간, 모바일 협소 영역 |
 | tick notch (`.qb-tick-active`)             | 사이드바/수직 nav active                                | 버튼·탭(탭은 2px 코퍼 underline)           |
-| P&L tape (`<PnlTape>`)                     | 대시보드 hero, 테이블 수익 셀(micro), 리포트 요약       | 손익 무관 데이터                           |
+| P&L tape (컴포넌트 삭제)                  | 대시보드 hero, 테이블 수익 셀(micro), 리포트 요약       | 손익 무관 데이터                           |
 | tape progress (`<TapeProgress>`)           | 백테스트/최적화 진행률                                  | 일반 로딩 스피너 대체 전부                 |
 | tape skeleton (`variant:"tape"`)           | 차트/스탯 스트립 로딩 자리                              | 텍스트/폼 스켈레톤                         |
 | mono 터미널 레이블                         | 섹션/컬럼 레이블 = mono 11px uppercase tracking 0.14em  | 본문 문장                                  |

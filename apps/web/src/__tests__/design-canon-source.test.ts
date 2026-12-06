@@ -2,7 +2,7 @@
 //
 // 검사 대상.
 //   1. 반경 스케일 — `rounded-2xl`/`rounded-3xl` + `rounded-[Npx]` 리터럴. W-final 판정 후
-//      잔여 5건은 정당(RADIUS_ALLOWLIST 주석 참조) — 프로토타입 밖 share 2 + 불가침 테이프 3.
+//      잔여 4건은 정당(RADIUS_ALLOWLIST 주석 참조) — 프로토타입 밖 share 2 + 불가침 테이프 2.
 //   2. 하드코딩 hex — 토큰 정의 계층(`brand-palette.ts`) 밖의 색 리터럴. layout 2건은 S1a.
 //   3. 노출 em-dash — 산문에 쓰인 em-dash. S1b ④ 가 판단해 줄인다.
 //
@@ -200,7 +200,7 @@ function countProseEmDash(s: string): number {
  * 반경 리터럴 allowlist. 하강 이력: W3-E(onboarding) · W3-H(에러 3종 + 구 illustration/
  * recovery 2벌 삭제) · W3-G(waitlist-form-card/hero)를 var(--r) 시맨틱 소비로 전부 해소.
  *
- * ★W-final 잔여 판정 (2026-07-21) — 남은 5건 전부 정당 잔여, 안전 감축 불가.
+ * ★W-final 잔여 판정 (2026-07-21) — 남은 4건 전부 정당 잔여, 안전 감축 불가.
  *   자체 focus ring 제거(이중 링 sweep)로 co-drop 될 반경도 없다(반경은 focus ring 과 무관).
  */
 const RADIUS_ALLOWLIST: ReadonlyArray<readonly [string, number]> = [
@@ -209,12 +209,11 @@ const RADIUS_ALLOWLIST: ReadonlyArray<readonly [string, number]> = [
   //    var(--r) 로 흡수된다. 지금 감축하려면 화면 이식이 선행돼야 하므로 범위 밖 — 유지.
   ["features/backtest/components/share/share-not-found-state.tsx", 1], // rounded-3xl 일러스트 배지
   ["features/backtest/components/share/share-revoked-state.tsx", 1], // rounded-3xl 일러스트 배지
-  // ── skeleton/pnl-tape/tape-progress 3건 = 불가침 프리미티브(operating-contract §7 "tick-ruler·
+  // ── skeleton/tape-progress 2건 = 불가침 프리미티브(operating-contract §7 "tick-ruler·
   //    pnl-tape 불가침"). rounded-[1px] 은 테이프/스켈레톤 세그먼트의 1px 헤어라인으로,
   //    rounded-2xl/3xl 슬롭이 아니라 테이프 미학의 의도된 계측 디테일이다. var(--r)(6px)로
   //    바꾸면 시각 정본이 깨진다 — 유지.
   ["components/skeleton.tsx", 1], // rounded-[1px] 테이프 마스크 헤어라인
-  ["components/tape/pnl-tape.tsx", 1], // rounded-[1px] PnL 테이프 세그먼트
   ["components/tape/tape-progress.tsx", 1], // rounded-[1px] 진행 테이프 세그먼트
 ];
 
@@ -288,7 +287,7 @@ describe("C 디자인 언어 소스 텍스트 정적 래칫 (이식 seam #3)", (
     expect(stripComments(`const a = 1; // #ffffff PR #171`)).not.toContain("#ffffff");
   });
 
-  describe("반경 스케일 (W-final: 정당 잔여 5건 동결)", () => {
+  describe("반경 스케일 (W-final: 정당 잔여 4건 동결)", () => {
     const actual = scanByFile(files, countRadius);
     it("allowlist 밖의 새 반경 리터럴이 없다", () => {
       const { grown } = diffRatchet(actual, RADIUS_ALLOWLIST);
