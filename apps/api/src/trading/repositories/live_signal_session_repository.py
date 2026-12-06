@@ -25,7 +25,7 @@ from src.trading.models import (
 from src.trading.repositories.exchange_account_repository import ExchangeAccountRepository
 
 # 창 조회가 훑을 세션 상한. 호출부가 **절단을 감지**할 수 있어야 하므로 조회는 이 값 + 1 건을
-# 가져온다 (BL-536 R3-⑥ — 주문 쪽 `ENTRY_ATTEMPT_SCAN_LIMIT` 와 같은 규율).
+# 가져온다 (BL-536 R3-⑥ — 주문 쪽 `entry_ledger_repository.ENTRY_ATTEMPT_SCAN_LIMIT` 와 같은 규율).
 SESSION_WINDOW_SCAN_LIMIT = 200
 
 # interval → seconds CASE expression (list_active_due 에서 SQL-side 필터)
@@ -269,7 +269,7 @@ class LiveSignalSessionRepository:
         연결하지 않는다. 연결한다면 그때 소유 검증을 반드시 함께 넣어야 한다.
 
         ★`limit + 1` 건을 가져온다 (BL-536 R3-⑥). 호출부가 `len(rows) > limit` 으로 절단을
-        감지해야 한다. 주문 쪽(`list_entry_attempts`)은 이미 그 규율을 지키는데 세션 집합만
+        감지해야 한다. 주문 쪽(`EntryLedgerRepository.list_entry_attempts`)은 이미 그 규율을 지키는데 세션 집합만
         조용히 잘리면, 리포트는 "이 창의 전부" 라고 말하면서 **세션 몇 개를 통째로 빠뜨린다** —
         절단된 분모는 유실률을 낙관적으로 왜곡한다.
         """

@@ -83,15 +83,15 @@ from src.trading.entry_completeness import (  # noqa: E402
     placement_identity_check,
 )
 from src.trading.models import OrderState  # noqa: E402
+from src.trading.repositories.entry_ledger_repository import (  # noqa: E402
+    ENTRY_ATTEMPT_SCAN_LIMIT,
+    EntryLedgerRepository,
+)
 from src.trading.repositories.live_signal_session_repository import (  # noqa: E402
     SESSION_WINDOW_SCAN_LIMIT,
     LiveSignalSessionRepository,
 )
-from src.trading.repositories.order_repository import (  # noqa: E402
-    ENTRY_ATTEMPT_SCAN_LIMIT,
-    OrderRepository,
-    SessionScope,
-)
+from src.trading.repositories.order_repository import SessionScope  # noqa: E402
 
 # --- counter 스냅샷 파싱 -------------------------------------------------------
 #
@@ -652,7 +652,7 @@ async def _run_conditional_population(since: datetime, until: datetime) -> Quest
     engine, sm = create_worker_engine_and_sm()
     try:
         async with sm() as db:
-            rows = await OrderRepository(db).list_live_entry_keys_in_window(
+            rows = await EntryLedgerRepository(db).list_live_entry_keys_in_window(
                 since=since,
                 until=until,
                 limit=_QUESTION_SCAN_LIMIT,
@@ -699,7 +699,7 @@ async def _run_resting_truncation_risk(since: datetime, until: datetime) -> Ques
     engine, sm = create_worker_engine_and_sm()
     try:
         async with sm() as db:
-            rows = await OrderRepository(db).list_resting_intervals(
+            rows = await EntryLedgerRepository(db).list_resting_intervals(
                 since=since,
                 until=until,
                 limit=_QUESTION_SCAN_LIMIT,
@@ -756,7 +756,7 @@ async def _run_entry_race_rejections(since: datetime, until: datetime) -> Questi
     engine, sm = create_worker_engine_and_sm()
     try:
         async with sm() as db:
-            rows = await OrderRepository(db).list_entry_rejections_in_window(
+            rows = await EntryLedgerRepository(db).list_entry_rejections_in_window(
                 since=effective_since,
                 until=until,
                 limit=_QUESTION_SCAN_LIMIT,
@@ -915,7 +915,7 @@ async def _collect(
     try:
         async with sm() as db:
             session_repo = LiveSignalSessionRepository(db)
-            order_repo = OrderRepository(db)
+            ledger_repo = EntryLedgerRepository(db)
 
             if session_ids:
                 sessions = [await session_repo.get_by_id(sid) for sid in session_ids]
@@ -943,7 +943,7 @@ async def _collect(
             for live_session in live_sessions:
                 scope = SessionScope.from_live_session(live_session)
                 window_since = since if since is not None else scope.started_at
-                rows = await order_repo.list_entry_attempts(scope, since=window_since, until=until)
+                rows = await ledger_repo.list_entry_attempts(scope, since=window_since, until=until)
                 truncated = len(rows) > ENTRY_ATTEMPT_SCAN_LIMIT
                 facts = [
                     AttemptFact(

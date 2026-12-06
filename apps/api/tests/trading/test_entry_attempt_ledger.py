@@ -1,6 +1,6 @@
 # 진입 시도 창 조회의 술어를 실 DB 로 고정한다 — 틀린 술어와 맞는 술어가 다른 값을 내야 한다
 
-"""BL-536 — `OrderRepository.list_entry_attempts` 대조군.
+"""BL-536 — `EntryLedgerRepository.list_entry_attempts` 대조군.
 
 ★**서비스 mock 이 아니라 실 DB 다.** 리포지토리 SQL 을 겨눈 대조군을 리포지토리를 mock
 하는 테스트로 재면 **영원히 통과한다** — 이 레포가 실측으로 밟은 실패 유형이다.
@@ -39,6 +39,7 @@ from src.trading.models import (
     OrderState,
     OrderType,
 )
+from src.trading.repositories.entry_ledger_repository import EntryLedgerRepository
 from src.trading.repositories.live_signal_session_repository import (
     LiveSignalSessionRepository,
 )
@@ -243,7 +244,7 @@ async def test_entry_attempts_cover_every_state_in_the_created_window(
     db_session: AsyncSession,
 ) -> None:
     seed = await _seed(db_session)
-    rows = await OrderRepository(db_session).list_entry_attempts(
+    rows = await EntryLedgerRepository(db_session).list_entry_attempts(
         seed.scope, since=SINCE, until=UNTIL
     )
 
@@ -270,7 +271,7 @@ async def test_entry_attempts_cover_every_state_in_the_created_window(
 async def test_exit_rows_never_enter_the_entry_window(db_session: AsyncSession) -> None:
     """★M2 — `reduce_only` 술어를 뒤집으면 진입과 청산이 통째로 뒤바뀐다."""
     seed = await _seed(db_session)
-    rows = await OrderRepository(db_session).list_entry_attempts(
+    rows = await EntryLedgerRepository(db_session).list_entry_attempts(
         seed.scope, since=SINCE, until=UNTIL
     )
     assert seed.orders["exit"].id not in {row.order_id for row in rows}
@@ -282,7 +283,7 @@ async def test_window_lower_bound_excludes_rows_created_before_since(
 ) -> None:
     """★M5 — 하한을 지우면 창 직전 행이 새어 들어와 분모가 커진다."""
     seed = await _seed(db_session)
-    repo = OrderRepository(db_session)
+    repo = EntryLedgerRepository(db_session)
 
     inside = await repo.list_entry_attempts(seed.scope, since=SINCE, until=UNTIL)
     inside_ids = {row.order_id for row in inside}
@@ -302,7 +303,7 @@ async def test_window_lower_bound_excludes_rows_created_before_since(
 @pytest.mark.asyncio
 async def test_window_upper_bound_is_optional_and_half_open(db_session: AsyncSession) -> None:
     seed = await _seed(db_session)
-    repo = OrderRepository(db_session)
+    repo = EntryLedgerRepository(db_session)
 
     bounded = await repo.list_entry_attempts(seed.scope, since=SINCE, until=UNTIL)
     unbounded = await repo.list_entry_attempts(seed.scope, since=SINCE)
@@ -320,7 +321,7 @@ async def test_window_upper_bound_is_optional_and_half_open(db_session: AsyncSes
 async def test_scope_predicates_are_the_shared_session_scope(db_session: AsyncSession) -> None:
     """전략·계정·심볼이 다른 행은 안 들어온다 — 술어를 복사하지 않았다는 증거."""
     seed = await _seed(db_session)
-    rows = await OrderRepository(db_session).list_entry_attempts(
+    rows = await EntryLedgerRepository(db_session).list_entry_attempts(
         seed.scope, since=SINCE, until=UNTIL
     )
     returned = {row.order_id for row in rows}
@@ -332,7 +333,7 @@ async def test_scope_predicates_are_the_shared_session_scope(db_session: AsyncSe
 async def test_truncation_is_detectable_by_the_caller(db_session: AsyncSession) -> None:
     """`limit + 1` 을 준다 — 조용한 절단은 부분 원장을 온전한 원장으로 위장한다."""
     seed = await _seed(db_session)
-    rows = await OrderRepository(db_session).list_entry_attempts(
+    rows = await EntryLedgerRepository(db_session).list_entry_attempts(
         seed.scope, since=SINCE, until=UNTIL, limit=2
     )
     assert len(rows) == 3 > 2
@@ -344,7 +345,7 @@ async def test_live_entry_key_window_is_global_and_truncation_is_detectable(
 ) -> None:
     """이 모집단은 SessionScope가 아니라 전 세션의 live key 후보다."""
     seed = await _seed(db_session)
-    repo = OrderRepository(db_session)
+    repo = EntryLedgerRepository(db_session)
 
     rows = await repo.list_live_entry_keys_in_window(since=SINCE, until=UNTIL, limit=20)
     keys = {row.idempotency_key for row in rows}
@@ -366,7 +367,7 @@ async def test_resting_intervals_include_carry_in_and_exclude_non_overlaps(
 ) -> None:
     """창 시작 전부터 살아 있던 주문은 지속 구간이 겹치므로 빠지면 안 된다."""
     seed = await _seed(db_session)
-    repo = OrderRepository(db_session)
+    repo = EntryLedgerRepository(db_session)
 
     rows = await repo.list_resting_intervals(since=SINCE, until=UNTIL, limit=20)
     intervals = {(row.created_at, row.closed_at) for row in rows}
@@ -396,7 +397,7 @@ async def test_entry_rejection_window_excludes_reduce_only_and_exposes_truncatio
     db_session: AsyncSession,
 ) -> None:
     seed = await _seed(db_session)
-    repo = OrderRepository(db_session)
+    repo = EntryLedgerRepository(db_session)
 
     rows = await repo.list_entry_rejections_in_window(since=SINCE, until=UNTIL, limit=20)
     assert [row.order_id for row in rows] == [
