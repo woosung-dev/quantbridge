@@ -20,9 +20,9 @@ import type {
 } from "@/features/optimizer/schemas";
 import { CHIP_TONE_CLASS, EMPTY_CELL } from "@/lib/labels";
 
+import { DASHBOARD_RECENT_RUNS_LIMIT } from "../queries";
 import { AlertTriangleIcon, InboxIcon, RunsSkeleton } from "./dashboard-section-primitives";
 
-export const RECENT_RUNS_LIMIT = 8;
 const RUNS_ENDPOINT = "GET /api/v1/backtests";
 // ★실제 경로다 — `main.py:428` 이 optimizer 라우터를 `/api/v1` 프리픽스로 마운트하고
 //   `optimizer/router.py:97` 이 `/runs` 를 낸다. 2026-08-30 까지 여기 적힌 값은
@@ -74,7 +74,7 @@ export function RecentRunsSection({
     ];
     return merged
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-      .slice(0, RECENT_RUNS_LIMIT);
+      .slice(0, DASHBOARD_RECENT_RUNS_LIMIT);
   }, [backtestItems, optimizationItems]);
 
   return (
@@ -201,8 +201,8 @@ export function RecentRunsSection({
 
         <div className="pager">
           <span>
-            각 원장의 상위 {RECENT_RUNS_LIMIT}건을 실행 시각 내림차순으로 합쳐 보여 줍니다. 백테스트
-            전체는{" "}
+            각 원장의 상위 {DASHBOARD_RECENT_RUNS_LIMIT}건을 실행 시각 내림차순으로 합쳐 보여
+            줍니다. 백테스트 전체는{" "}
             <StatValue isError={backtestsQ.isError} isPending={backtestsQ.isPending}>
               <span className="mono">{backtestTotal}</span>건
             </StatValue>

@@ -24,12 +24,15 @@ import { useOptimizationRuns } from "@/features/optimizer/hooks";
 // BL-662 — 같은 이유. `@/features/trading` 배럴은 패널·다이얼로그 5종을 함께 내보낸다.
 import { useExchangeAccounts } from "@/features/trading/hooks";
 
-import { RECENT_RUNS_LIMIT, RecentRunsSection } from "./recent-runs-section";
+import {
+  DASHBOARD_BACKTEST_LIST_QUERY,
+  DASHBOARD_OPTIMIZATION_LIST_QUERY,
+  DASHBOARD_STRATEGY_LIST_QUERY,
+} from "../queries";
+import { RecentRunsSection } from "./recent-runs-section";
 import { StrategyPerformanceSection } from "./strategy-performance-section";
 import { WorkspaceEquityCard } from "./workspace-equity-card";
 import { WorkspaceKpiSection } from "./workspace-kpi-section";
-
-const STRATEGY_FETCH_LIMIT = 100;
 
 export function DashboardCockpit() {
   const sessionsQ = useLiveSessions();
@@ -45,14 +48,11 @@ export function DashboardCockpit() {
 
   const accountsQ = useExchangeAccounts();
   // 목록 쿼리 하나로 §04 전략 목록 + 실행표의 전략명 매핑 + KPI 카운트(.total)를 모두 얻는다.
-  const strategyListQ = useStrategies({
-    limit: STRATEGY_FETCH_LIMIT,
-    offset: 0,
-    is_archived: false,
-  });
+  // 쿼리 인자는 서버 page 의 prefetch 와 같은 상수다(`../queries`) — 키가 어긋날 수 없게 한다.
+  const strategyListQ = useStrategies(DASHBOARD_STRATEGY_LIST_QUERY);
   // 실행표 + 백테스트 KPI 카운트(.total). 별도 count 쿼리를 두지 않는다.
-  const backtestsQ = useBacktests({ limit: RECENT_RUNS_LIMIT, offset: 0 });
-  const optimizationsQ = useOptimizationRuns({ limit: RECENT_RUNS_LIMIT, offset: 0 });
+  const backtestsQ = useBacktests(DASHBOARD_BACKTEST_LIST_QUERY);
+  const optimizationsQ = useOptimizationRuns(DASHBOARD_OPTIMIZATION_LIST_QUERY);
 
   const accounts = accountsQ.data?.length ?? 0;
   const strategyItems = useMemo<readonly StrategyListItem[]>(
