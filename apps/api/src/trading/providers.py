@@ -708,19 +708,7 @@ class BybitDemoProvider:
     """
 
     async def create_order(self, creds: Credentials, order: OrderSubmit) -> OrderReceipt:
-        exchange = ccxt_async.bybit(
-            {
-                "apiKey": creds.api_key,
-                "secret": creds.api_secret,
-                "enableRateLimit": True,
-                "timeout": 30000,
-                "options": {
-                    "defaultType": "spot",
-                    "testnet": False,
-                },
-            }
-        )
-        _apply_bybit_env(exchange, creds.environment)
+        exchange = build_bybit_client(creds, default_type="spot")
         async with _CcxtCallGuard(exchange, "bybit_close_failed"):
             async with ccxt_timer("bybit", "create_order"):
                 # MP-4: float() 대신 거래소 precision 문자열 제출(정밀도 손실 차단).
@@ -771,18 +759,7 @@ class BybitDemoProvider:
         # functional-parity 2026-07-23 — ccxt bybit cancelOrder() 는 symbol 필수
         # (미전달 시 전 호출이 ArgumentsRequired → CF4 fail-closed 로 submitted 잔존.
         # BL-404 fetch_order 와 동형 결함, 실브라우저 dogfood 워커 로그로 발견).
-        exchange = ccxt_async.bybit(
-            {
-                "apiKey": creds.api_key,
-                "secret": creds.api_secret,
-                "enableRateLimit": True,
-                "options": {
-                    "defaultType": "spot",
-                    "testnet": False,
-                },
-            }
-        )
-        _apply_bybit_env(exchange, creds.environment)
+        exchange = build_bybit_client(creds, default_type="spot", timeout_ms=None)
         async with (
             _CcxtCallGuard(exchange, "bybit_close_failed"),
             ccxt_timer("bybit", "cancel_order"),
@@ -931,19 +908,7 @@ class BybitFuturesProvider:
         # 으로 분류되어 set_leverage() 가 NotSupported reject 되는 회귀 차단.
         linear_symbol = _to_bybit_linear_symbol(order.symbol)
 
-        exchange = ccxt_async.bybit(
-            {
-                "apiKey": creds.api_key,
-                "secret": creds.api_secret,
-                "enableRateLimit": True,
-                "timeout": 30000,
-                "options": {
-                    "defaultType": "linear",
-                    "testnet": False,
-                },
-            }
-        )
-        _apply_bybit_env(exchange, creds.environment)
+        exchange = build_bybit_client(creds, default_type="linear")
         async with _CcxtCallGuard(exchange, "bybit_futures_close_failed"):
             if not order.reduce_only:
                 # 마진 모드 먼저 → 레버리지 → 주문 순서 (Bybit v5 UTA 요구사항)
@@ -1041,19 +1006,7 @@ class BybitFuturesProvider:
                 ),
             )
         linear_symbol = _to_bybit_linear_symbol(symbol)
-        exchange = ccxt_async.bybit(
-            {
-                "apiKey": creds.api_key,
-                "secret": creds.api_secret,
-                "enableRateLimit": True,
-                "timeout": 30000,
-                "options": {
-                    "defaultType": "linear",
-                    "testnet": False,
-                },
-            }
-        )
-        _apply_bybit_env(exchange, creds.environment)
+        exchange = build_bybit_client(creds, default_type="linear")
         async with _CcxtCallGuard(exchange, "bybit_futures_close_failed"):
             async with ccxt_timer("bybit_futures", "set_trading_stop"):
                 # qty 는 ccxt 가 트레일링 경로에서 드롭하지만 시그니처/precision 충족용.
@@ -1102,16 +1055,7 @@ class BybitFuturesProvider:
     async def get_code_market_rules(self, creds: Credentials, symbol: str) -> dict[str, Decimal]:
         """code_v1 주문의 실제 눈금·최소 수량. 사용자 코드로 넘기지 않는다."""
         require_bybit_demo_account(creds.exchange, creds.environment)
-        exchange = ccxt_async.bybit(
-            {
-                "apiKey": creds.api_key,
-                "secret": creds.api_secret,
-                "enableRateLimit": True,
-                "timeout": 30000,
-                "options": {"defaultType": "linear", "testnet": False},
-            }
-        )
-        _apply_bybit_env(exchange, creds.environment)
+        exchange = build_bybit_client(creds, default_type="linear")
         try:
             await exchange.load_markets()
             if exchange.precisionMode != ccxt_async.TICK_SIZE:
@@ -1179,16 +1123,7 @@ class BybitFuturesProvider:
             if direction == "long"
             else min(entry_price, observed_entry)
         )
-        exchange = ccxt_async.bybit(
-            {
-                "apiKey": creds.api_key,
-                "secret": creds.api_secret,
-                "enableRateLimit": True,
-                "timeout": 30000,
-                "options": {"defaultType": "linear", "testnet": False},
-            }
-        )
-        _apply_bybit_env(exchange, creds.environment)
+        exchange = build_bybit_client(creds, default_type="linear")
         try:
             await exchange.load_markets()
             if exchange.precisionMode != ccxt_async.TICK_SIZE:
@@ -1264,18 +1199,7 @@ class BybitFuturesProvider:
         차단한다. ccxt fetch_positions([symbol]) → size>0 인 첫 포지션 정규화.
         """
         linear_symbol = _to_bybit_linear_symbol(symbol)
-        exchange = ccxt_async.bybit(
-            {
-                "apiKey": creds.api_key,
-                "secret": creds.api_secret,
-                "enableRateLimit": True,
-                "options": {
-                    "defaultType": "linear",
-                    "testnet": False,
-                },
-            }
-        )
-        _apply_bybit_env(exchange, creds.environment)
+        exchange = build_bybit_client(creds, default_type="linear", timeout_ms=None)
         async with _CcxtCallGuard(exchange, "bybit_futures_close_failed"):
             async with ccxt_timer("bybit_futures", "fetch_position"):
                 positions = await exchange.fetch_positions([linear_symbol])
@@ -1305,16 +1229,7 @@ class BybitFuturesProvider:
 
     async def fetch_api_identity(self, creds: Credentials) -> tuple[str, bool]:
         """Bybit API key가 가리키는 계정 UID와 read-only 권한을 읽는다."""
-        exchange = ccxt_async.bybit(
-            {
-                "apiKey": creds.api_key,
-                "secret": creds.api_secret,
-                "enableRateLimit": True,
-                "timeout": 30000,
-                "options": {"defaultType": "linear", "testnet": False},
-            }
-        )
-        _apply_bybit_env(exchange, creds.environment)
+        exchange = build_bybit_client(creds, default_type="linear")
         async with _CcxtCallGuard(exchange, "bybit_futures_close_failed"):
             async with ccxt_timer("bybit_futures", "fetch_api_identity"):
                 response = await exchange.privateGetV5UserQueryApi()
@@ -1338,19 +1253,7 @@ class BybitFuturesProvider:
         두 leg를 모두 보존한다. 이 메서드는 read-only 대조 경로 전용이다.
         """
         linear_symbol = _to_bybit_linear_symbol(symbol)
-        exchange = ccxt_async.bybit(
-            {
-                "apiKey": creds.api_key,
-                "secret": creds.api_secret,
-                "enableRateLimit": True,
-                "timeout": 30000,
-                "options": {
-                    "defaultType": "linear",
-                    "testnet": False,
-                },
-            }
-        )
-        _apply_bybit_env(exchange, creds.environment)
+        exchange = build_bybit_client(creds, default_type="linear")
         async with _CcxtCallGuard(exchange, "bybit_futures_close_failed"):
             async with ccxt_timer("bybit_futures", "fetch_open_positions"):
                 positions = await exchange.fetch_positions([linear_symbol])
@@ -1379,19 +1282,7 @@ class BybitFuturesProvider:
         반환 = ``(행 목록, 잘렸을 수 있는가)``. 두 번째 값이 True 면 첫 페이지가 상한에
         닿아 다음 페이지가 있을 수 있으므로 화면이 "이게 전부" 라고 말하면 안 된다.
         """
-        exchange = ccxt_async.bybit(
-            {
-                "apiKey": creds.api_key,
-                "secret": creds.api_secret,
-                "enableRateLimit": True,
-                "timeout": 30000,
-                "options": {
-                    "defaultType": "linear",
-                    "testnet": False,
-                },
-            }
-        )
-        _apply_bybit_env(exchange, creds.environment)
+        exchange = build_bybit_client(creds, default_type="linear")
         async with _CcxtCallGuard(exchange, "bybit_futures_close_failed"):
             async with ccxt_timer("bybit_futures", "fetch_all_open_positions"):
                 positions = await exchange.fetch_positions()
@@ -1420,19 +1311,7 @@ class BybitFuturesProvider:
     ) -> list[ConditionalOrderSnapshot]:
         """현재 linear 조건부 주문을 reduce-only 필터로 대조용 반환한다."""
         linear_symbol = _to_bybit_linear_symbol(symbol)
-        exchange = ccxt_async.bybit(
-            {
-                "apiKey": creds.api_key,
-                "secret": creds.api_secret,
-                "enableRateLimit": True,
-                "timeout": 30000,
-                "options": {
-                    "defaultType": "linear",
-                    "testnet": False,
-                },
-            }
-        )
-        _apply_bybit_env(exchange, creds.environment)
+        exchange = build_bybit_client(creds, default_type="linear")
         async with _CcxtCallGuard(exchange, "bybit_futures_close_failed"):
             async with ccxt_timer("bybit_futures", "fetch_open_conditional_orders"):
                 regular_orders = await exchange.fetch_open_orders(
@@ -1516,16 +1395,7 @@ class BybitFuturesProvider:
         시각에 기존 lookback을 적용하되 최근 7일만 조회하며 서로 다른 snapshot은 합산하지 않는다.
         """
         require_bybit_demo_account(creds.exchange, creds.environment)
-        exchange = ccxt_async.bybit(
-            {
-                "apiKey": creds.api_key,
-                "secret": creds.api_secret,
-                "enableRateLimit": True,
-                "timeout": 30000,
-                "options": {"defaultType": "linear", "testnet": False},
-            }
-        )
-        _apply_bybit_env(exchange, creds.environment)
+        exchange = build_bybit_client(creds, default_type="linear")
         raw_symbol = _to_bybit_linear_symbol(symbol).split(":")[0].replace("/", "")
         end = int(datetime.now(UTC).timestamp() * 1000)
         start = max(
@@ -1752,16 +1622,7 @@ class BybitFuturesProvider:
     ) -> list[ClosedPnlSnapshot]:
         """closedPnl 엔드포인트 호출과 원본 행 파싱을 공유한다."""
         linear_symbol = _to_bybit_linear_symbol(symbol) if symbol is not None else None
-        exchange = ccxt_async.bybit(
-            {
-                "apiKey": creds.api_key,
-                "secret": creds.api_secret,
-                "enableRateLimit": True,
-                "timeout": 30000,
-                "options": {"defaultType": "linear", "testnet": False},
-            }
-        )
-        _apply_bybit_env(exchange, creds.environment)
+        exchange = build_bybit_client(creds, default_type="linear")
         try:
             async with ccxt_timer("bybit_futures", "fetch_closed_pnl"):
                 if since_ms is None:
@@ -1812,16 +1673,7 @@ class BybitFuturesProvider:
         """closed-pnl 행에 없는 Bybit 청산 주문 메타를 보강한다."""
         _validate_closed_pnl_window(start_ms, end_ms)
         linear_symbol = _to_bybit_linear_symbol(symbol) if symbol is not None else None
-        exchange = ccxt_async.bybit(
-            {
-                "apiKey": creds.api_key,
-                "secret": creds.api_secret,
-                "enableRateLimit": True,
-                "timeout": 30000,
-                "options": {"defaultType": "linear", "testnet": False},
-            }
-        )
-        _apply_bybit_env(exchange, creds.environment)
+        exchange = build_bybit_client(creds, default_type="linear")
         try:
             until_ms = end_ms
             meta_by_order_id: dict[str, ClosedOrderMeta] = {}
@@ -1902,18 +1754,7 @@ class BybitFuturesProvider:
     async def cancel_order(self, creds: Credentials, exchange_order_id: str, symbol: str) -> None:
         # functional-parity 2026-07-23 — symbol 필수 + BL-404 와 동일하게 linear
         # unified symbol 로 정규화 (spot 포맷이면 category=spot 조회로 어긋남).
-        exchange = ccxt_async.bybit(
-            {
-                "apiKey": creds.api_key,
-                "secret": creds.api_secret,
-                "enableRateLimit": True,
-                "options": {
-                    "defaultType": "linear",
-                    "testnet": False,
-                },
-            }
-        )
-        _apply_bybit_env(exchange, creds.environment)
+        exchange = build_bybit_client(creds, default_type="linear", timeout_ms=None)
         async with (
             _CcxtCallGuard(exchange, "bybit_futures_close_failed"),
             ccxt_timer("bybit_futures", "cancel_order"),
@@ -1945,16 +1786,7 @@ class BybitFuturesProvider:
     ) -> list[dict[str, Any]]:
         """부모는 응답에서만 확인한다. Demo 최근 7일·각 endpoint 최대 2페이지다."""
         require_bybit_demo_account(creds.exchange, creds.environment)
-        exchange = ccxt_async.bybit(
-            {
-                "apiKey": creds.api_key,
-                "secret": creds.api_secret,
-                "enableRateLimit": True,
-                "timeout": 30000,
-                "options": {"defaultType": "linear", "testnet": False},
-            }
-        )
-        _apply_bybit_env(exchange, creds.environment)
+        exchange = build_bybit_client(creds, default_type="linear")
         raw_symbol = _to_bybit_linear_symbol(symbol).split(":")[0].replace("/", "")
         start = max(
             int(since.timestamp() * 1000), int(datetime.now(UTC).timestamp() * 1000) - 7 * 86400000
@@ -2045,19 +1877,7 @@ class BybitFuturesProvider:
         즉시 close. 반환: {"USDT": Decimal("1234.5"), "BTC": Decimal("0.01"), ...}
         CCXT 응답의 free 값이 누락·None이면 0으로 정규화.
         """
-        exchange = ccxt_async.bybit(
-            {
-                "apiKey": creds.api_key,
-                "secret": creds.api_secret,
-                "enableRateLimit": True,
-                "timeout": 30000,
-                "options": {
-                    "defaultType": "linear",
-                    "testnet": False,
-                },
-            }
-        )
-        _apply_bybit_env(exchange, creds.environment)
+        exchange = build_bybit_client(creds, default_type="linear")
         async with _CcxtCallGuard(exchange, "bybit_futures_close_failed"):
             async with ccxt_timer("bybit_futures", "fetch_balance"):
                 raw = await exchange.fetch_balance()
@@ -2076,19 +1896,7 @@ class BybitFuturesProvider:
 
     async def fetch_usdt_balance_snapshot(self, creds: Credentials) -> BalanceSnapshot:
         """USDT wallet line의 total/free를 조회한다."""
-        exchange = ccxt_async.bybit(
-            {
-                "apiKey": creds.api_key,
-                "secret": creds.api_secret,
-                "enableRateLimit": True,
-                "timeout": 30000,
-                "options": {
-                    "defaultType": "linear",
-                    "testnet": False,
-                },
-            }
-        )
-        _apply_bybit_env(exchange, creds.environment)
+        exchange = build_bybit_client(creds, default_type="linear")
         async with _CcxtCallGuard(exchange, "bybit_futures_close_failed"):
             async with ccxt_timer("bybit_futures", "fetch_balance"):
                 raw = await exchange.fetch_balance()
@@ -2115,19 +1923,7 @@ class BybitFuturesProvider:
         모든 실패는 None 으로 숨긴다. traceback 에 apiKey 를 보유한 CCXT 인스턴스가
         섞일 수 있으므로 non-CCXT 예외도 호출자에게 전파하지 않는다.
         """
-        exchange = ccxt_async.bybit(
-            {
-                "apiKey": creds.api_key,
-                "secret": creds.api_secret,
-                "enableRateLimit": True,
-                "timeout": 30000,
-                "options": {
-                    "defaultType": "linear",
-                    "testnet": False,
-                },
-            }
-        )
-        _apply_bybit_env(exchange, creds.environment)
+        exchange = build_bybit_client(creds, default_type="linear")
         try:
             async with ccxt_timer("bybit_futures", "fetch_ticker"):
                 ticker = await exchange.fetch_ticker(_to_bybit_linear_symbol(symbol))
@@ -2185,19 +1981,7 @@ class BybitFuturesProvider:
         ephemeral CCXT 클라이언트로 1회 조회 후 즉시 close. 모든 실패/미가용은 None
         반환(fail-soft) — caller(OrderService)가 None 이면 가드 skip(fail-open).
         """
-        exchange = ccxt_async.bybit(
-            {
-                "apiKey": creds.api_key,
-                "secret": creds.api_secret,
-                "enableRateLimit": True,
-                "timeout": 30000,
-                "options": {
-                    "defaultType": "linear",
-                    "testnet": False,
-                },
-            }
-        )
-        _apply_bybit_env(exchange, creds.environment)
+        exchange = build_bybit_client(creds, default_type="linear")
         try:
             async with ccxt_timer("bybit_futures", "load_markets"):
                 await exchange.load_markets()
@@ -2237,19 +2021,7 @@ async def _bybit_fetch_order_impl(
 
     spot 과 linear 의 차이는 defaultType 만. ephemeral CCXT client + finally close.
     """
-    exchange = ccxt_async.bybit(
-        {
-            "apiKey": creds.api_key,
-            "secret": creds.api_secret,
-            "enableRateLimit": True,
-            "timeout": 30000,
-            "options": {
-                "defaultType": default_type,
-                "testnet": False,
-            },
-        }
-    )
-    _apply_bybit_env(exchange, creds.environment)
+    exchange = build_bybit_client(creds, default_type=default_type)
     try:
         async with ccxt_timer(timer_label, "fetch_order"):
             # BL-404 — ccxt bybit fetchOrder 는 acknowledged=True 없이
@@ -2327,16 +2099,7 @@ async def _bybit_fetch_order_by_client_id_impl(
     ccxt fetch_order는 orderId를 항상 함께 보내므로 이 경로에 사용할 수 없다.
     realtime에서 빠진 terminal 주문은 history가 최종 부재 판정을 보완한다.
     """
-    exchange = ccxt_async.bybit(
-        {
-            "apiKey": creds.api_key,
-            "secret": creds.api_secret,
-            "enableRateLimit": True,
-            "timeout": 30000,
-            "options": {"defaultType": default_type, "testnet": False},
-        }
-    )
-    _apply_bybit_env(exchange, creds.environment)
+    exchange = build_bybit_client(creds, default_type=default_type)
     try:
         await exchange.load_markets()
         market = exchange.market(symbol)
@@ -2385,6 +2148,27 @@ def _build_order_status_fetch(exchange_order_id: str, result: dict[str, Any]) ->
         raw=dict(result),
         cumulative_value=bybit_cumulative_execution_value(result),
     )
+
+
+def build_bybit_client(
+    creds: Credentials, *, default_type: str, timeout_ms: int | None = 30000
+) -> Any:
+    """Bybit CCXT client 를 만들고 environment 라우팅까지 적용해 돌려준다.
+
+    ``timeout_ms=None`` 이면 ``timeout`` 키를 넣지 않는다(CCXT 기본값).
+    생성 전 계정 검증과 ``close()`` 는 호출자 몫이다.
+    """
+    config: dict[str, Any] = {
+        "apiKey": creds.api_key,
+        "secret": creds.api_secret,
+        "enableRateLimit": True,
+    }
+    if timeout_ms is not None:
+        config["timeout"] = timeout_ms
+    config["options"] = {"defaultType": default_type, "testnet": False}
+    exchange = ccxt_async.bybit(config)
+    _apply_bybit_env(exchange, creds.environment)
+    return exchange
 
 
 def _apply_bybit_env(exchange: Any, environment: ExchangeMode) -> None:

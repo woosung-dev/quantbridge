@@ -11,7 +11,7 @@ ADR-006 결의(`capital_base` fetch timing = Option A, trigger 시 매번)의 �
 
 이 파일의 이전 판은 `ccxt_async.bybit(...)` 를 직접 만들고 **`set_sandbox_mode(True)`**
 를 불렀다. 그것은 **testnet**(`api-testnet.bybit.com`) 이다. 프로덕션 코드가 쓰는 것은
-`providers.py:2202-2210 _apply_bybit_env` 를 경유한 **`enable_demo_trading(True)`**
+`providers.py:2174-2183 _apply_bybit_env` 를 경유한 **`enable_demo_trading(True)`**
 (`api-demo.bybit.com`) 이고, 둘은 **별개 플랫폼이며 키 네임스페이스도 다르다**.
 ⇒ "유일한 실거래소 커버리지가 프로덕션이 안 쓰는 엔드포인트를 겨냥" 하고 있었다.
 

@@ -2,6 +2,7 @@
 
 실제 Bybit 호출 금지 (네트워크 isolation). Sprint 5 T26 autouse fixture 연장.
 """
+
 from __future__ import annotations
 
 from decimal import Decimal
@@ -13,6 +14,7 @@ import pytest
 @pytest.fixture
 def credentials():
     from src.trading.providers import Credentials
+
     return Credentials(api_key="test-key", api_secret="test-secret")
 
 
@@ -20,6 +22,7 @@ def credentials():
 def order_submit():
     from src.trading.models import OrderSide, OrderType
     from src.trading.providers import OrderSubmit
+
     return OrderSubmit(
         symbol="BTC/USDT",
         side=OrderSide.buy,
@@ -75,6 +78,7 @@ def ccxt_mock(monkeypatch):
 
     mock_bybit_cls = MagicMock(return_value=mock_exchange)
     import ccxt.async_support as ccxt_async
+
     monkeypatch.setattr(ccxt_async, "bybit", mock_bybit_cls)
     return mock_exchange, mock_bybit_cls
 
@@ -98,9 +102,7 @@ async def test_bybit_demo_create_order_uses_credentials(credentials, order_submi
     assert call_kwargs["options"]["defaultType"] == "spot"
 
     # 2. create_order 호출 인자 — client_order_id 미설정 시 기존 signature 유지
-    mock_exchange.create_order.assert_awaited_once_with(
-        "BTC/USDT", "market", "buy", "0.001", None
-    )
+    mock_exchange.create_order.assert_awaited_once_with("BTC/USDT", "market", "buy", "0.001", None)
 
     # 3. 주문 후 close() 호출 — credentials 메모리 잔존 최소화
     mock_exchange.close.assert_awaited_once()
@@ -150,7 +152,11 @@ async def test_bybit_demo_create_order_passes_orderLinkId_when_client_order_id_s
     await provider.create_order(credentials, submit)
 
     mock_exchange.create_order.assert_awaited_once_with(
-        "BTC/USDT", "market", "buy", "0.001", None,
+        "BTC/USDT",
+        "market",
+        "buy",
+        "0.001",
+        None,
         {"orderLinkId": "550e8400-e29b-41d4-a716-446655440000"},
     )
 
@@ -172,7 +178,7 @@ async def test_bybit_demo_close_called_even_on_exchange_error(credentials, order
 
 
 async def test_bybit_demo_cancel_order(credentials, ccxt_mock):
-    mock_exchange, _ = ccxt_mock
+    mock_exchange, mock_bybit_cls = ccxt_mock
     from src.trading.providers import BybitDemoProvider
 
     provider = BybitDemoProvider()
@@ -180,6 +186,8 @@ async def test_bybit_demo_cancel_order(credentials, ccxt_mock):
     # functional-parity 2026-07-23 — symbol 필수 (미전달 시 ccxt ArgumentsRequired) 회귀 가드.
     mock_exchange.cancel_order.assert_awaited_once_with("bybit-order-42", "BTC/USDT")
     mock_exchange.close.assert_awaited_once()
+    # 현행 고정 — 이 경로는 `timeout` 키 없이 client 를 만든다(CCXT 기본값).
+    assert "timeout" not in mock_bybit_cls.call_args.args[0]
 
 
 async def test_bybit_demo_non_ccxt_exception_wrapped_safely(credentials, order_submit, ccxt_mock):
