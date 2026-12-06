@@ -34,8 +34,8 @@ from src.common.grid_sweep import (
     GridSweepCellError,
     run_grid_sweep,
 )
+from src.strategy.pine_preflight import require_runnable_pine
 from src.strategy.pine_v2.ast_extractor import extract_content
-from src.strategy.pine_v2.coverage import analyze_coverage
 from src.stress_test.engine.grid_result import (
     GRID_PARAM_COUNT,
     MAX_GRID_CELLS,
@@ -89,13 +89,7 @@ def _validate_param_grid_for_pine(
             f"(got {len(param_grid)}). Optimizer (Sprint 54+) 가 N-dim 본격 지원."
         )
     # pre-flight (전체 grid 공통). 미지원 pine 1개라도 → reject.
-    coverage = analyze_coverage(pine_source)
-    if not coverage.is_runnable:
-        unsupported = ", ".join(coverage.all_unsupported)
-        raise ValueError(
-            f"Strategy contains unsupported Pine built-ins: {unsupported}. "
-            f"See docs/domain/supported-indicators.md for the supported list."
-        )
+    require_runnable_pine(pine_source)
 
     # var_name InputDecl cross-check (codex G.0 edge case 1 — 부재 var_name 422 reject).
     content = extract_content(pine_source)

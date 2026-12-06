@@ -80,6 +80,7 @@ from src.strategy.code_contract import (
 )
 from src.strategy.exceptions import CodeStrategyPolicyError, StrategyNotFoundError
 from src.strategy.models import Strategy, StrategyVersion
+from src.strategy.pine_preflight import unsupported_builtins_message
 from src.strategy.pine_v2.coverage import analyze_coverage
 from src.strategy.pine_v2.sizing import extract_pine_default_qty
 from src.strategy.repository import StrategyRepository
@@ -200,12 +201,8 @@ class BacktestService:
         coverage = analyze_coverage(legacy_pine_source(strategy_version))
         if not coverage.is_runnable:
             unsupported_list = list(coverage.all_unsupported)
-            unsupported_str = ", ".join(unsupported_list)
             raise StrategyNotRunnable(
-                detail=(
-                    f"Strategy contains unsupported Pine built-ins: {unsupported_str}. "
-                    f"See docs/domain/supported-indicators.md for the supported list."
-                ),
+                detail=unsupported_builtins_message(unsupported_list),
                 unsupported_builtins=unsupported_list,
             )
 

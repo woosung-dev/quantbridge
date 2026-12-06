@@ -22,7 +22,7 @@ from src.optimizer.engine._common import build_cell_config
 from src.optimizer.engine.select import best_params_of, run_optimizer_by_kind
 from src.optimizer.models import OptimizationKind
 from src.optimizer.schemas import ParamSpace
-from src.strategy.pine_v2.coverage import analyze_coverage
+from src.strategy.pine_preflight import require_runnable_pine
 
 
 @dataclass(frozen=True, slots=True)
@@ -132,13 +132,7 @@ def _prepare_walk_forward(
     # Sprint Y1 pre-flight coverage (BacktestService.submit 와 동일 정책):
     # run_backtest v2 경로는 unsupported 를 반환하지 않으므로 여기서 명시 차단.
     # 미지원 1개라도 있으면 WFA 전체 reject (부분 실행 금지 — Golden Rule).
-    coverage = analyze_coverage(pine_source)
-    if not coverage.is_runnable:
-        unsupported = ", ".join(coverage.all_unsupported)
-        raise ValueError(
-            f"Strategy contains unsupported Pine built-ins: {unsupported}. "
-            f"See docs/domain/supported-indicators.md for the supported list."
-        )
+    require_runnable_pine(pine_source)
 
     n = len(ohlcv)
     total_possible_folds = (n - train_bars - test_bars) // step + 1
