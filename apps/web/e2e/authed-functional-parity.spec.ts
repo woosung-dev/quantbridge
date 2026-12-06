@@ -13,7 +13,6 @@ import { API_ROUTES, fulfillJson } from "./fixtures/api-mock";
 const PENDING_ID = "d0000000-0000-4000-8000-000000000f01";
 const SUBMITTED_ID = "d0000000-0000-4000-8000-000000000f02";
 const FILLED_ID = "d0000000-0000-4000-8000-000000000f03";
-const STRATEGY_A_ID = "f0000000-0000-4000-8000-0000000000a1";
 
 function makeOrder(opts: {
   id: string;
@@ -56,28 +55,6 @@ const ORDER_FILLED = makeOrder({
   state: "filled",
   createdAt: "2026-07-23T01:00:00+00:00",
 });
-
-function makeStrategyListItem(opts: { id: string; name: string; backtestCount?: number }) {
-  return {
-    id: opts.id,
-    name: opts.name,
-    description: null,
-    pine_source: "//@version=5\nstrategy('t')\n",
-    pine_version: "v5",
-    parse_status: "ok",
-    parse_errors: null,
-    timeframe: "1h",
-    symbol: "BTCUSDT",
-    tags: [],
-    trading_sessions: [],
-    settings: null,
-    pine_declared_qty: null,
-    is_archived: false,
-    created_at: "2026-07-01T00:00:00+00:00",
-    updated_at: "2026-07-01T00:00:00+00:00",
-    ...(opts.backtestCount === undefined ? {} : { backtest_count: opts.backtestCount }),
-  };
-}
 
 // StrategyListResponseSchema 봉투 = {items,total,page,limit,total_pages} 5필드 의무.
 function makeStrategyListEnvelope(items: unknown[]) {
@@ -235,37 +212,25 @@ test.describe("functional-parity 회귀 가드", () => {
     }
   });
 
+  // /dashboard 도 서버 컴포넌트 프리페치(HydrationBoundary)라 B1 과 같은 이유로 목이 지지 않는다
+  // → 라이브 구조 불변식으로 검증한다.
   test("A1 — 대시보드 전략명 링크는 /strategies/{id}/edit 로 간다", async ({ page }) => {
-    const context = page.context();
-    await context.route(API_ROUTES.backtests, fulfillJson({ items: [], total: 0 }));
-    await context.route(API_ROUTES.exchangeAccounts, fulfillJson({ items: [] }));
-    await context.route(API_ROUTES.killSwitch, fulfillJson({ items: [] }));
-    await context.route(API_ROUTES.liveSessions, fulfillJson({ items: [], total: 0 }));
-    await context.route(API_ROUTES.orders, fulfillJson({ items: [], total: 0 }));
-    const detail = makeStrategyListItem({
-      id: STRATEGY_A_ID,
-      name: "FP Strategy A",
-      backtestCount: 3,
-    });
-    await context.route(API_ROUTES.strategies, async (route) => {
-      const url = new URL(route.request().url());
-      // 상세 GET(/strategies/{uuid})은 단건, 그 외(목록/필터)는 봉투.
-      if (/\/api\/v1\/strategies\/[0-9a-f-]{36}$/.test(url.pathname)) {
-        await fulfillJson(detail)(route);
-        return;
-      }
-      await fulfillJson(makeStrategyListEnvelope([detail]))(route);
-    });
-
     await page.goto("/dashboard");
 
-    await page
-      .locator(`[data-testid="strategy-row-${STRATEGY_A_ID}"]`)
-      .getByRole("link", { name: "FP Strategy A" })
-      .click();
+    const firstRow = page.locator('[data-testid^="strategy-row-"]').first();
+    // 라이브 시드 DB(전략 목록) 전제 — 0행이면 침묵 통과가 아니라 실패로 드러낸다.
+    await expect(firstRow).toBeVisible();
+    const testId = await firstRow.getAttribute("data-testid");
+    const strategyId = testId?.replace("strategy-row-", "") ?? "";
+    expect(strategyId).not.toBe("");
 
-    await expect(page).toHaveURL(new RegExp(`/strategies/${STRATEGY_A_ID}/edit$`));
+    const nameLink = firstRow.locator("a.perf-name");
+    const strategyName = (await nameLink.textContent())?.trim() ?? "";
+    expect(strategyName).not.toBe("");
+    await nameLink.click();
+
+    await expect(page).toHaveURL(new RegExp(`/strategies/${strategyId}/edit$`));
     // edit 페이지가 실제로 mount 됐는지 (404/에러 바운더리가 아닌지) 확인.
-    await expect(page.getByText("FP Strategy A").first()).toBeVisible();
+    await expect(page.getByText(strategyName).first()).toBeVisible();
   });
 });

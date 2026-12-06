@@ -46,7 +46,23 @@ const ROUTES: readonly RouteCase[] = [
   },
   {
     path: "/dashboard",
-    required: ["/api/v1/backtests?limit=8&offset=0", "/api/v1/exchange-accounts"],
+    // 코크핏의 목록은 전부 서버 prefetch 로 넘어갔다 — 브라우저에 남는 앵커는 셸의 내비 배지 프로브다.
+    required: [
+      "/api/v1/backtests?limit=1&offset=0",
+      "/api/v1/orders?state=pending&state=submitted&limit=1&offset=0",
+    ],
+    // 페이지가 `features/dashboard/queries.ts` 상수로 prefetch 하는 코크핏 쿼리 5종.
+    hydrated: [
+      "/api/v1/strategies?limit=100&offset=0",
+      "/api/v1/backtests?limit=8&offset=0",
+      "/api/v1/optimizer/runs?limit=8&offset=0",
+      // 부분 일치다 — 코크핏은 잔고(`/exchange-accounts/{id}/balance`)를 조회하지 않는다.
+      "/api/v1/exchange-accounts",
+      // 쿼리 없는 URL 이라 부분 일치가 `/live-sessions/{id}/state` 도 함께 잡는다. 활성 세션의
+      // state 도 서버가 prefetch 하므로 창 안에서는 0회가 맞다. 다만 state 는 5초 폴링이라
+      // 측정 창이 마운트 뒤 5초를 넘기면 정상 폴링이 여기 걸린다(시드 기준 /dashboard 는 활성 세션 0).
+      "/api/v1/live-sessions",
+    ],
   },
 ];
 
