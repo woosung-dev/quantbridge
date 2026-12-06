@@ -7,7 +7,7 @@
 
 import { AlertTriangleIcon, CheckIcon } from "lucide-react";
 
-import { ConvertWithAIButton } from "@/features/backtest/components/ConvertWithAIButton";
+import { ConvertWithAIButton } from "@/features/backtest/components/convert-with-ai-button";
 import type { ConvertIndicatorResponse } from "@/features/backtest/schemas";
 import { PARSE_STATUS_LABEL, UNSUPPORTED_POLICY_NOTE } from "@/features/strategy/labels";
 import { isSweepable, type ParsePreviewResponse } from "@/features/strategy/schemas";

@@ -4,7 +4,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { ParseResultPanel } from "@/features/strategy/components/new/parse-result-panel";
 import type { ParsePreviewResponse } from "@/features/strategy/schemas";
 
-vi.mock("@/features/backtest/components/ConvertWithAIButton", () => ({
+vi.mock("@/features/backtest/components/convert-with-ai-button", () => ({
   ConvertWithAIButton: ({ indicatorCode }: { indicatorCode: string }) => (
     <button type="button" data-testid="convert-with-ai-button">
       {indicatorCode}

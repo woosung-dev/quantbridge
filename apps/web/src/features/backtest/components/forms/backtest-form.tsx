@@ -21,7 +21,7 @@ import { useStrategies } from "@/features/strategy/hooks";
 import { PARSE_STATUS_LABEL } from "@/features/strategy/labels";
 import type { StrategyListItem } from "@/features/strategy/schemas";
 
-import { BacktestCostFieldSet } from "@/features/backtest/components/forms/BacktestCostFieldSet";
+import { BacktestCostFieldSet } from "@/features/backtest/components/forms/backtest-cost-field-set";
 import { BacktestLeverageFieldSet } from "@/features/backtest/components/forms/BacktestLeverageFieldSet";
 import { BacktestSessionFieldSet } from "@/features/backtest/components/forms/BacktestSessionFieldSet";
 import { BacktestSizingFieldSet } from "@/features/backtest/components/forms/BacktestSizingFieldSet";
