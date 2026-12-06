@@ -26,6 +26,7 @@ import {
 } from "@/features/backtest/labels";
 import { useBacktests } from "@/features/backtest/hooks";
 import {
+  BACKTEST_STRATEGY_NAME_QUERY,
   buildBacktestListQuery,
   resolveBacktestSort,
   type BacktestOrder,
@@ -43,7 +44,6 @@ import { describeApiError } from "@/lib/api-client";
 
 // 목록 조회 엔드포인트 — 에러 상태에 실제 경로를 노출한다 (프로토타입 state-code 관례).
 const LIST_ENDPOINT = "GET /api/v1/backtests";
-const STRATEGY_FETCH_LIMIT = 100;
 const RETURN_METRIC = "total_return";
 const UNFINISHED_METRICS_TITLE = "아직 끝나지 않은 실행은 수익률을 채우지 않습니다.";
 const LIST_SKELETON_ROWS = ["row-1", "row-2", "row-3", "row-4", "row-5", "row-6"] as const;
@@ -95,11 +95,8 @@ export function BacktestList() {
     [orderByParam, orderParam],
   );
   const { data, isLoading, isError, error, refetch } = useBacktests(query);
-  const strategiesQ = useStrategies({
-    limit: STRATEGY_FETCH_LIMIT,
-    offset: 0,
-    is_archived: false,
-  });
+  // 키는 페이지 prefetch 와 같은 상수 — 모듈 상수라 참조도 안정적이다.
+  const strategiesQ = useStrategies(BACKTEST_STRATEGY_NAME_QUERY);
 
   // useMemo dep 안정성을 위해 items reference 자체를 memoize (H-1 정합 — RQ data 를 직접 dep 금지).
   const items = useMemo<readonly BacktestSummary[]>(() => data?.items ?? [], [data?.items]);

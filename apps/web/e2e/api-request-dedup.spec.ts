@@ -37,10 +37,12 @@ const ROUTES: readonly RouteCase[] = [
       // 내비 배지 프로브 — [BL-786] 이 「전부 쌍」이라고 적은 그 요청들.
       "/api/v1/backtests?limit=1&offset=0",
       "/api/v1/orders?state=pending&state=submitted&limit=1&offset=0",
-      // 목록 화면이 전략 이름 맵을 채우는 요청.
+    ],
+    hydrated: [
+      "/api/v1/backtests?limit=20&offset=0&order_by=created_at&order=desc",
+      // 목록 화면이 전략 이름 맵을 채우는 요청 — 페이지가 같은 상수(BACKTEST_STRATEGY_NAME_QUERY)로 prefetch 한다.
       "/api/v1/strategies?limit=100&offset=0",
     ],
-    hydrated: ["/api/v1/backtests?limit=20&offset=0&order_by=created_at&order=desc"],
   },
   {
     path: "/dashboard",
