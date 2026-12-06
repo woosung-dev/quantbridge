@@ -32,7 +32,7 @@ import pandas as pd
 from src.backtest.engine import run_backtest
 from src.backtest.engine.types import BacktestConfig
 from src.common.grid_sweep import GridSweepCellError, run_grid_sweep
-from src.strategy.pine_v2.coverage import analyze_coverage
+from src.strategy.pine_preflight import require_runnable_pine
 from src.stress_test.engine.grid_result import (
     COST_ASSUMPTION_PARAM_KEYS,
     GRID_PARAM_COUNT,
@@ -78,13 +78,7 @@ def _validate_param_grid_for_cost_assumption(
             f"(got {sorted(keys)}). 진짜 Param Stability (pine input override) = "
             f"BL-220 / Sprint 51."
         )
-    coverage = analyze_coverage(pine_source)
-    if not coverage.is_runnable:
-        unsupported = ", ".join(coverage.all_unsupported)
-        raise ValueError(
-            f"Strategy contains unsupported Pine built-ins: {unsupported}. "
-            f"See docs/domain/supported-indicators.md for the supported list."
-        )
+    require_runnable_pine(pine_source)
 
 
 def run_cost_assumption_sensitivity(

@@ -31,6 +31,16 @@ def build_cell_config(
     return dc_replace(base, input_overrides=merged)
 
 
+def reject_undeclared_inputs(requested: set[str], declared: set[str]) -> None:
+    """pine input 으로 선언되지 않은 var_name 이 있으면 `ValueError` (3엔진 공유 문구)."""
+    unknown = requested - declared
+    if unknown:
+        raise ValueError(
+            f"param_space var_names {sorted(unknown)} are not declared as pine input variables. "
+            f"Declared inputs: {sorted(declared)}."
+        )
+
+
 def metric_value_for_objective(
     *,
     objective_metric: str,
