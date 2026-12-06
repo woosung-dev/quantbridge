@@ -19,12 +19,6 @@ from src.strategy.repository import StrategyRepository
 from src.strategy.service import StrategyService
 
 
-async def get_strategy_repository(
-    session: Annotated[AsyncSession, Depends(get_async_session)],
-) -> StrategyRepository:
-    return StrategyRepository(session)
-
-
 async def get_strategy_service(
     session: Annotated[AsyncSession, Depends(get_async_session)],
 ) -> StrategyService:

@@ -22,7 +22,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
-from typing import Any, TypedDict
+from typing import Any
 
 from fastapi import APIRouter, status
 from fastapi.responses import JSONResponse
@@ -48,14 +48,6 @@ def _get_celery_timeout_s() -> float:
         return float(os.environ.get("HEALTHZ_CELERY_TIMEOUT_S", "12.0"))
     except TypeError, ValueError:
         return 12.0
-
-
-class HealthCheckResult(TypedDict):
-    """healthz response payload schema."""
-
-    db: str
-    redis: str
-    celery_workers: int
 
 
 def _public_error(exc: BaseException) -> str:

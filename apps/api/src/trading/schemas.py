@@ -196,14 +196,6 @@ class WebhookRotateResponse(BaseModel):
     webhook_url: str
 
 
-class PaginationResponse(BaseModel):
-    """Sprint 5 M4 pagination drift 준수."""
-
-    total: int
-    limit: int
-    offset: int
-
-
 def mask_api_key(plaintext: str) -> str:
     """앞 4자 + ****** + 뒤 4자. 길이 < 8인 경우 전부 마스킹."""
     if len(plaintext) < 8:
