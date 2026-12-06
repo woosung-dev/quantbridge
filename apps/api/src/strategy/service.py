@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
-import re
 from typing import TYPE_CHECKING, Any, Literal
 from uuid import UUID
 
@@ -21,6 +20,15 @@ from src.strategy.code_contract import legacy_pine_source
 from src.strategy.exceptions import StrategyHasBacktests, StrategyNotFoundError
 from src.strategy.models import ParseStatus, PineVersion, Strategy
 from src.strategy.narrative.schemas import StrategyNarrativeResponse
+from src.strategy.pine_text import (
+    INPUT_RE,
+    STRATEGY_ENTRY_RE,
+    STRATEGY_EXIT_RE,
+    collect_functions,
+    detect_version,
+    strip_comments,
+    strip_string_literals,
+)
 from src.strategy.pine_v2.ast_classifier import classify_script
 from src.strategy.pine_v2.ast_extractor import extract_content
 from src.strategy.pine_v2.coverage import analyze_coverage
@@ -54,101 +62,6 @@ if TYPE_CHECKING:
     from src.strategy.narrative.service import NarrativeService
     from src.trading.repositories.live_signal_session_repository import LiveSignalSessionRepository
     from src.trading.services.webhook_secret_service import WebhookSecretService
-
-
-_VERSION_RE = re.compile(r"//\s*@version\s*=\s*(\d+)", re.MULTILINE)
-_STRATEGY_ENTRY_RE = re.compile(r"\bstrategy\.entry\s*\(", re.MULTILINE)
-_STRATEGY_EXIT_RE = re.compile(r"\bstrategy\.(?:close(?:_all)?|exit)\s*\(", re.MULTILINE)
-# ★`_INPUT_RE` 는 `ast_extractor.extract_content().inputs` 의 중복 구현이 **아니다** —
-#   두 수는 다른 것을 센다. 정규식 = `input(` **호출 지점** 수, AST = **override 가능한**
-#   input 선언 수(= 단순 대입문의 좌변이 있는 것. 엔진이 그 이름으로만 값을 갈아끼운다).
-#   실측 2026-08-27 — corpus 9건은 전건 일치하고, 갈리는 것은 대입 없는 `plot(w=input.int(2))` ·
-#   중첩 · 사용자함수 본문 · 튜플 좌변 4형태이며 **AST 가 적게 센다**(`tests/strategy/
-#   test_param_count_vs_ast_inputs.py` 가 그 4형태를 고정한다).
-# ★★그리고 목록 경로는 AST 로 바꿀 수 없다 — 이 함수는 페이지의 **전 전략**에 대해 돌고,
-#   콜드 `extract_content` 는 실측 corpus 9건 합계 **72초**다(정규식 5.7ms · 12,700배).
-#   `parse_to_ast` 캐시가 비었거나(신규 프로세스·pynescript 업그레이드) LRU 로 밀리면
-#   목록 API 가 그 값을 문다. **파라미터 표·Optimizer 드롭다운은 AST 를 쓰고 목록은 이걸 쓴다.**
-_INPUT_RE = re.compile(r"\binput(?:\.\w+)?\s*\(", re.MULTILINE)
-_CALL_RE = re.compile(r"\b([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)\s*\(")
-_COMMENT_RE = re.compile(r"//[^\n]*")
-
-
-def _detect_version(source: str) -> PineVersion:
-    m = _VERSION_RE.search(source)
-    if m is None:
-        return PineVersion.v5
-    try:
-        v = int(m.group(1))
-    except ValueError:
-        return PineVersion.v5
-    return PineVersion.v4 if v == 4 else PineVersion.v5
-
-
-def _strip_comments(source: str) -> str:
-    return _COMMENT_RE.sub("", source)
-
-
-def _strip_string_literals(source: str) -> str:
-    chars = list(source)
-    quote: str | None = None
-    escaped = False
-    in_comment = False
-
-    for index, char in enumerate(source):
-        if quote is None:
-            if in_comment:
-                if char == "\n":
-                    in_comment = False
-                continue
-            if source[index : index + 2] == "//":
-                in_comment = True
-                continue
-            if char in {"'", '"'}:
-                quote = char
-                chars[index] = " "
-            continue
-
-        if char == "\n":
-            chars[index] = char
-            quote = None
-            escaped = False
-            continue
-
-        chars[index] = " "
-        if escaped:
-            escaped = False
-        elif char == "\\":
-            escaped = True
-        elif char == quote:
-            quote = None
-
-    return "".join(chars)
-
-
-def _collect_functions(source: str) -> list[str]:
-    """소스 텍스트에서 호출된 함수명 best-effort 수집. 주석 제거 후 토큰 매칭."""
-    clean = _strip_comments(source)
-    # python/pine 공통 예약어 중 call-like 로 잡히는 것 제거
-    skip = {
-        "if",
-        "for",
-        "while",
-        "and",
-        "or",
-        "not",
-        "in",
-        "true",
-        "false",
-        "input",
-    }
-    found: dict[str, None] = {}
-    for m in _CALL_RE.finditer(clean):
-        name = m.group(1)
-        if name.lower() in skip:
-            continue
-        found.setdefault(name, None)
-    return sorted(found.keys())
 
 
 def _status_with_coverage(
@@ -213,11 +126,11 @@ async def _parse(
     한 호출만 asyncio.to_thread로 옮긴다. 가벼운 regex 수집은 현재 이벤트 루프에
     남기며, health router의 기존 asyncio.to_thread 선례를 따른다.
     """
-    version = _detect_version(source)
-    clean = _strip_comments(source)
-    entry_count = len(_STRATEGY_ENTRY_RE.findall(clean))
-    exit_count = len(_STRATEGY_EXIT_RE.findall(clean))
-    functions_used = _collect_functions(source)
+    version = detect_version(source)
+    clean = strip_comments(source)
+    entry_count = len(STRATEGY_ENTRY_RE.findall(clean))
+    exit_count = len(STRATEGY_EXIT_RE.findall(clean))
+    functions_used = collect_functions(source)
 
     try:
         await asyncio.to_thread(parse_to_ast, source)
@@ -496,9 +409,10 @@ class StrategyService:
                             if (row := latest_backtests.get(s.id)) is not None
                             else None
                         ),
+                        # 정규식인 이유 = pine_text.INPUT_RE 주석
                         "param_count": len(
-                            _INPUT_RE.findall(
-                                _strip_comments(_strip_string_literals(legacy_pine_source(s)))
+                            INPUT_RE.findall(
+                                strip_comments(strip_string_literals(legacy_pine_source(s)))
                             )
                         ),
                         "lifecycle": (
