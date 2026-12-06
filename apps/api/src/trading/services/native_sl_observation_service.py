@@ -7,14 +7,12 @@ from uuid import NAMESPACE_URL, UUID, uuid5
 
 from src.market_data.constants import to_bybit_raw_symbol
 from src.trading.models import ExchangeMode, ExchangeName, Order, OrderSide, OrderState, OrderType
+from src.trading.native_sl import NATIVE_SL_ORIGIN
+
+# 재수출 — order_service·code_risk_venue 등 기존 import 경로를 유지한다.
+from src.trading.native_sl import is_native_sl as is_native_sl
 from src.trading.repositories.order_repository import OrderRepository
 from src.trading.services.code_risk_service import CodeRiskError, CodeRiskReconciliationPending
-
-NATIVE_SL_ORIGIN = "bybit_attached_sl"
-
-
-def is_native_sl(order: Order) -> bool:
-    return (order.risk_context or {}).get("native_origin") == NATIVE_SL_ORIGIN
 
 
 class NativeSLParentPending(CodeRiskReconciliationPending):

@@ -25,7 +25,10 @@ from src.trading.models import (
     LiveSignalSession,
 )
 from src.trading.schemas import AccountBalanceResponse, RegisterLiveSessionRequest
-from src.trading.services.account_exclusivity import AccountExclusivityService
+from src.trading.services.account_exclusivity import (
+    AccountExclusivityService,
+    ownership_scope_ids,
+)
 from src.trading.services.live_session_service import LiveSignalSessionService
 
 _VALID_SETTINGS = {
@@ -319,3 +322,40 @@ async def test_an_account_with_no_resting_orders_never_touches_the_ledger(
 
     repo.commit.assert_awaited_once()
     assert calls == [("BTC/USDT", None)]
+
+
+# ── `ownership_scope_ids` 단위 계약 — 소비자(배타성 가드 · stand-down · 포지션 캐시 무효화)가
+#    공유하는 「같은 실제 계정의 행 id 집합」. 계약은 집합이라 순서는 단언하지 않는다.
+
+
+@pytest.mark.asyncio
+async def test_ownership_scope_without_exchange_uid_is_the_row_itself() -> None:
+    account = _make_account(uuid4(), exchange_uid=None)
+    repo = SimpleNamespace(list_by_exchange_uid=AsyncMock())
+
+    assert await ownership_scope_ids(repo, account) == [account.id]  # type: ignore[arg-type]
+    repo.list_by_exchange_uid.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_ownership_scope_appends_the_row_when_siblings_omit_it() -> None:
+    user_id = uuid4()
+    account = _make_account(user_id)
+    sibling = _make_account(user_id)
+    repo = SimpleNamespace(list_by_exchange_uid=AsyncMock(return_value=[sibling]))
+
+    ids = await ownership_scope_ids(repo, account)  # type: ignore[arg-type]
+
+    assert set(ids) == {account.id, sibling.id}
+
+
+@pytest.mark.asyncio
+async def test_ownership_scope_does_not_duplicate_the_row_listed_among_siblings() -> None:
+    user_id = uuid4()
+    account = _make_account(user_id)
+    sibling = _make_account(user_id)
+    repo = SimpleNamespace(list_by_exchange_uid=AsyncMock(return_value=[sibling, account]))
+
+    ids = await ownership_scope_ids(repo, account)  # type: ignore[arg-type]
+
+    assert sorted(ids) == sorted([account.id, sibling.id])

@@ -704,7 +704,7 @@ KITPORT 의 `.topbar` 는 **110**, `.sidebar` 는 **120** 이다 — **문서의
 **증거:** `893643dc`의 `providers.py:1576`은 inclusive 경계행을 중복 반환하고
 `:333~343`은 그대로 합산한다. 동일 raw 손실 -2가 두 페이지에서 -4로 재현됐다.
 조회 한도 소진도 부분합을 반환하며 malformed 제외는 페이지 완전성을 오판시킬 수 있다.
-`tasks/trading.py:1582~1610`의 refresh는 원장 dedup 전에 이 값을 손익 CAS한다.
+`tasks/trading.py:1576~1604`의 refresh는 원장 dedup 전에 이 값을 손익 CAS한다.
 BL-529의 계정 UID 거울과 다른 단일 계정 경로다. 근거는 control의
 `runs/sol-strategy-lab/native-sl-review/{reproduce.py,result.json}`이다(DB·네트워크·주문 0).
 
@@ -785,7 +785,7 @@ native SL은 별도 terminal-WS 전용이다. 통합 슬롯의 관련 검사 305
 **Priority:** P3
 **출처:** 2026-11-16 PR #944~#953 빈 컨텍스트 리뷰 6건 — 전부 MERGE 판정에 붙은 메모
 
-**내용:** ⑴ 지워진 `type: ignore` 를 설명하는 낡은 주석 2곳(`trading/repositories/order_repository.py:69-71` · `webhook_secret_repository.py:90-91`) ⑵ `tasks/_worker_engine.py:7-11` docstring 이 loop 사유를 과거형으로만 적는다 — `celery_app.py:328` 은 지금도 master 에서 `asyncio.run(_reclaim())` 을 부르므로 「이제 캐시해도 된다」로 읽히면 깨진다 ⑶ prefork 가드의 「디렉터리 스코프」를 고정하는 테스트가 없다 — glob 을 이름 목록으로 되돌려도 초록이다 ⑷ `fetch_attached_sl_orders` 신규 테스트 2건이 빈 목록과 `ProviderError` 유지만 단언한다(비어 있지 않은 관측 · warning 미단언) ⑸ `backtest/dispatcher.py:30` docstring 「HTTP submit 경로에서만」은 cancel 도 지나므로 낡았다 ⑹ `apps/web/AGENTS.md:189` 의 `:4017` 선례는 지금 `globals.css:4044` 다 ⑺ `deploy.sh` 의 `_wait_api_health`(PR #955): 조회 **간격**을 고정하는 단언이 없다 — `sleep 2` 를 지워도 `test_deploy.py` 전건 초록이고 그러면 15회 조회가 1초 안에 끝나 원래 경합이 되살아난다. 또 대기 창(약 30초)이 `RestartSec=5` + 기동보다 길어, 첫 기동이 죽고 systemd 재기동이 성공하면 초록이 된다 — 요약에 `NRestarts` 를 찍어라.
+**내용:** ⑴ 지워진 `type: ignore` 를 설명하는 낡은 주석 2곳(`trading/repositories/order_repository.py:70-72` · `webhook_secret_repository.py:90-91`) ⑵ `tasks/_worker_engine.py:7-11` docstring 이 loop 사유를 과거형으로만 적는다 — `celery_app.py:328` 은 지금도 master 에서 `asyncio.run(_reclaim())` 을 부르므로 「이제 캐시해도 된다」로 읽히면 깨진다 ⑶ prefork 가드의 「디렉터리 스코프」를 고정하는 테스트가 없다 — glob 을 이름 목록으로 되돌려도 초록이다 ⑷ `fetch_attached_sl_orders` 신규 테스트 2건이 빈 목록과 `ProviderError` 유지만 단언한다(비어 있지 않은 관측 · warning 미단언) ⑸ `backtest/dispatcher.py:30` docstring 「HTTP submit 경로에서만」은 cancel 도 지나므로 낡았다 ⑹ `apps/web/AGENTS.md:189` 의 `:4017` 선례는 지금 `globals.css:4044` 다 ⑺ `deploy.sh` 의 `_wait_api_health`(PR #955): 조회 **간격**을 고정하는 단언이 없다 — `sleep 2` 를 지워도 `test_deploy.py` 전건 초록이고 그러면 15회 조회가 1초 안에 끝나 원래 경합이 되살아난다. 또 대기 창(약 30초)이 `RestartSec=5` + 기동보다 길어, 첫 기동이 죽고 systemd 재기동이 성공하면 초록이 된다 — 요약에 `NRestarts` 를 찍어라.
 **권장 접근:** ★주석만 바꿔도 `apps/api/src/**` 는 `release.yml` 의 `paths-ignore` 밖이라 **운영 재배포가 돈다** — 단독 PR 로 내지 말고 다음 실제 코드 변경에 묶어라. ⑶⑷⑹ 은 테스트·문서라 배포 없이 머지된다(⑺ 은 `tools/scripts/**` 라 배포가 돈다).
 
 **상태:** 🔵 ACTIVE — 2026-11-16 등재, 미수리
@@ -815,10 +815,10 @@ native SL은 별도 terminal-WS 전용이다. 통합 슬롯의 관련 검사 305
 **Priority:** P3
 **출처:** 2026-11-25 /improve-codebase-architecture 스캔(반증 1패스 — weakened). 원 후보 「한 module 이 귀속 + close 요청 + 체결 반영까지 끝낸다」는 반증자가 과하다고 판정했다 — 아래는 반증자가 권한 축소 범위다
 
-**증상:** `NativeSLObservationService.bind`(`trading/services/native_sl_observation_service.py:30-33`)는 `tuple[Order, dict] | None` 을 돌려주고 docstring 이 「같은 TX에서 체결 CAS 후 commit」 순서를 호출자에게 맡긴다. 그 dict 는 Bybit raw 에 `avgPrice` 와 `"_native_historical": True` 를 끼운 것이다(`:116-119` · 정상 분기 `:222-226` 은 키를 pop). ⑴ 이 문자열 키를 다른 module 두 곳이 읽는다 — `code_risk_venue.py:393` · `code_order_observation_service.py:156`. ⑵ `code_risk_venue.py` `_sync` 가 `raw.setdefault("category","linear")`(`:384`) 뒤 `cumExecQty`·`cumExecValue`·`avgPrice` 를 raw 에서 다시 파싱한다(`:395-403`). ⑶ `code_risk_venue.py:124` 가 private `_build_bybit_v5_order_status_fetch`(`trading/providers.py:2297`)를 함수 안에서 지연 import 한다 — 같은 파일 `:23` 이 이미 `src.trading.providers` 를 top-level import 하므로 순환 회피가 아니다. ⑷ 테스트가 `bind` → private 변환 함수 → `venue._sync` 를 손으로 재생한다(`tests/trading/test_native_sl_observation.py:170-171` · `:253-256` · `:562-568`).
+**증상:** `NativeSLObservationService.bind`(`trading/services/native_sl_observation_service.py:28-31`)는 `tuple[Order, dict] | None` 을 돌려주고 docstring 이 「같은 TX에서 체결 CAS 후 commit」 순서를 호출자에게 맡긴다. 그 dict 는 Bybit raw 에 `avgPrice` 와 `"_native_historical": True` 를 끼운 것이다(`:114-117` · 정상 분기 `:220-224` 은 키를 pop). ⑴ 이 문자열 키를 다른 module 두 곳이 읽는다 — `code_risk_venue.py:393` · `code_order_observation_service.py:156`. ⑵ `code_risk_venue.py` `_sync` 가 `raw.setdefault("category","linear")`(`:384`) 뒤 `cumExecQty`·`cumExecValue`·`avgPrice` 를 raw 에서 다시 파싱한다(`:395-403`). ⑶ `code_risk_venue.py:124` 가 private `_build_bybit_v5_order_status_fetch`(`trading/providers.py:2297`)를 함수 안에서 지연 import 한다 — 같은 파일 `:23` 이 이미 `src.trading.providers` 를 top-level import 하므로 순환 회피가 아니다. ⑷ 테스트가 `bind` → private 변환 함수 → `venue._sync` 를 손으로 재생한다(`tests/trading/test_native_sl_observation.py:170-171` · `:253-256` · `:562-568`).
 **권장 접근:** ⑴ `bind` 반환을 frozen dataclass(order · raw · historical · filled · value · avg_price)로 바꿔 `_native_historical` 키를 없앤다(생성 1 · pop 1 · 소비 2 — 재집계 = `grep -rn _native_historical apps/api/src`). WS 쪽은 observer 가 `observation.raw` 대신 읽을 자리(`CodeOrderObservation` 필드 또는 `_handle_code_order` 인자)가 필요하다 ⑵ `_sync:395-403` 의 재파싱을 그 필드로 대체한다 ⑶ `_build_bybit_v5_order_status_fetch` 를 공개 이름으로 올리고 옛 private 이름은 alias 로 남긴다(src 사용 = `providers.py:2353,2357` · `code_risk_venue.py:124` · 테스트 import = `test_native_sl_observation.py:12` · `test_code_risk_repository.py:498,551,588,645` · `test_provider_fetch_order.py:438,465`). ★`bind` 결과를 언패킹·인덱싱하는 테스트는 `test_native_sl_observation.py:170,185,253,411,562,642` **6곳**이다(반증자가 든 3곳 + `child, _ =` 3곳) — 같은 PR 에서 고친다. **범위 밖(건드리지 마라):** commit 소유 · `NativeSLParentPending` 처리 3곳 · discovery 경로의 이중 bind · `_submit`/`_cancel_confirm` 직접 호출 테스트 · 테스트를 REST 공개 진입점 경유로 옮기는 일(mock 이 커서 별도 PR).
-**주의(동작 보존 — Bybit demo 실주문 경로):** ⑴ TX·락 경계 — `bind` 가 잡는 `pg_advisory_xact_lock`(`native_sl_observation_service.py:52` → `trading/repositories/order_repository.py:1528-1536`)은 호출자의 commit 에서 풀린다. commit 을 `bind` 안으로 옮기면 해제 시점이 바뀐다. WS/REST 경합 테스트(`test_native_sl_observation.py:556-570`)가 이 순서를 고정한다 ⑵ pending 세 갈래 — WS(`websocket_order_event_service.py:88-93`)는 `request_signal` 의 commands 를 **반환**하고, REST discovery(`code_risk_venue.py:117-122`)는 버리고 `continue` 하고, `_sync`(`:385`)는 안 잡고 전파한다. close 신호는 실제 청산 주문이 되므로 한 helper 로 접으면 청산이 중복·누락될 수 있다 ⑶ historical 비대칭 — REST `_sync:393` 은 observer 를 안 부르고 commit 없이 반환하는데 WS(`code_order_observation_service.py:156-159`)는 `_native_pnl` + commit 한다. 한쪽으로 맞추지 마라 ⑷ 이중 bind — discovery 는 `:114` 뒤 `_sync:385` 에서 한 번 더 bind 해 단조성 검사(`native_sl_observation_service.py:183-190`)를 다시 탄다. 한 번으로 줄이면 그 검사가 빠진다.
-**주의(값·검증):** ⑸ Decimal — 지금은 `str(value/filled)` → `Decimal(str(raw["avgPrice"]))` 왕복이다. 타입 값으로 직접 넘길 때 `providers.py:2302-2310` 의 `zero_as_none` 과 「cancelled/rejected + filled>0 → filled」 승격을 우회하지 마라 ⑹ `setdefault("category","linear")` 는 REST 응답 보정이다 — `bind` 안으로 옮기면 WS payload 의 category 검증(`native_sl_observation_service.py:43`)이 느슨해진다.
+**주의(동작 보존 — Bybit demo 실주문 경로):** ⑴ TX·락 경계 — `bind` 가 잡는 `pg_advisory_xact_lock`(`native_sl_observation_service.py:50` → `trading/repositories/order_repository.py:1307-1315`)은 호출자의 commit 에서 풀린다. commit 을 `bind` 안으로 옮기면 해제 시점이 바뀐다. WS/REST 경합 테스트(`test_native_sl_observation.py:556-570`)가 이 순서를 고정한다 ⑵ pending 세 갈래 — WS(`websocket_order_event_service.py:88-93`)는 `request_signal` 의 commands 를 **반환**하고, REST discovery(`code_risk_venue.py:117-122`)는 버리고 `continue` 하고, `_sync`(`:385`)는 안 잡고 전파한다. close 신호는 실제 청산 주문이 되므로 한 helper 로 접으면 청산이 중복·누락될 수 있다 ⑶ historical 비대칭 — REST `_sync:393` 은 observer 를 안 부르고 commit 없이 반환하는데 WS(`code_order_observation_service.py:156-159`)는 `_native_pnl` + commit 한다. 한쪽으로 맞추지 마라 ⑷ 이중 bind — discovery 는 `:114` 뒤 `_sync:385` 에서 한 번 더 bind 해 단조성 검사(`native_sl_observation_service.py:181-188`)를 다시 탄다. 한 번으로 줄이면 그 검사가 빠진다.
+**주의(값·검증):** ⑸ Decimal — 지금은 `str(value/filled)` → `Decimal(str(raw["avgPrice"]))` 왕복이다. 타입 값으로 직접 넘길 때 `providers.py:2302-2310` 의 `zero_as_none` 과 「cancelled/rejected + filled>0 → filled」 승격을 우회하지 마라 ⑹ `setdefault("category","linear")` 는 REST 응답 보정이다 — `bind` 안으로 옮기면 WS payload 의 category 검증(`native_sl_observation_service.py:41`)이 느슨해진다.
 **인접 충돌:** [BL-874] 와 `websocket_order_event_service.py`·`test_code_risk_repository.py`(`:685-686` 의 `_enqueue_*` patch)를 같이 건드린다 — 범위는 다르지만(이 항목은 enqueue 이전 단계) 병행하지 말고 순서를 정해 직렬로 해라. [BL-880] 과는 `test_native_sl_observation.py` 가 겹친다.
 
 **상태:** 🔵 ACTIVE — 2026-11-25 등재, 미수리
@@ -833,11 +833,11 @@ native SL은 별도 terminal-WS 전용이다. 통합 슬롯의 관련 검사 305
 **Priority:** P3
 **출처:** 2026-11-25 /improve-codebase-architecture 스캔(반증 1패스 — weakened). 원 후보 「전주 7벌 → 한 module」은 반증자가 과장으로 판정했다(7곳은 같은 모양이 아니라 네 종류다) — 아래는 반증자가 권한 축소 범위다
 
-**증상:** ⑴ 자격증명 함수가 두 벌이다 — `tasks/trading.py:212-224` `_credentials_for_account`(docstring 「유일한 worker 경로」)와 `trading/services/account_service.py:136-145` `_credentials_for` 는 본문이 같다(정책 검사 → 복호화 2회). 감사 로그 `trading_credentials_decrypted` 는 `account_service.py:154` 한 곳뿐이라 `tasks/trading.py` 경로에서는 안 남는다. ⑵ `_provider_for_account_and_leverage`(`:180-200`)는 `trading.registry.dispatch` 위의 한 줄 pass-through 이고 docstring 이 테스트 monkeypatch 용 래퍼라고 밝힌다. `_build_exchange_provider`(`:203-209`)는 그 위의 한 줄 래퍼다. ⑶ snapshot parse·drift 판정·dispatch(`:232-305`, drift 검사 `:289-298`)가 Celery 태스크 module 에 산다. ⑷ `_credentials_for_account` 호출은 7곳(`:438,852,1140,1431,1605,1804,2096`)인데 네 종류다 — execute(`:380-494`) · fetch(`:847-865`)·cancel(`:1136-1149`) · trailing/refresh/reversal(`BybitFuturesProvider()` 고정 `:1442,1624,1828` + 인자 `provider=` 주입) · sweep(`:2084-2096` 계정 루프). 진짜 중복은 fetch·cancel 2벌이다.
+**증상:** ⑴ 자격증명 함수가 두 벌이다 — `tasks/trading.py:214-226` `_credentials_for_account`(docstring 「유일한 worker 경로」)와 `trading/services/account_service.py:136-145` `_credentials_for` 는 본문이 같다(정책 검사 → 복호화 2회). 감사 로그 `trading_credentials_decrypted` 는 `account_service.py:154` 한 곳뿐이라 `tasks/trading.py` 경로에서는 안 남는다. ⑵ `_provider_for_account_and_leverage`(`:182-202`)는 `trading.registry.dispatch` 위의 한 줄 pass-through 이고 docstring 이 테스트 monkeypatch 용 래퍼라고 밝힌다. `_build_exchange_provider`(`:205-211`)는 그 위의 한 줄 래퍼다. ⑶ snapshot parse·drift 판정·dispatch(`:234-307`, drift 검사 `:291-300`)가 Celery 태스크 module 에 산다. ⑷ `_credentials_for_account` 호출은 7곳(`:440,850,1134,1425,1599,1798,2090`)인데 네 종류다 — execute(`:382-496`) · fetch(`:845-863`)·cancel(`:1130-1143`) · trailing/refresh/reversal(`BybitFuturesProvider()` 고정 `:1436,1618,1822` + 인자 `provider=` 주입) · sweep(`:2078-2090` 계정 루프). 진짜 중복은 fetch·cancel 2벌이다.
 **권장 접근:** (a) `:158-305` 의 순수 함수(`_has_leverage` · snapshot parse · drift 판정 · dispatch)를 trading 도메인으로 옮긴다(`trading/registry.py` 옆 또는 신규 module) (b) 래퍼 `_provider_for_account_and_leverage`·`_build_exchange_provider` 를 지운다 (c) `_credentials_for_account` 와 `account_service._credentials_for` 를 순수 함수 하나로 만들어 양쪽이 쓴다 — **감사 로그 추가는 별도 PR** (d) fetch·cancel 2벌만 공통화한다. `tests/tasks/test_provider_dispatch.py`·`test_dispatch_snapshot_priority.py` 는 helper 를 직접 부르는 단위 테스트라 import 경로만 바뀐다. `_has_leverage` 는 밖에서 import 한다(`tasks/live_signal.py:4225` · `tasks/conditional_entry_janitor.py:35`) — 같은 PR 에서 import 한 줄씩 옮긴다([BL-765] 의 분할 착수가 아니다). **범위 밖(건드리지 마라):** execute 의 단계 순서 · trailing/refresh/reversal 의 고정 futures + `provider=` 주입 · sweep · `live_signal.py` 등 다른 태스크 파일의 조립.
 **주의(동작 보존):** ⑴ execute 단계 순서 — 지금은 계정·정책 검사(`:380`) → submitted 전이·commit·publish(`:413-423`) → 복호화(`:435-438`) → provider dispatch(`:494`)다. 「준비됐는가」를 한 호출로 접으면 복호화·dispatch 가 submitted 전이 앞으로 당겨져, 복호화 실패가 submitted 를 안 거친 rejected 가 되고 `order_update` publish 와 `qb_active_orders` dec 타이밍이 달라진다 ⑵ 조용한 patch 실패 — 지울 세 이름을 문자열로 patch 하는 테스트가 5개 파일 27건이다(`test_fetch_order_status_task` 12 · `test_celery_task` 10 등). 옮길 `_provider_from_order_snapshot_or_fallback` 을 patch 하는 곳도 4개 파일 5건 있다. 옛 이름을 재수출로 남기면 patch 가 **조용히 무효**가 되어 실제 provider 생성 경로를 탄다([BL-874] 가 적은 것과 같은 위험). 재수출하지 말고 **지운 뒤** `grep -rnE "_provider_for_account_and_leverage|_credentials_for_account|_build_exchange_provider" apps/api/src apps/api/tests` 0건을 확인해라 — 지우면 AttributeError 로 시끄럽게 실패한다.
 **주의(분류·통합):** ⑶ 예외 분류 — fetch·cancel·refresh·reversal 의 `except Exception` 은 정책 위반도 `decrypt_failed` 로 내보내고, trailing(`:1431`)은 try 밖이라 전파하고, sweep(`:2096`)은 계정 루프의 바깥 try 에 맡긴다. 사유를 통일하면 skip 문자열·로그 이벤트명·metric outcome 이 바뀐다 ⑷ 자격증명 통합 — `get_credentials_for_order`(`account_service.py:147-162`)는 계정을 다시 조회하고(쿼리 +1) `AccountNotFound` 를 raise 한다. 태스크는 이미 로드한 account 로 `account_missing` skip 을 반환한다. 그 메서드로 합치면 감사 로그량과 예외·skip 의미가 바뀐다 ⑸ drift 검사(`:289-298`)는 snapshot 과 계정이 다를 때의 우회 차단이다. trailing/refresh/reversal 은 일부러 snapshot 을 안 쓰고 futures 를 고정한다 — 이 셋을 dispatch 로 통일하지 마라 ⑹ Celery prefork — 새 module 에서 `EncryptionService(...)`·provider 를 module-level 로 만들지 마라(`apps/api/AGENTS.md`) ⑺ 워크트리에서는 celery 경유 검증을 하지 마라(메인 코드가 돈다).
-**인접 충돌:** `tasks/trading.py` 의 줄이 움직인다 — [BL-868](execute 의 거부 지점 `358·376·395·438·501 행 근처`) · [BL-871](`:1582~1610`) · [BL-567] · [BL-568] 이 이 파일을 줄 번호로 인용하므로 같은 PR 에서 원장 줄 번호를 고쳐라([BL-557] 은 같은 파일의 `dec` 지점 수를 센다). [BL-874] 는 같은 파일·같은 테스트 patch 표적을 옮기므로 같은 회차에 병행하지 마라. [BL-879] 와는 `test_native_sl_observation.py` 가 겹친다.
+**인접 충돌:** `tasks/trading.py` 의 줄이 움직인다 — [BL-868](execute 의 거부 지점 `360·378·397·440·503 행 근처`) · [BL-871](`:1576~1604`) · [BL-567] · [BL-568] 이 이 파일을 줄 번호로 인용하므로 같은 PR 에서 원장 줄 번호를 고쳐라([BL-557] 은 같은 파일의 `dec` 지점 수를 센다). [BL-874] 는 같은 파일·같은 테스트 patch 표적을 옮기므로 같은 회차에 병행하지 마라. [BL-879] 와는 `test_native_sl_observation.py` 가 겹친다.
 
 **상태:** 🔵 ACTIVE — 2026-11-25 등재, 미수리
 **트리거 판정:** 도래
@@ -853,7 +853,7 @@ native SL은 별도 terminal-WS 전용이다. 통합 슬롯의 관련 검사 305
 **증상:** `trading/websocket/state_handler.py:16`(파일 23줄)·`reconciliation.py:11`(18줄)은 callback 을 감싸 이름만 바꾼다(로직은 이미 `WebSocketOrderEventService`·`WebSocketReconciliationService`). `bybit_private_stream.py` `_receive_loop` 에는 `message_handler` 가 없을 때의 legacy order 분기(`handler=`)가 남아, src 호출자는 0건이고 `tests/trading/websocket/test_bybit_private_stream_loops.py` 5건만 그 경로를 잰다. 같은 분배·격리를 `position_fanout.py` `PrivateTopicRouter` 가 운영에서 한다.
 **권장 접근:** ⑴ `PrivateTopicRouter` 가 `OrderEventCallback` 을 직접 받게 하고 `StateHandler` 삭제 ⑵ `StreamReconciler` Protocol → `Callable[[UUID], Awaitable[None]]`, `Reconciler` 삭제 ⑶ legacy `handler` 경로 삭제 ⑷ ADR-018 에 「현행 구현 = websocket_* service」 주석 1줄(결정 불변).
 **주의(동작 보존):** 30s debounce·항목별 예외 격리(`ws_handler_failed`) 동일해야 한다. 고칠 테스트가 후보 목록보다 많다 — `test_bybit_private_stream.py:84-124`(`reconciler.run` 단언) · `test_bybit_private_stream_loops.py:155-161` · `test_position_fanout.py:66-93`(`state_handler.handle_order_event`). 워크트리에서 celery 경유 검증 금지.
-**인접 충돌:** [BL-874] 와 `tasks/websocket_task.py` 가 겹친다(`:355`·`:381` 조립부). 같은 회차에 병행하지 마라.
+**인접 충돌:** [BL-874] 와 `tasks/websocket_task.py` 가 겹친다(`:352`·`:378` 조립부). 같은 회차에 병행하지 마라.
 
 **상태:** 🔵 ACTIVE — 2026-12-03 등재, 미수리
 **트리거 판정:** 도래
@@ -876,22 +876,6 @@ native SL은 별도 terminal-WS 전용이다. 통합 슬롯의 관련 검사 305
 
 ---
 
-### BL-883
-
-**Title:** 「같은 실제 거래소 계정의 형제 행」 집합을 `ownership_scope_ids` 밖에서 인라인 3벌로 다시 만든다(포지션 캐시 무효화)
-**Category:** Backend / Trading (module 깊이)
-**Priority:** P3
-**출처:** 2026-12-03 /improve-codebase-architecture 스캔(반증 2렌즈 통과). BL-874 부분집합이라 직렬
-**증상:** 정본은 `trading/services/account_exclusivity.py:20-56` `ownership_scope_ids`(docstring 이 「답이 한 곳에서 나오는 것이 존재 이유」라 적는다). 그런데 `tasks/trading.py:602-608`(REST 체결) · `:936-942`(watchdog) · `tasks/websocket_task.py:336-345`(`load_position_targets`)가 `list_by_exchange_uid` 루프를 손으로 복제해 `account_position_snapshot_cache_key` 를 지운다. 축 규칙을 바꾸면 네 곳을 고쳐야 하고 grep 은 셋을 놓친다.
-**권장 접근:** 세 블록을 `await ownership_scope_ids(ExchangeAccountRepository(session), account)` 로 교체, docstring 의 소비자 목록 갱신(현 외부 소비자 `tasks/live_signal.py:1844-1853`). websocket_task 는 `get_by_id` 를 try 안에 두고 `event_account is None` 이면 `[event_account_id]` 폴백 유지.
-**주의(동작 보존):** 집합 원소는 동일, 순서만 다를 수 있다(소비자는 `redis.delete` 반복). **무효화 자체의 통합은 범위 밖** — 세 곳의 세션 키 처리 조건이 다르고 [BL-874] ⑴ 이 「의도/결함」 판정을 먼저 요구한다.
-**인접 충돌:** [BL-874] · [BL-880] 과 `tasks/trading.py` 를 같이 건드린다 — 직렬. 줄 이동 시 [BL-868]·[BL-871]·[BL-567]·[BL-568] 줄 번호 갱신.
-
-**상태:** 🔵 ACTIVE — 2026-12-03 등재, 미수리
-**트리거 판정:** 도래
-
----
-
 ### BL-884
 
 **Title:** CCXT Bybit 클라이언트 생성이 `providers.py` 22곳 + `reconcile_fetcher.py` 1곳에 복제 — 세 곳은 `timeout` 키가 없다
@@ -902,22 +886,6 @@ native SL은 별도 terminal-WS 전용이다. 통합 슬롯의 관련 검사 305
 **권장 접근:** 공개 팩토리 `build_bybit_client(creds, *, default_type, timeout_ms=30000)` 가 dict 구성 + `_apply_bybit_env` 를 함께 한다. 무-timeout 세 곳은 1차에 `timeout_ms=None`(키 생략)으로 현행 보존, 30s 통일은 별도 결정.
 **주의(동작 보존):** env 라우팅 로직은 이미 `_apply_bybit_env` 한 곳이다 — 복제는 dict + 호출. 일부 사이트의 생성 전 `require_bybit_demo_account(creds.exchange, …)` 는 팩토리가 흡수하지 마라. 회귀 그물 = kwargs 단언 테스트(`test_providers_bybit_demo.py:97` · `test_providers_bybit_futures.py:84-85` · `test_e2e_webhook_to_futures_order.py` · `test_provider_fetch_order.py:138`). `close()`·`_CcxtCallGuard` 불변.
 **인접 충돌:** [BL-879] 가 `providers.py` 줄 번호를 인용한다 — 같은 PR 에서 갱신. 레거시 provider 삭제 PR(`refactor/drop-dead-okx-bybit-live-providers-20261203`)과 같은 파일이라 그 PR 뒤에 직렬.
-
-**상태:** 🔵 ACTIVE — 2026-12-03 등재, 미수리
-**트리거 판정:** 도래
-
----
-
-### BL-885
-
-**Title:** native SL 판정 리터럴 `"bybit_attached_sl"` 이 정본 밖 9곳 — repository 가 service 상수를 import 할 수 없어서다
-**Category:** Backend / Trading (module 깊이)
-**Priority:** P3
-**출처:** 2026-12-03 /improve-codebase-architecture 스캔(반증 2렌즈 통과). BL-879 와 같은 파일이라 직렬
-**증상:** 정본 `trading/services/native_sl_observation_service.py:13` `NATIVE_SL_ORIGIN` · `is_native_sl`. 복제: `trading/repositories/order_repository.py:43`(module-level `_NON_NATIVE_PNL` 식 — lazy import 로 못 고친다) · `:704` · `:926` · `:950`, `tasks/trading.py:344·828·1123·1308·1582`(같은 1줄 Python 검사). 값이 바뀌거나 오타면 SQL 집계(PnL 제외)와 Python 판정이 조용히 갈라진다.
-**권장 접근:** 순수 모듈 `trading/native_sl.py`(선례 `trading/order_fill_evidence.py`)에 상수·`is_native_sl`·SQL 식 헬퍼를 두고 repository·tasks 가 쓴다. service 는 re-export 해 기존 호출부 불변.
-**주의(동작 보존):** 같은 문자열 치환 — 생성 SQL 동일성을 repository 테스트로 확인.
-**인접 충돌:** [BL-879] 가 `native_sl_observation_service` 를 건드린다. [BL-877] 이 `order_repository.py:69-71` 을 인용 — 줄 이동 시 갱신. `tasks/trading.py` 5곳은 [BL-874]·[BL-880] 과 같은 파일 — 직렬.
 
 **상태:** 🔵 ACTIVE — 2026-12-03 등재, 미수리
 **트리거 판정:** 도래

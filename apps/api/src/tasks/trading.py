@@ -76,6 +76,7 @@ from src.trading.models import (
     OrderSide,
     OrderState,
 )
+from src.trading.native_sl import NATIVE_SL_ORIGIN, is_native_sl
 from src.trading.order_fill_evidence import has_recorded_order_fill
 from src.trading.product_policy import is_bybit_demo_account, require_bybit_demo_account
 from src.trading.providers import (
@@ -93,6 +94,7 @@ from src.trading.repositories.exchange_account_repository import ExchangeAccount
 from src.trading.repositories.exchange_exit_repository import ExchangeExitRepository
 from src.trading.repositories.live_signal_session_repository import LiveSignalSessionRepository
 from src.trading.repositories.order_repository import OrderRepository
+from src.trading.services.account_exclusivity import ownership_scope_ids
 from src.trading.services.account_service import ExchangeAccountService
 from src.trading.services.code_pnl_evidence_service import (
     CodePnlEvidenceService,
@@ -341,7 +343,7 @@ async def _execute_with_session(
         if order is None:
             raise OrderNotFound(order_id)
 
-        if (order.risk_context or {}).get("native_origin") == "bybit_attached_sl":
+        if is_native_sl(order):
             return {"order_id": str(order_id), "skipped": "native_observation_only"}
 
         # Guard: only process pending orders
@@ -599,13 +601,9 @@ async def _execute_with_session(
                     redis = get_redis_lock_pool()
                     for live_session in sessions:
                         await redis.delete(position_snapshot_cache_key(live_session.id))
-                    account_ids = [account.id]
-                    if account.exchange_uid is not None:
-                        for sibling in await ExchangeAccountRepository(
-                            session
-                        ).list_by_exchange_uid(account.exchange_uid):
-                            if sibling.id != account.id:
-                                account_ids.append(sibling.id)
+                    account_ids = await ownership_scope_ids(
+                        ExchangeAccountRepository(session), account
+                    )
                     for account_id in account_ids:
                         await redis.delete(account_position_snapshot_cache_key(account_id))
                 except Exception:
@@ -825,7 +823,7 @@ async def _fetch_order_status_with_session(
                 "skipped": "already_terminal",
             }
 
-        if (order.risk_context or {}).get("native_origin") == "bybit_attached_sl":
+        if is_native_sl(order):
             return {"order_id": str(order_id), "skipped": "native_risk_cancel_required"}
         if order.state != OrderState.submitted:
             return {
@@ -932,13 +930,9 @@ async def _fetch_order_status_with_session(
                 #   terminal 을 확정하는 곳마다 같은 키를 버려야 보장이 성립한다.
                 if order.reduce_only:
                     try:
-                        account_ids = [account.id]
-                        if account.exchange_uid is not None:
-                            for sibling in await ExchangeAccountRepository(
-                                session
-                            ).list_by_exchange_uid(account.exchange_uid):
-                                if sibling.id != account.id:
-                                    account_ids.append(sibling.id)
+                        account_ids = await ownership_scope_ids(
+                            ExchangeAccountRepository(session), account
+                        )
                         redis = get_redis_lock_pool()
                         for account_id in account_ids:
                             await redis.delete(account_position_snapshot_cache_key(account_id))
@@ -1120,7 +1114,7 @@ async def _cancel_order_with_session(order_id: UUID, sm: Any) -> dict[str, Any]:
         order = await repo.get_by_id(order_id)
         if order is None:
             return {"order_id": str(order_id), "skipped": "not_found"}
-        if (order.risk_context or {}).get("native_origin") == "bybit_attached_sl":
+        if is_native_sl(order):
             return {"order_id": str(order_id), "skipped": "native_risk_cancel_required"}
         if order.state != OrderState.submitted:
             return {
@@ -1305,7 +1299,7 @@ def _enqueue_closed_pnl_refresh(order: Any) -> None:
     """fill-transition winner 가 reduce-only 주문이면 거래소 확정 손익 조회를 예약한다."""
     if not getattr(order, "reduce_only", False):
         return
-    if (getattr(order, "risk_context", None) or {}).get("native_origin") == "bybit_attached_sl":
+    if (getattr(order, "risk_context", None) or {}).get("native_origin") == NATIVE_SL_ORIGIN:
         return
     refresh_closed_pnl_task.apply_async(
         args=[str(order.id)], countdown=_CLOSED_PNL_ENQUEUE_COUNTDOWN
@@ -1579,7 +1573,7 @@ async def _refresh_closed_pnl_with_session(
             return {"skipped": "order_missing", "order_id": str(order_id)}
         if not has_recorded_order_fill(order):
             return {"skipped": "not_filled", "order_id": str(order_id)}
-        if (order.risk_context or {}).get("native_origin") == "bybit_attached_sl":
+        if is_native_sl(order):
             return {"skipped": "native_pnl_evidence_required", "order_id": str(order_id)}
         if order.risk_context is not None and not order.reduce_only:
             return {"skipped": "code_entry_not_exit", "order_id": str(order_id)}

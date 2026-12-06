@@ -25,6 +25,7 @@ from src.trading.models import (
     OrderSide,
     OrderState,
 )
+from src.trading.native_sl import NATIVE_SL_ORIGIN, is_native_sl
 from src.trading.providers import CodeClosedPnlEvidence, closed_pnl_raw_hash
 
 # legacy는 filled만, code_v1은 양수 체결분을 보존한 취소·거부도 실체결이다.
@@ -40,7 +41,7 @@ _RECORDED_ORDER_FILL = or_(
 
 # native 관측행은 legacy 페이지 합계로 확정/재정정하지 않는다.
 _NON_NATIVE_PNL = (
-    func.coalesce(col(Order.risk_context)["native_origin"].astext, "") != "bybit_attached_sl"
+    func.coalesce(col(Order.risk_context)["native_origin"].astext, "") != NATIVE_SL_ORIGIN
 )
 
 # 「이 주문이 청산했는가」의 정본 술어 — 거래소 원장이 그 주문의 청산 행을 갖고 있는가([BL-438]).
@@ -544,7 +545,7 @@ class OrderRepository:
                 or_(
                     _RECORDED_ORDER_FILL,
                     and_(
-                        col(Order.risk_context)["native_origin"].astext == "bybit_attached_sl",
+                        col(Order.risk_context)["native_origin"].astext == NATIVE_SL_ORIGIN,
                         col(Order.risk_context)["native_fill"]["quantity"].astext.cast(Numeric) > 0,
                     ),
                 ),
@@ -701,7 +702,7 @@ class OrderRepository:
                 col(Order.id) == order.id,
                 col(Order.exchange_account_id) == order.exchange_account_id,
                 col(Order.exchange_order_id) == order.exchange_order_id,
-                col(Order.risk_context)["native_origin"].astext == "bybit_attached_sl",
+                col(Order.risk_context)["native_origin"].astext == NATIVE_SL_ORIGIN,
                 col(Order.filled_quantity) == quantity,
                 col(Order.filled_quantity) > 0,
                 col(Order.state).in_(
@@ -725,7 +726,7 @@ class OrderRepository:
             order is None
             or order.risk_context is None
             or not order.reduce_only
-            or (order.risk_context or {}).get("native_origin") == "bybit_attached_sl"
+            or is_native_sl(order)
         ):
             return False
         # 서로 다른 REST 관측이 동시 도착해도 이전 proof/불명 flag를 덮어쓰지 않는다.

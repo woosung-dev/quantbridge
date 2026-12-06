@@ -251,6 +251,7 @@ async def _stream_main(
     from src.trading.repositories.exchange_account_repository import ExchangeAccountRepository
     from src.trading.repositories.live_signal_session_repository import LiveSignalSessionRepository
     from src.trading.repositories.order_repository import OrderRepository
+    from src.trading.services.account_exclusivity import ownership_scope_ids
     from src.trading.services.code_risk_service import CodeRiskService
     from src.trading.services.websocket_order_event_service import WebSocketOrderEventService
     from src.trading.services.websocket_reconciliation_service import WebSocketReconciliationService
@@ -338,12 +339,8 @@ async def _stream_main(
                 accounts = ExchangeAccountRepository(session)
                 try:
                     event_account = await accounts.get_by_id(event_account_id)
-                    if event_account is not None and event_account.exchange_uid is not None:
-                        for sibling in await accounts.list_by_exchange_uid(
-                            event_account.exchange_uid
-                        ):
-                            if sibling.id != event_account_id:
-                                account_ids.append(sibling.id)
+                    if event_account is not None:
+                        account_ids = await ownership_scope_ids(accounts, event_account)
                 except Exception as exc:
                     logger.warning(
                         "account_position_snapshot_sibling_lookup_failed account=%s err=%s",
