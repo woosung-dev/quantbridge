@@ -6,7 +6,7 @@
 import Link from "next/link";
 import { TriangleAlertIcon, OctagonXIcon } from "lucide-react";
 
-import { ConvertWithAIButton } from "./ConvertWithAIButton";
+import { ConvertWithAIButton } from "./convert-with-ai-button";
 import type { ConvertIndicatorResponse } from "../schemas";
 
 import {

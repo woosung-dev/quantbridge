@@ -6,13 +6,12 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { EditorView } from "@/features/strategy/components/edit/editor-view";
+import { UUID_REGEX } from "@/lib/uuid";
 
 // h1 은 전략 이름이라 동적이다 — <title> 은 형제 라우트("새 전략")와 같은 결의 정적 라벨을 쓴다.
 export const metadata: Metadata = {
   title: "전략 편집",
 };
-
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default async function StrategyEditPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
