@@ -1,6 +1,4 @@
-"""도메인 공통 예외 계층 — `AppException` 베이스 + NotFound/PermissionDenied/Validation/
-UnsupportedPineScript 하위 클래스.
-"""
+"""도메인 공통 예외 계층 — `AppException` 베이스 + NotFound/Validation 하위 클래스."""
 
 from fastapi import status
 
@@ -36,18 +34,6 @@ class NotFoundError(AppException):
     detail = "Resource not found"
 
 
-class PermissionDeniedError(AppException):
-    status_code = status.HTTP_403_FORBIDDEN
-    detail = "Permission denied"
-
-
 class ValidationError(AppException):
     status_code = status.HTTP_422_UNPROCESSABLE_CONTENT
     detail = "Validation failed"
-
-
-class UnsupportedPineScriptError(AppException):
-    """ADR-003 결정 2: Pine 스크립트에 미지원 함수가 있으면 부분 실행하지 않고 전체 Unsupported."""
-
-    status_code = status.HTTP_422_UNPROCESSABLE_CONTENT
-    detail = "Pine script contains unsupported features"
