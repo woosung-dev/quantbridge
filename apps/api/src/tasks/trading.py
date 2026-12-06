@@ -93,6 +93,7 @@ from src.trading.repositories.exchange_account_repository import ExchangeAccount
 from src.trading.repositories.exchange_exit_repository import ExchangeExitRepository
 from src.trading.repositories.live_signal_session_repository import LiveSignalSessionRepository
 from src.trading.repositories.order_repository import OrderRepository
+from src.trading.services.account_exclusivity import ownership_scope_ids
 from src.trading.services.account_service import ExchangeAccountService
 from src.trading.services.code_pnl_evidence_service import (
     CodePnlEvidenceService,
@@ -599,13 +600,9 @@ async def _execute_with_session(
                     redis = get_redis_lock_pool()
                     for live_session in sessions:
                         await redis.delete(position_snapshot_cache_key(live_session.id))
-                    account_ids = [account.id]
-                    if account.exchange_uid is not None:
-                        for sibling in await ExchangeAccountRepository(
-                            session
-                        ).list_by_exchange_uid(account.exchange_uid):
-                            if sibling.id != account.id:
-                                account_ids.append(sibling.id)
+                    account_ids = await ownership_scope_ids(
+                        ExchangeAccountRepository(session), account
+                    )
                     for account_id in account_ids:
                         await redis.delete(account_position_snapshot_cache_key(account_id))
                 except Exception:
@@ -932,13 +929,9 @@ async def _fetch_order_status_with_session(
                 #   terminal 을 확정하는 곳마다 같은 키를 버려야 보장이 성립한다.
                 if order.reduce_only:
                     try:
-                        account_ids = [account.id]
-                        if account.exchange_uid is not None:
-                            for sibling in await ExchangeAccountRepository(
-                                session
-                            ).list_by_exchange_uid(account.exchange_uid):
-                                if sibling.id != account.id:
-                                    account_ids.append(sibling.id)
+                        account_ids = await ownership_scope_ids(
+                            ExchangeAccountRepository(session), account
+                        )
                         redis = get_redis_lock_pool()
                         for account_id in account_ids:
                             await redis.delete(account_position_snapshot_cache_key(account_id))
