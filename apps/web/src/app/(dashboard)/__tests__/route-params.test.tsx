@@ -4,6 +4,7 @@
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const { notFound, notFoundError } = vi.hoisted(() => {
   const error = new Error("NEXT_NOT_FOUND");
@@ -17,6 +18,12 @@ const { notFound, notFoundError } = vi.hoisted(() => {
 });
 
 vi.mock("next/navigation", () => ({ notFound }));
+
+// 세 라우트가 서버 prefetch 를 위해 세션을 조회한다. 토큰이 없으면 prefetch 를 건너뛰므로
+// 여기서는 params 전달만 본다(prefetch 키는 detail-prefetch.test.tsx 가 고정한다).
+vi.mock("@/lib/auth-server", () => ({
+  getServerAuth: vi.fn().mockResolvedValue({ userId: null, token: null }),
+}));
 
 vi.mock("@/features/backtest/components/backtest-detail-view", () => ({
   BacktestDetailView: vi.fn((props: { id: string }) => (
@@ -43,6 +50,7 @@ import StrategyEditPage, { metadata as strategyMetadata } from "../strategies/[i
 import { BacktestDetailView } from "@/features/backtest/components/backtest-detail-view";
 import { OptimizerRunDetail } from "@/features/optimizer/components/optimizer-run-detail";
 import { EditorView } from "@/features/strategy/components/edit/editor-view";
+import { getServerAuth } from "@/lib/auth-server";
 
 const LOWERCASE_UUID = "123e4567-e89b-42d3-a456-426614174000";
 const UPPERCASE_UUID = LOWERCASE_UUID.toUpperCase();
@@ -93,7 +101,10 @@ async function renderPage(page: RoutePage, id: string, hasDelayedParams = false)
     : Promise.resolve({ id });
   const element = await page({ params });
 
-  return renderToStaticMarkup(element);
+  // 페이지가 HydrationBoundary 를 반환하므로 QueryClient 컨텍스트가 필요하다.
+  return renderToStaticMarkup(
+    <QueryClientProvider client={new QueryClient()}>{element}</QueryClientProvider>,
+  );
 }
 
 function expectMarkerProps(
@@ -165,6 +176,8 @@ describe("[BL-817] 대시보드 동적 라우트 params", () => {
 
       expect(notFound).toHaveBeenCalledOnce();
       expect(vi.mocked(EditorView).mock.calls).toHaveLength(0);
+      // UUID 검증이 세션 조회보다 먼저다 — 404 경로는 인증 조회도 하지 않는다.
+      expect(getServerAuth).not.toHaveBeenCalled();
     },
   );
 
