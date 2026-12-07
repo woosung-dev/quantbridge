@@ -148,8 +148,8 @@ export function BacktestForm() {
               </p>
               <h2 className="section-title">실행할 전략</h2>
               <p className="section-desc">
-                백테스트는 Pine 파일을 파싱한 결과를 그대로 실행합니다. 파싱 상태가 지원됨이 아니면
-                실행할 수 없습니다.
+                백테스트는 Pine 파일을 파싱한 결과를 그대로 실행합니다. 파싱 상태가{" "}
+                {PARSE_STATUS_LABEL.ok.label}이 아니면 실행할 수 없습니다.
               </p>
             </header>
 

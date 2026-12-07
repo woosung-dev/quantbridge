@@ -20,7 +20,7 @@ interface ParseResultPanelProps {
   result: ParsePreviewResponse | null;
   loading: boolean;
   error?: string | null;
-  /** 전략 저장 트리거. 파싱이 지원됨이고 이름이 채워졌을 때만 활성화된다. */
+  /** 전략 저장 트리거. 파싱이 변환 가능이고 이름이 채워졌을 때만 활성화된다. */
   onSave?: () => void;
   onRevealLine?: (line: number) => void;
   saving?: boolean;
@@ -52,7 +52,7 @@ export function ParseResultPanel({
         {!loading && !error && result && supported ? (
           <span className={CHIP_TONE_CLASS.done}>
             <CheckIcon aria-hidden="true" />
-            지원됨
+            {PARSE_STATUS_LABEL.ok.label}
           </span>
         ) : null}
       </div>
@@ -321,7 +321,7 @@ function UnsupportedBody({ result }: { result: ParsePreviewResponse }) {
       title={hasUnsupported ? "이 스크립트는 아직 지원되지 않습니다." : label}
       body={
         hasUnsupported
-          ? `미지원 함수 ${result.unsupported_builtins.length}개를 찾았습니다.`
+          ? `미지원 항목 ${result.unsupported_builtins.length}개를 찾았습니다.`
           : undefined
       }
     >

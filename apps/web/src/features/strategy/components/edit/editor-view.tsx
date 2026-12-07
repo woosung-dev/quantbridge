@@ -79,7 +79,7 @@ export function EditorView({ id }: { id: string }) {
     if (actionRequested) setDeleteOpen(true);
   }
 
-  // ?tab=webhook 딥링크(생성 직후 진입) — webhook 섹션으로 스크롤.
+  // ?tab=webhook 딥링크(생성 직후 토스트의 「Webhook 보기」) — webhook 섹션으로 스크롤.
   const webhookRef = useRef<HTMLElement | null>(null);
   const wantsWebhook = params.get("tab") === "webhook";
   useEffect(() => {
@@ -304,7 +304,7 @@ export function EditorView({ id }: { id: string }) {
           </div>
           <p className="disclaimer">
             <span>
-              미지원 함수가 하나라도 있으면 부분 실행 없이 전체를 지원되지 않음으로 처리합니다.
+              미지원 항목이 하나라도 있으면 부분 실행 없이 전체를 지원되지 않음으로 처리합니다.
               원문은 변환 없이 바 단위 이벤트 루프 엔진이 그대로 실행합니다.
             </span>
           </p>

@@ -30,7 +30,7 @@ export const ParameterStabilitySection = memo(function ParameterStabilitySection
         </p>
         <h2 className="section-title">값 하나에 기대고 있는가</h2>
         <p className="section-desc">
-          파라미터 값별로 나머지 축을 가로질러 평균 {metricLabel}을 냈습니다. 한 값만 솟아 있으면 그
+          파라미터 값별로 나머지 축을 가로질러 {metricLabel} 평균을 냈습니다. 한 값만 솟아 있으면 그
           결과는 우연일 확률이 큽니다.
         </p>
       </header>

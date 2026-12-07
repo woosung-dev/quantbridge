@@ -34,10 +34,10 @@ for (const candidate of candidates) {
     await expect(page.getByTestId("parse-supported")).toBeVisible({ timeout: 90_000 });
     await page.locator("#f-name").fill(`검증 ${candidate}`);
     await page.getByTestId("parse-save").click();
-    await page.waitForURL(/\/strategies\/[^/]+\/edit/);
-    const strategyId = page.url().split("/strategies/")[1]!.split("/")[0]!;
+    // [BL-891] 저장하면 그 전략을 고른 백테스트 폼으로 곧장 간다.
+    await page.waitForURL(/\/backtests\/new\?strategy_id=[^&]+/);
+    const strategyId = new URL(page.url()).searchParams.get("strategy_id")!;
 
-    await page.goto(`/backtests/new?strategy_id=${strategyId}`);
     await expect(page.getByTestId("backtest-form-layout")).toBeVisible();
     await page.locator("#timeframe").selectOption("1h");
     await page.locator("#period_start").fill("2026-04-01");

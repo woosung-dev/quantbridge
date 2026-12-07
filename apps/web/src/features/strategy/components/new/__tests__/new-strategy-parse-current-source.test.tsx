@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { parseStrategy } from "@/features/strategy/api";
+import { createStrategy, parseStrategy } from "@/features/strategy/api";
 import { useCurrentSourceParse } from "@/features/strategy/hooks";
 import { ParsePreviewResponseSchema, type ParsePreviewResponse } from "@/features/strategy/schemas";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+const router = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("next/link", () => ({
   default: ({ href, children }: { href: string; children: React.ReactNode }) => (
     <a href={href}>{children}</a>
@@ -42,11 +43,13 @@ vi.mock("@/features/strategy/components/new/parse-result-panel", () => ({
     result,
     error,
     canSave,
+    onSave,
     onRevealLine,
   }: {
     result: ParsePreviewResponse | null;
     error: string | null;
     canSave: boolean;
+    onSave?: () => void;
     onRevealLine?: (line: number) => void;
   }) => (
     <>
@@ -63,7 +66,7 @@ vi.mock("@/features/strategy/components/new/parse-result-panel", () => ({
           </button>
         ) : null,
       )}
-      <button type="button" disabled={!canSave}>
+      <button type="button" disabled={!canSave} onClick={onSave}>
         판정 저장
       </button>
     </>
@@ -72,10 +75,12 @@ vi.mock("@/features/strategy/components/new/parse-result-panel", () => ({
 vi.mock("@/features/strategy/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/features/strategy/api")>()),
   parseStrategy: vi.fn(),
+  createStrategy: vi.fn(),
 }));
 import { NewStrategyWizard } from "@/features/strategy/components/new/new-strategy-wizard";
 
 const parseMock = vi.mocked(parseStrategy);
+const createMock = vi.mocked(createStrategy);
 const valid = ParsePreviewResponseSchema.parse({ status: "ok", pine_version: "v5" });
 const invalid = ParsePreviewResponseSchema.parse({
   status: "error",
@@ -113,6 +118,8 @@ beforeEach(() => {
     value: scrollIntoView,
   });
   parseMock.mockReset();
+  createMock.mockReset();
+  router.push.mockReset();
   localStorage.clear();
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 });
@@ -135,6 +142,22 @@ function renderWizard() {
   );
   fireEvent.change(screen.getByLabelText("전략 이름"), { target: { value: "검증 전략" } });
 }
+
+describe("새 전략 — 저장 직후 이동", () => {
+  it("[BL-891] 저장하면 그 전략을 고른 백테스트 폼으로 간다", async () => {
+    parseMock.mockResolvedValue(valid);
+    createMock.mockResolvedValue({ id: "s-1", name: "검증 전략" } as Awaited<
+      ReturnType<typeof createStrategy>
+    >);
+    renderWizard();
+    await input("strategy('a')");
+    fireEvent.click(screen.getByRole("button", { name: "판정 저장" }));
+    await tick();
+    await tick();
+    expect(createMock).toHaveBeenCalledTimes(1);
+    expect(router.push).toHaveBeenCalledWith("/backtests/new?strategy_id=s-1");
+  });
+});
 
 describe("새 전략 — 현재 원문에 대한 파싱 판정", () => {
   it("leading blank line을 포함한 실제 요청 원문의 서버 행으로 이동한다", async () => {

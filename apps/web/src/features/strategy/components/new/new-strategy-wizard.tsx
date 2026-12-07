@@ -127,9 +127,18 @@ export function NewStrategyWizard() {
       {
         onSuccess: (data) => {
           clearWizardDraft(userId);
-          toast.success(`"${data.name}" 전략이 생성되었습니다`);
-          // Sprint 14 Phase A: webhook plaintext 1회 노출을 위해 편집 화면 webhook 컨텍스트로 진입.
-          router.push(`/strategies/${data.id}/edit?tab=webhook`);
+          // [BL-891] 저장 직후 다음 행동은 백테스트다. webhook secret 은 `useCreateStrategy` 가
+          // sessionStorage 에 30분 캐시하고, 그 뒤에는 편집 화면에서 회전해 다시 받는다 —
+          // 토스트의 버튼이 그 화면으로 가는 길을 남긴다.
+          toast.success(`"${data.name}" 전략이 생성되었습니다`, {
+            description: "Webhook secret 은 30분 동안 편집 화면에서 볼 수 있습니다.",
+            action: {
+              label: "Webhook 보기",
+              onClick: () => router.push(`/strategies/${data.id}/edit?tab=webhook`),
+            },
+            duration: 10_000,
+          });
+          router.push(`/backtests/new?strategy_id=${data.id}`);
         },
         onError: (err) => handleMutationError(err),
       },

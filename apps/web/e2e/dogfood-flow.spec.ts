@@ -23,7 +23,8 @@ test.describe("dogfood flow regression", () => {
   // 시나리오 1: Strategy create page 로드 + C 이식 단일 페이지 폼(기본 정보 / 파싱 결과) 보임
   // (Sprint 13 atomic webhook_secret create 의 entry point)
   //
-  // Deep e2e (form 작성 → submit → /strategies/{id}/edit?tab=webhook → plaintext 표시) 는
+  // Deep e2e (form 작성 → submit → /backtests/new?strategy_id={id} → 토스트 「Webhook 보기」 →
+  // /strategies/{id}/edit?tab=webhook → plaintext 표시) 는
   // 다음 sprint. 본 시나리오는 페이지 로드 + step 1 element 보임만 검증.
   test("strategy new page — C 이식 단일 페이지 폼 로드", async ({ page }) => {
     // 빈 strategies list — page server prefetch 가 200 OK 받도록

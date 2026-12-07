@@ -88,7 +88,7 @@ export const STRATEGY_EMPTY_REASON = {
 
 /** ADR-003 전체 미지원 정책. 화면마다 갈린 어휘를 하나로 잠근다. */
 export const UNSUPPORTED_POLICY_NOTE =
-  "미지원 함수가 하나라도 있으면 부분 실행 없이 전체를 지원되지 않음으로 처리합니다. 잘못된 결과를 내는 것보다 낫습니다.";
+  "미지원 항목이 하나라도 있으면 부분 실행 없이 전체를 지원되지 않음으로 처리합니다. 잘못된 결과를 내는 것보다 낫습니다.";
 
 /** 엔진 표기. ADR-011 상 "벡터화" 표기는 금지다. */
 export const ENGINE_LABEL = "pine_v2 · 바 단위 이벤트 루프";

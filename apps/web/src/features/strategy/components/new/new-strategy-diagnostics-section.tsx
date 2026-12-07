@@ -78,7 +78,7 @@ export function NewStrategyDiagnosticsSection({
             {LEXICON_LIST}
             <p className="state-note">
               <InfoIcon aria-hidden="true" />
-              미지원 함수가 하나라도 있으면 부분 실행 없이 전체를 지원되지 않음으로 처리합니다.
+              미지원 항목이 하나라도 있으면 부분 실행 없이 전체를 지원되지 않음으로 처리합니다.
             </p>
           </div>
         </article>

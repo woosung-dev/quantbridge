@@ -165,9 +165,9 @@ export function DiagnosticsStrip({ strategy }: { strategy: StrategyResponse }) {
               </div>
             </div>
             <div className="strip-col">
-              <p className="strip-col-title">미지원 함수</p>
+              <p className="strip-col-title">미지원 항목</p>
               {unsupportedCount === 0 ? (
-                <p className="strip-note">미지원 함수가 없습니다. 백테스트를 실행할 수 있습니다.</p>
+                <p className="strip-note">미지원 항목이 없습니다. 백테스트를 실행할 수 있습니다.</p>
               ) : (
                 <>
                   <ul className="unsupported">
@@ -275,7 +275,7 @@ export function DiagnosticsStrip({ strategy }: { strategy: StrategyResponse }) {
                   <span className="metric-value">{supportedCount}</span>
                 </div>
                 <div className="metric">
-                  <span className="metric-label">미지원 함수</span>
+                  <span className="metric-label">미지원 항목</span>
                   <span className="metric-value">{unsupportedCount}</span>
                 </div>
                 <div className="metric">

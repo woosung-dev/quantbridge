@@ -261,12 +261,12 @@ async function journeyB() {
   await page.waitForTimeout(400);
   await saveBtn.click();
   try {
-    await page.waitForURL(/\/strategies\/[0-9a-f-]+\/edit/, { timeout: 60_000 });
+    await page.waitForURL(/\/backtests\/new\?strategy_id=[0-9a-f-]+/, { timeout: 60_000 });
   } catch {
     await shot("b3-fail");
-    return die(`저장 후 편집 화면으로 안 갔다 (${page.url()})`);
+    return die(`저장 후 백테스트 폼으로 안 갔다 (${page.url()})`);
   }
-  const strategyId = (page.url().match(/strategies\/([0-9a-f-]+)\//) || [])[1] ?? null;
+  const strategyId = new URL(page.url()).searchParams.get("strategy_id");
   ev({ kind: "B3_saved", strategyId, url: page.url().replace(BASE, "") });
   await shot("b3-saved");
 

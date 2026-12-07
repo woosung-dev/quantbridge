@@ -102,7 +102,7 @@ export function GenerateWithAI({
 
           {result.is_runnable ? null : (
             <div data-testid="generate-blocked">
-              <p className="metric-group-title">지원하지 않는 함수가 있습니다</p>
+              <p className="metric-group-title">지원하지 않는 항목이 있습니다</p>
               <ul className="brief-list">
                 {result.unsupported.map((name) => (
                   <li className="mono" key={name}>
@@ -111,7 +111,7 @@ export function GenerateWithAI({
                 ))}
               </ul>
               <p className="strip-note">
-                미지원 함수가 하나라도 있으면 <strong>부분 실행하지 않습니다</strong>. 요청을 바꿔
+                미지원 항목이 하나라도 있으면 <strong>부분 실행하지 않습니다</strong>. 요청을 바꿔
                 다시 만들어 보세요.
               </p>
             </div>

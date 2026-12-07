@@ -28,10 +28,10 @@ function makeResult(overrides: Partial<ParsePreviewResponse> = {}): ParsePreview
 describe("ParseResultPanel — C 이식 시맨틱 구조", () => {
   afterEach(cleanup);
 
-  it("지원됨: .parse-kpi + chip done '지원됨' + 감지 함수 목록 + 저장 버튼", () => {
+  it("변환 가능: .parse-kpi + chip done '변환 가능' + 감지 함수 목록 + 저장 버튼", () => {
     render(<ParseResultPanel result={makeResult()} loading={false} canSave onSave={vi.fn()} />);
     expect(screen.getByTestId("parse-supported")).toBeTruthy();
-    expect(screen.getByText("지원됨").className).toBe("chip done");
+    expect(screen.getByText("변환 가능").className).toBe("chip done");
     expect(screen.getByText("ta.sma")).toBeTruthy();
     // 지원 판정 2/2 (functions_used 2, unsupported 0)
     expect(screen.getByText("2 / 2")).toBeTruthy();
@@ -93,7 +93,7 @@ describe("ParseResultPanel — C 이식 시맨틱 구조", () => {
     expect((screen.getByTestId("parse-save") as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it("미지원: state-box.failed + 미지원 함수 목록 + 전체 미지원 정책 문구", () => {
+  it("미지원: state-box.failed + 미지원 항목 목록 + 전체 미지원 정책 문구", () => {
     render(
       <ParseResultPanel
         result={makeResult({
@@ -108,10 +108,12 @@ describe("ParseResultPanel — C 이식 시맨틱 구조", () => {
     expect(box.className).toContain("state-box failed");
     expect(screen.getByText("request.security")).toBeVisible();
     expect(screen.getByText("request.security").closest("details")).toBeNull();
+    // [BL-891] unsupported_builtins 는 함수·속성·인자를 한 목록에 섞는다 — 「함수」라 부르지 않는다.
+    expect(screen.getByText("미지원 항목 1개를 찾았습니다.")).toBeVisible();
     expect(screen.getByText(/부분 실행 없이 전체를 지원되지 않음으로 처리/)).toBeTruthy();
   });
 
-  it("파싱은 됐어도 실행 불가 판정이면 지원됨 칩과 저장 버튼을 그리지 않는다", () => {
+  it("파싱은 됐어도 실행 불가 판정이면 변환 가능 칩과 저장 버튼을 그리지 않는다", () => {
     render(
       <ParseResultPanel
         result={makeResult({ unsupported_builtins: ["request.security"], is_runnable: false })}
@@ -120,7 +122,7 @@ describe("ParseResultPanel — C 이식 시맨틱 구조", () => {
       />,
     );
     expect(screen.getByTestId("parse-unsupported")).toBeTruthy();
-    expect(screen.queryByText("지원됨")).toBeNull();
+    expect(screen.queryByText("변환 가능")).toBeNull();
     expect(screen.queryByTestId("parse-save")).toBeNull();
   });
 
