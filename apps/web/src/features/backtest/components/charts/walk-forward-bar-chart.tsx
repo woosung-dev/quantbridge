@@ -65,7 +65,7 @@ export function WalkForwardBarChart({ result }: Props) {
       </p>
       <p className="mb-2 text-xs text-muted-foreground">
         열화 비율 = 학습 구간 평균 수익률 ÷ 검증 구간 평균 수익률. 1보다 크면 검증 구간 성과가 학습
-        구간보다 낮습니다. 두 평균이 모두 양수일 때만 읽을 수 있습니다.
+        구간보다 낮습니다.
       </p>
       <div ref={wrapperRef} className="h-80 w-full overflow-x-auto" style={{ minWidth: 0 }}>
         {hasWidth ? (
