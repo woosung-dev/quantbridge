@@ -62,6 +62,47 @@ function formatUsdt(v: number): string {
   return `${v.toLocaleString("en-US", { maximumFractionDigits: 2 })} USDT`;
 }
 
+const SIZING_SOURCE_LABEL = {
+  pine: "Pine 지정",
+  form: "수동 입력",
+  live: "Live 미러",
+  fallback: "기본값",
+} as const;
+
+// [BL-887] 주문 크기 한 행 — 값과 출처를 같이 적는다. 폼 요약(「20% · 자기자본 · Pine 지정」)과 같은 모양.
+// ★`sizing` 이 없는 실행은 「기록 없음」이다. 모르는 것을 기본값이라고 적지 않는다.
+function sizingRow(sizing: NonNullable<BacktestConfig>["sizing"]): AssumptionRow {
+  if (sizing == null) {
+    return {
+      label: "주문 크기",
+      value: "기록 없음",
+      title: "주문 크기의 출처를 기록하기 전에 돈 실행입니다.",
+      isDefault: false,
+    };
+  }
+  const source = SIZING_SOURCE_LABEL[sizing.source];
+  let size: string | null = null;
+  if (sizing.source === "live") {
+    size = sizing.live_position_size_pct != null ? `${sizing.live_position_size_pct}%` : null;
+  } else if (sizing.source === "fallback") {
+    size = "1 수량";
+  } else if (sizing.qty_value != null) {
+    if (sizing.qty_type === "strategy.percent_of_equity") size = `${sizing.qty_value}% · 자기자본`;
+    else if (sizing.qty_type === "strategy.cash") size = formatUsdt(sizing.qty_value);
+    else if (sizing.qty_type === "strategy.fixed") size = `${sizing.qty_value} 수량`;
+    else size = `${sizing.qty_value}`;
+  }
+  return {
+    label: "주문 크기",
+    value: size == null ? source : `${size} · ${source}`,
+    title:
+      sizing.source === "pine"
+        ? "Pine 코드의 strategy() 선언값으로 실행했습니다. 폼의 수동 입력보다 우선합니다."
+        : undefined,
+    isDefault: false,
+  };
+}
+
 function daysBetween(startIso: string, endIso: string): number | null {
   const s = new Date(startIso).getTime();
   const e = new Date(endIso).getTime();
@@ -168,6 +209,7 @@ export function AssumptionsCard({
       value: `${initialCapital.toLocaleString("en-US", { maximumFractionDigits: 0 })} USDT`,
       isDefault: false,
     },
+    sizingRow(config?.sizing),
   ];
   if (periodStart != null && periodEnd != null) {
     const d = daysBetween(periodStart, periodEnd);

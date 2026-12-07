@@ -489,6 +489,16 @@
               }
             ]
           },
+          "sizing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BacktestSizingOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "slippage": {
             "title": "Slippage",
             "type": "number"
@@ -1434,6 +1444,59 @@
           "error"
         ],
         "title": "BacktestProgressResponse",
+        "type": "object"
+      },
+      "BacktestSizingOut": {
+        "description": "[BL-887] 이 실행의 주문 크기가 **어디서 왔는가** — 가정 표 한 행의 데이터.\n\n제출 시점에 `_resolve_sizing_canonical` 이 정해 `backtests.config` 에 저장한 값 그대로다.\n★`qty_type` 은 Literal 이 아니라 `str` 이다 — Pine 선언은 3종 밖의 값일 수 있고,\n그 한 행 때문에 상세 조회가 500 이 되면 안 된다.",
+        "properties": {
+          "live_position_size_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Live Position Size Pct"
+          },
+          "qty_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qty Type"
+          },
+          "qty_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qty Value"
+          },
+          "source": {
+            "enum": [
+              "pine",
+              "form",
+              "live",
+              "fallback"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "title": "BacktestSizingOut",
         "type": "object"
       },
       "BacktestStatus": {
@@ -6483,6 +6546,25 @@
         "title": "PerSideMetricsOut",
         "type": "object"
       },
+      "PineDeclaredQty": {
+        "description": "Pine `strategy(default_qty_type=..., default_qty_value=...)` 선언 — 둘 다 있을 때만 만든다.",
+        "properties": {
+          "type": {
+            "title": "Type",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "type",
+          "value"
+        ],
+        "title": "PineDeclaredQty",
+        "type": "object"
+      },
       "PineVersion": {
         "enum": [
           "v4",
@@ -7241,6 +7323,16 @@
           "parse_status": {
             "$ref": "#/components/schemas/ParseStatus"
           },
+          "pine_declared_qty": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PineDeclaredQty"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "pine_source": {
             "title": "Pine Source",
             "type": "string"
@@ -7617,6 +7709,16 @@
           },
           "parse_status": {
             "$ref": "#/components/schemas/ParseStatus"
+          },
+          "pine_declared_qty": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PineDeclaredQty"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "pine_source": {
             "title": "Pine Source",

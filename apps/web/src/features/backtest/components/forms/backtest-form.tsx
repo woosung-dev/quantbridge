@@ -54,6 +54,8 @@ export function BacktestForm() {
     handleDatePreset,
     strategy,
     liveLeverage,
+    pineQtyType,
+    pineQtyValue,
     livePct,
     create,
   } = useBacktestForm();
@@ -440,6 +442,8 @@ export function BacktestForm() {
                   errors={errors}
                   liveLeverage={liveLeverage}
                   livePct={livePct}
+                  pineQtyType={pineQtyType}
+                  pineQtyValue={pineQtyValue}
                 />
 
                 <BacktestTradingSessionsFieldSet control={control} setValue={setValue} />
@@ -529,8 +533,11 @@ export function BacktestForm() {
                 period_end: watchedPeriodEnd,
                 initial_capital: watchedCapital,
                 position_size_pct: watchedPositionPct,
-                default_qty_type: watchedQtyType,
-                default_qty_value: watchedQtyValue,
+                // [BL-887] Pine 지정이면 요약도 실행에 쓰일 Pine 값을 적는다(폼 값 아님).
+                default_qty_type:
+                  sizingSource === "pine" ? (pineQtyType ?? undefined) : watchedQtyType,
+                default_qty_value:
+                  sizingSource === "pine" ? (pineQtyValue ?? undefined) : watchedQtyValue,
                 sizing_source: sizingSource,
                 leverage: watchedLeverage,
                 fees_pct: watchedFees,

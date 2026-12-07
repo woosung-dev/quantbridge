@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import math
 import secrets
 from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
@@ -47,6 +48,7 @@ from src.backtest.schemas import (
     BacktestDetail,
     BacktestMetricsOut,
     BacktestProgressResponse,
+    BacktestSizingOut,
     BacktestSummary,
     CreateBacktestRequest,
     EquityPoint,
@@ -1039,6 +1041,7 @@ class BacktestService:
             slippage=assumptions.slippage,
             include_funding=assumptions.include_funding,
             fill_timing=assumptions.fill_timing,
+            sizing=_sizing_out(cfg_dict),
         )
         if bt.status == BacktestStatus.COMPLETED:
             if bt.metrics:
@@ -1234,6 +1237,32 @@ def _resolve_sizing_canonical(
         qty_value=None,
         live_pct=None,
         basis="fallback_qty1",
+    )
+
+
+def _finite_float_or_none(raw: Any) -> float | None:
+    try:
+        value = float(raw)
+    except TypeError, ValueError:
+        return None
+    return value if math.isfinite(value) else None
+
+
+def _sizing_out(cfg_dict: dict[str, Any]) -> BacktestSizingOut | None:
+    """[BL-887] 저장된 사이징 출처를 응답 모양으로. **던지지 않는다** — 표시용이다.
+
+    ★키가 없는 옛 실행은 None(「기록 없음」)이다. `config_mapper` 는 엔진을 위해 그것을
+    `fallback` 으로 접지만, 화면이 그렇게 말하면 모르는 것을 아는 것처럼 적게 된다.
+    """
+    source = cfg_dict.get("sizing_source")
+    if source not in ("pine", "form", "live", "fallback"):
+        return None
+    qty_type = cfg_dict.get("default_qty_type")
+    return BacktestSizingOut(
+        source=source,
+        qty_type=qty_type if isinstance(qty_type, str) else None,
+        qty_value=_finite_float_or_none(cfg_dict.get("default_qty_value")),
+        live_position_size_pct=_finite_float_or_none(cfg_dict.get("live_position_size_pct")),
     )
 
 

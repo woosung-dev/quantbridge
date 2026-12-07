@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import math
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Literal
 from uuid import UUID
@@ -36,6 +37,7 @@ from src.strategy.pine_v2.coverage import analyze_coverage
 from src.strategy.pine_v2.parser_adapter import parse_to_ast
 from src.strategy.pine_v2.py_renderer import render_python
 from src.strategy.pine_v2.signal_extractor import SignalExtractor
+from src.strategy.pine_v2.sizing import extract_pine_default_qty
 from src.strategy.repository import StrategyRepository
 from src.strategy.schemas import (
     BriefArg,
@@ -46,6 +48,7 @@ from src.strategy.schemas import (
     LatestBacktestSummary,
     ParseError,
     ParsePreviewResponse,
+    PineDeclaredQty,
     PythonView,
     StrategyBriefResponse,
     StrategyCreateResponse,
@@ -201,6 +204,40 @@ def _extract_structure(
     return decl, inputs
 
 
+def _pine_declared_qty(source: str | None) -> PineDeclaredQty | None:
+    """[BL-887] 백테스트가 사이징 1순위로 쓸 Pine 선언. **실패는 조용히 None** 이다.
+
+    ★추출기는 `backtest/service.py` `_resolve_sizing_canonical` 과 **같은 함수**다 — 폼이 보는
+    판정과 실행이 쓰는 판정이 갈라지면 안 된다.
+    ★깨진·미지원 소스에서 추출기는 예외를 던진다. 상세 조회가 500 이 되면 안 되므로 삼킨다.
+    ★부분 선언(type 만 / value 만)은 None 이다 — 제출이 422(`PinePartialDeclaration`)로 거부하는
+    경우라 폼을 「Pine 지정」으로 바꾸면 안 된다.
+    """
+    if not isinstance(source, str):
+        return None  # code 전략 — Pine 선언이 없다.
+    try:
+        qty_type, qty_value = extract_pine_default_qty(source)
+    except Exception:
+        return None
+    if qty_type is None or qty_value is None or not math.isfinite(qty_value):
+        return None
+    return PineDeclaredQty(type=qty_type, value=qty_value)
+
+
+async def _to_response(strategy: Strategy) -> StrategyResponse:
+    """ORM → 상세 DTO. 상세·생성·수정·설정 수정 응답이 **같은 모양**이어야 한다 —
+    FE 가 생성·수정 응답을 상세 캐시에 그대로 쓴다(`features/strategy/hooks.ts` `setQueryData`).
+    AST 파스는 `_parse` 처럼 스레드로 뺀다. 파싱되는 소스는 생성·수정 때 `_parse` 가 이미
+    `parse_to_ast` 캐시(프로세스 L1 · 디스크 L2)에 넣어 둬 hit 다. ★파스 **실패**는 캐시되지
+    않는다 — 깨진 소스는 조회마다 다시 실패한다(38KB 소스 실측 3.4초). 저장된 `parse_status` 로
+    건너뛰지 않는 이유는 실행이 그 값을 안 보고 매번 파싱하기 때문이다(판정이 갈라진다).
+    """
+    declared = await asyncio.to_thread(_pine_declared_qty, strategy.pine_source)
+    response = StrategyResponse.model_validate(strategy)
+    response.pine_declared_qty = declared
+    return response
+
+
 def _render_python_view(source: str) -> PythonView | None:
     """[ADR-042] 읽기 전용 Python 뷰. **실패는 조용히 None** 이다.
 
@@ -349,7 +386,7 @@ class StrategyService:
             webhook_secret_plaintext = await self._secret_svc.issue(saved.id, commit=False)
 
         await self.repo.commit()  # strategy + webhook_secret 동일 트랜잭션 commit
-        base = StrategyResponse.model_validate(saved)
+        base = await _to_response(saved)
         return StrategyCreateResponse(
             **base.model_dump(),
             webhook_secret=webhook_secret_plaintext,
@@ -439,7 +476,7 @@ class StrategyService:
         if strategy is None:
             raise StrategyNotFoundError()
         legacy_pine_source(strategy)
-        return StrategyResponse.model_validate(strategy)
+        return await _to_response(strategy)
 
     async def brief(self, *, strategy_id: UUID, owner_id: UUID) -> StrategyBriefResponse:
         """[ADR-040] 백테스트 제출 **전에** 보는 결정론 브리핑.
@@ -554,7 +591,7 @@ class StrategyService:
 
         updated = await self.repo.update(strategy)
         await self.repo.commit()
-        return StrategyResponse.model_validate(updated)
+        return await _to_response(updated)
 
     async def update_settings(
         self,
@@ -577,7 +614,7 @@ class StrategyService:
         strategy.settings = settings.model_dump()
         updated = await self.repo.update(strategy)
         await self.repo.commit()  # LESSON-019 — broken bug 재발 방어 (Sprint 6/13/15-A 패턴)
-        return StrategyResponse.model_validate(updated)
+        return await _to_response(updated)
 
     async def delete(self, *, strategy_id: UUID, owner_id: UUID) -> None:
         strategy = await self.repo.find_by_id_and_owner(strategy_id, owner_id)

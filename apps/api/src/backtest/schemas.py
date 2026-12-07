@@ -435,6 +435,20 @@ class EquityPoint(BaseModel):
     value: DecimalStr
 
 
+class BacktestSizingOut(BaseModel):
+    """[BL-887] 이 실행의 주문 크기가 **어디서 왔는가** — 가정 표 한 행의 데이터.
+
+    제출 시점에 `_resolve_sizing_canonical` 이 정해 `backtests.config` 에 저장한 값 그대로다.
+    ★`qty_type` 은 Literal 이 아니라 `str` 이다 — Pine 선언은 3종 밖의 값일 수 있고,
+    그 한 행 때문에 상세 조회가 500 이 되면 안 된다.
+    """
+
+    source: Literal["pine", "form", "live", "fallback"]
+    qty_type: str | None = None
+    qty_value: float | None = None
+    live_position_size_pct: float | None = None
+
+
 class BacktestConfigOut(BaseModel):
     """PRD `backtests.config` JSONB 5 가정 — FE AssumptionsCard 노출용.
 
@@ -461,6 +475,8 @@ class BacktestConfigOut(BaseModel):
     include_funding: bool
     # TV parity — 시장가 체결 타이밍 (구 row = bar_close fallback).
     fill_timing: str = "bar_close"
+    # [BL-887] None = 기록 없음(이 키를 저장하기 전의 실행). fallback 으로 접지 않는다.
+    sizing: BacktestSizingOut | None = None
 
 
 class BacktestDetail(BacktestSummary):

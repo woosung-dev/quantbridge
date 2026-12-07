@@ -243,9 +243,9 @@ export const StrategySettingsSchema = z
   .strict();
 export type StrategySettings = z.infer<typeof StrategySettingsSchema>;
 
-// Sprint 38 BL-188 v3 D — Pine declaration optional. StrategyResponseSchema 가
-// strategy detail 응답의 pine_declared_qty 를 직접 보존해 form 이 4-state 의
-// "pine" tier 로 분기한다. BE 미emit 시 undefined.
+// Pine `strategy(default_qty_type=..., default_qty_value=...)` 선언. 백테스트 폼이 이 값으로
+// 「Pine 지정」 분기를 고른다. [BL-887] BE 는 상세·생성·수정 응답에 싣고, 둘 다 선언됐을 때만
+// 객체를 준다(미선언·부분 선언·못 읽는 소스 = null). 목록 응답에는 없다.
 export const PineDeclaredQtySchema = z.object({
   type: z.string().nullable().optional(),
   value: z.number().nullable().optional(),
@@ -265,7 +265,7 @@ export const StrategyResponseSchema = z.object({
   trading_sessions: z.array(z.string()).default([]),
   // Sprint 27 BL-137 — settings JSONB. null = unset (Live Session 시작 차단).
   settings: StrategySettingsSchema.nullable().optional(),
-  // Sprint 38 BL-188 v3 D — Pine declaration optional (BE emit 시 4-state pine tier).
+  // [BL-887] null = Pine 선언 없음. 목록 item 에는 키 자체가 없어 optional 이다.
   pine_declared_qty: PineDeclaredQtySchema.nullable().optional(),
   is_archived: z.boolean(),
   created_at: z.iso.datetime({ offset: true }),

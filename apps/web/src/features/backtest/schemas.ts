@@ -350,6 +350,17 @@ export const BacktestConfigSchema = z.object({
   include_funding: z.boolean().nullable().optional(),
   // TV parity — 체결 타이밍 (구 row = null → bar_close 취급).
   fill_timing: z.string().nullable().optional(),
+  // [BL-887] 이 실행의 주문 크기가 어디서 왔는가. null = 출처를 기록하기 전의 실행(「기록 없음」).
+  // ★느슨하게 받는다 — 표시용 한 행이 상세 응답 파싱을 죽이면 안 된다.
+  sizing: z
+    .object({
+      source: z.enum(["pine", "form", "live", "fallback"]),
+      qty_type: z.string().nullable().optional(),
+      qty_value: z.number().nullable().optional(),
+      live_position_size_pct: z.number().nullable().optional(),
+    })
+    .nullable()
+    .optional(),
 });
 export type BacktestConfig = z.infer<typeof BacktestConfigSchema>;
 

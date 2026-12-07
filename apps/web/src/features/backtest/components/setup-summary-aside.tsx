@@ -80,6 +80,15 @@ function summarizePositionSize(v: SetupSummaryValues): string {
   if (v.sizing_source === "live" && v.position_size_pct != null) {
     return `${v.position_size_pct}% · Live 미러`;
   }
+  const size = summarizeQty(v);
+  // [BL-887] Pine 지정이면 값의 출처를 같이 적는다 — 폼에서 고른 값이 아니다.
+  if (v.sizing_source === "pine") {
+    return size === EMPTY_CELL ? "Pine 지정" : `${size} · Pine 지정`;
+  }
+  return size;
+}
+
+function summarizeQty(v: SetupSummaryValues): string {
   if (v.default_qty_type === "strategy.percent_of_equity") {
     return `${v.default_qty_value ?? EMPTY_CELL}% · 자기자본`;
   }

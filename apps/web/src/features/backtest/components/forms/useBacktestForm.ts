@@ -186,7 +186,11 @@ export function useBacktestForm() {
   };
   const { data: strategy } = useStrategy(selectedStrategy || undefined);
 
-  const pineDeclared = Boolean(strategy?.pine_declared_qty?.type);
+  // [BL-887] type·value 가 **둘 다** 있을 때만 Pine 지정이다 — 실행 쪽 판정(`_resolve_sizing_canonical`)과 같다.
+  // Pine 값은 표시 전용이다. RHF 상태에 쓰지 않는다(전략을 바꾸면 수동 값으로 남는다).
+  const pineQtyType = strategy?.pine_declared_qty?.type ?? null;
+  const pineQtyValue = strategy?.pine_declared_qty?.value ?? null;
+  const pineDeclared = pineQtyType !== null && pineQtyValue !== null;
   const liveLeverage = strategy?.settings?.leverage ?? null;
   const livePct = strategy?.settings?.position_size_pct ?? null;
   const strategyId = strategy?.id ?? null;
@@ -234,6 +238,8 @@ export function useBacktestForm() {
     handleDatePreset,
     strategy,
     pineDeclared,
+    pineQtyType,
+    pineQtyValue,
     liveLeverage,
     livePct,
     create,

@@ -11,6 +11,7 @@ default 표시 (Sprint 30-α graceful degrade) → BE 응답 graceful upgrade
 DB 의존 없는 pure unit test — `_to_detail()` 은 Backtest dataclass 만
 입력으로 받는 순수 함수.
 """
+
 from __future__ import annotations
 
 from datetime import UTC, datetime
@@ -119,6 +120,7 @@ def test_to_detail_config_serialization_matches_fe_schema() -> None:
         "research_execution",
         "default_qty_type",
         "default_qty_value",
+        "sizing",
     }
     # 타입 정합 — number / boolean
     assert isinstance(dumped["leverage"], float)
@@ -175,3 +177,80 @@ def test_legacy_result_does_not_invent_code_policy() -> None:
     assert detail.config.execution_policy is None
     assert detail.config.default_qty_type is None
     assert detail.config.default_qty_value is None
+
+
+# --- [BL-887] 사이징 출처 — 가정 표 「주문 크기」 행의 데이터 -----------------
+
+
+def test_pine_sizing_source_is_served_with_declared_value() -> None:
+    """Pine 선언으로 돈 실행은 그 사실과 값을 응답에 싣는다."""
+    bt = _make_completed_bt()
+    bt.config = {
+        "sizing_source": "pine",
+        "default_qty_type": "strategy.percent_of_equity",
+        "default_qty_value": 20.0,
+        "live_position_size_pct": None,
+    }
+    detail = _make_service()._to_detail(bt)
+    assert detail.config is not None
+    assert detail.config.sizing is not None
+    assert detail.config.sizing.model_dump() == {
+        "source": "pine",
+        "qty_type": "strategy.percent_of_equity",
+        "qty_value": 20.0,
+        "live_position_size_pct": None,
+    }
+    # 기존 `default_qty_*` 게이트(코드 정책 전용)는 그대로다 — 새 필드만 더했다.
+    assert detail.config.default_qty_type is None
+    assert detail.config.default_qty_value is None
+
+
+def test_live_sizing_source_carries_position_size_pct() -> None:
+    bt = _make_completed_bt()
+    bt.config = {
+        "sizing_source": "live",
+        "default_qty_type": "strategy.percent_of_equity",
+        "default_qty_value": 30.0,
+        "live_position_size_pct": 30.0,
+    }
+    detail = _make_service()._to_detail(bt)
+    assert detail.config is not None
+    assert detail.config.sizing is not None
+    assert detail.config.sizing.source == "live"
+    assert detail.config.sizing.live_position_size_pct == 30.0
+
+
+def test_run_without_sizing_source_serves_none_not_fallback() -> None:
+    """키가 없는 옛 실행은 「기록 없음」(None)이다 — fallback 이라고 지어내지 않는다."""
+    bt = _make_completed_bt()
+    bt.config = {"default_qty_type": "strategy.fixed", "default_qty_value": 0.0}
+    detail = _make_service()._to_detail(bt)
+    assert detail.config is not None
+    assert detail.config.sizing is None
+
+    bt.config = None
+    detail = _make_service()._to_detail(bt)
+    assert detail.config is not None
+    assert detail.config.sizing is None
+
+
+def test_odd_stored_sizing_values_never_break_the_detail_response() -> None:
+    """표시용 한 행 때문에 상세 조회가 죽으면 안 된다."""
+    bt = _make_completed_bt()
+    bt.config = {
+        "sizing_source": "pine",
+        "default_qty_type": "strategy.something_new",
+        "default_qty_value": "not-a-number",
+        "live_position_size_pct": float("nan"),
+    }
+    detail = _make_service()._to_detail(bt)
+    assert detail.config is not None
+    assert detail.config.sizing is not None
+    assert detail.config.sizing.qty_type == "strategy.something_new"
+    assert detail.config.sizing.qty_value is None
+    assert detail.config.sizing.live_position_size_pct is None
+
+    bt.config = {"sizing_source": "who-knows"}
+    detail = _make_service()._to_detail(bt)
+    assert detail.config is not None
+    assert detail.config.sizing is None
