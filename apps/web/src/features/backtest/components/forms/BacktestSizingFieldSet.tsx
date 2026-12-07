@@ -25,7 +25,12 @@ interface BacktestSizingFieldSetProps {
   errors: FieldErrors<BacktestFormValues>;
   liveLeverage: number | null;
   livePct: number | null;
+  /** [BL-887] Pine 이 선언한 주문 크기 — `sizing_source === "pine"` 일 때 폼 값 대신 그대로 보여 준다. */
+  pineQtyType: string | null;
+  pineQtyValue: number | null;
 }
+
+const QTY_TYPE_VALUES = ["strategy.percent_of_equity", "strategy.cash", "strategy.fixed"];
 
 export function BacktestSizingFieldSet({
   control,
@@ -34,6 +39,8 @@ export function BacktestSizingFieldSet({
   errors,
   liveLeverage,
   livePct,
+  pineQtyType,
+  pineQtyValue,
 }: BacktestSizingFieldSetProps) {
   const sizingSource = useWatch({ control, name: "sizing_source" });
   const watchedQtyType = useWatch({ control, name: "default_qty_type" });
@@ -56,8 +63,8 @@ export function BacktestSizingFieldSet({
 
       {sizingSource === "pine" ? (
         <p className="field-hint">
-          Pine 코드가 <code>strategy(default_qty_type=...)</code> 를 명시했습니다. Pine 지정이 우선
-          적용되어 폼 입력은 비활성화됩니다.
+          Pine 코드가 <code>strategy(default_qty_type=...)</code> 로 주문 크기를 정했습니다. 실행은
+          아래 Pine 값으로 돌고, 이 폼에서는 바꿀 수 없습니다.
         </p>
       ) : sizingSource === "live_blocked_leverage" ? (
         <p className="field-hint">
@@ -122,6 +129,42 @@ export function BacktestSizingFieldSet({
             </p>
           ) : null}
         </div>
+      ) : sizingSource === "pine" ? (
+        // [BL-887] 표시 전용 — register 하지 않는다. 폼에 남은 수동 값(기본 10%)이 아니라 Pine 값을 보여 준다.
+        <div className="field-grid sizing-gap">
+          <div className="field">
+            <label className="field-label" htmlFor="default_qty_type">
+              주문 크기 기준
+            </label>
+            <select
+              className="select"
+              id="default_qty_type"
+              disabled
+              value={pineQtyType ?? ""}
+              data-testid="default-qty-type-select"
+            >
+              <option value="strategy.percent_of_equity">자기자본 비율</option>
+              <option value="strategy.cash">고정 금액 (USDT)</option>
+              <option value="strategy.fixed">고정 수량</option>
+              {pineQtyType !== null && !QTY_TYPE_VALUES.includes(pineQtyType) ? (
+                <option value={pineQtyType}>{pineQtyType}</option>
+              ) : null}
+            </select>
+          </div>
+          <div className="field">
+            <label className="field-label" htmlFor="default_qty_value">
+              값
+            </label>
+            <input
+              className="input mono"
+              id="default_qty_value"
+              type="number"
+              disabled
+              value={pineQtyValue ?? ""}
+              data-testid="default-qty-value-input"
+            />
+          </div>
+        </div>
       ) : (
         <div className="field-grid sizing-gap">
           <div className="field">
@@ -131,10 +174,9 @@ export function BacktestSizingFieldSet({
             <select
               className="select"
               id="default_qty_type"
-              disabled={sizingSource === "pine"}
               data-testid="default-qty-type-select"
               {...register("default_qty_type", {
-                required: sizingSource === "pine" ? false : "주문 크기 기준을 선택하세요",
+                required: "주문 크기 기준을 선택하세요",
               })}
             >
               <option value="strategy.percent_of_equity">자기자본 비율</option>
@@ -157,13 +199,11 @@ export function BacktestSizingFieldSet({
               type="number"
               step="any"
               min={0}
-              disabled={sizingSource === "pine"}
               data-testid="default-qty-value-input"
               {...register("default_qty_value", {
-                required: sizingSource === "pine" ? false : "주문 크기 값을 입력하세요",
+                required: "주문 크기 값을 입력하세요",
                 valueAsNumber: true,
-                validate: (v) =>
-                  sizingSource === "pine" || (Number.isFinite(v) && v > 0) || "양수여야 합니다",
+                validate: (v) => (Number.isFinite(v) && v > 0) || "양수여야 합니다",
               })}
             />
             {errors.default_qty_value ? (

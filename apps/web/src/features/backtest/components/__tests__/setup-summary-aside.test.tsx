@@ -97,6 +97,22 @@ describe("SetupSummaryAside — C 이식(W3-A)", () => {
     expect((screen.getByTestId("backtest-submit") as HTMLButtonElement).disabled).toBe(true);
   });
 
+  it("[BL-887] Pine 지정이면 값 옆에 출처를 적는다", () => {
+    render(
+      <SetupSummaryAside
+        formId="bt-form"
+        formValues={{
+          sizing_source: "pine",
+          default_qty_type: "strategy.percent_of_equity",
+          default_qty_value: 20,
+        }}
+      />,
+    );
+    expect(screen.getByTestId("summary-row-포지션 사이징")).toHaveTextContent(
+      "20% · 자기자본 · Pine 지정",
+    );
+  });
+
   it("검증 오류가 있으면 실행 전 경고 문구를 띄운다", () => {
     render(<SetupSummaryAside formId="bt-form" formValues={{}} errorCount={2} />);
     const warn = screen.getByTestId("summary-validation-warn");

@@ -99,6 +99,52 @@ describe("BacktestForm Live Settings mirror (BL-188 v3 B — 4-state)", () => {
     expect(qtyTypeSelect.disabled).toBe(true);
     const qtyValueInput = screen.getByTestId("default-qty-value-input") as HTMLInputElement;
     expect(qtyValueInput.disabled).toBe(true);
+    // [BL-887] 비활성 입력이 폼 기본값(자기자본 10%)이 아니라 **Pine 선언값**을 보여 준다.
+    expect(qtyTypeSelect.value).toBe("strategy.cash");
+    expect(qtyValueInput.value).toBe("5000");
+    expect(screen.getByTestId("summary-row-포지션 사이징")).toHaveTextContent(
+      "5,000 USDT · Pine 지정",
+    );
+  });
+
+  it("(1-b) [BL-887] 실제 BE 응답 모양 — 자기자본 20% 선언이 폼과 요약에 그대로 보인다", async () => {
+    // `GET /strategies/{id}` 실측: {"type":"strategy.percent_of_equity","value":20.0}
+    mockStrategyDetail = {
+      id: "abc",
+      trading_sessions: [],
+      settings: null,
+      pine_declared_qty: { type: "strategy.percent_of_equity", value: 20.0 },
+    };
+    await act(async () => {
+      render(<BacktestForm />);
+    });
+
+    expect(screen.getByTestId("live-settings-badge-pine")).toBeInTheDocument();
+    expect(screen.queryByTestId("sizing-source-select")).not.toBeInTheDocument();
+    expect((screen.getByTestId("default-qty-type-select") as HTMLSelectElement).value).toBe(
+      "strategy.percent_of_equity",
+    );
+    expect((screen.getByTestId("default-qty-value-input") as HTMLInputElement).value).toBe("20");
+    expect(screen.getByTestId("summary-row-포지션 사이징")).toHaveTextContent(
+      "20% · 자기자본 · Pine 지정",
+    );
+  });
+
+  it("(1-c) [BL-887] 미선언 응답(null)은 Pine 지정이 아니다 — 수동 입력이 그대로 살아 있다", async () => {
+    mockStrategyDetail = {
+      id: "abc",
+      trading_sessions: [],
+      settings: null,
+      pine_declared_qty: null,
+    };
+    await act(async () => {
+      render(<BacktestForm />);
+    });
+
+    expect(screen.queryByTestId("live-settings-badge-pine")).not.toBeInTheDocument();
+    expect((screen.getByTestId("default-qty-type-select") as HTMLSelectElement).disabled).toBe(
+      false,
+    );
   });
 
   it("(2) Live 1x 30% strategy → Live mirror 배지 + position_size_pct=30 prefill", async () => {

@@ -892,21 +892,6 @@ native SL은 별도 terminal-WS 전용이다. 통합 슬롯의 관련 검사 305
 
 ---
 
-### BL-887
-
-**Title:** 백테스트 폼이 「수동 입력 (폼 우선)」 10% 라고 보여 주는데 실행은 Pine 선언 사이징으로 돈다
-**Category:** Backend + Frontend / 표시 정합
-**Priority:** P2
-**출처:** 2026-12-07 로컬 실화면 점검(실행 `29bade08` — `backtests.config` 의 `sizing_source=pine · percent_of_equity 20.0`)
-
-**증상:** FE 는 전략 응답의 `pine_declared_qty` 로 「Pine 지정」 분기를 고르는데(`apps/web/src/features/backtest/components/forms/useBacktestForm.ts:189`) BE `apps/api/src` 에 그 필드가 0건이라 분기가 죽어 있다. 실행 우선순위는 Pine > 폼 수동 > Live > fallback(`apps/api/src/backtest/service.py:1115`)이라 결과 숫자는 맞고 **틀린 것은 폼의 말**이다. 리포트 본문에도 포지션 사이징 행이 없어 어느 쪽으로 돌았는지 화면에서 알 수 없다.
-**권장 접근:** 전략 응답에 선언 사이징을 싣거나 FE 분기를 지운다. 리포트 가정 표에 `sizing_source` 와 값을 한 행으로 넣는다.
-
-**상태:** 🔵 ACTIVE — 2026-12-07 등재, 미수리
-**트리거 판정:** 도래
-
----
-
 ### BL-888
 
 **Title:** 스트레스 테스트 화면의 라벨·포맷이 계산과 다르다 — 「CI 95%」는 p5~p95 · 낙폭 100% 가 `1`

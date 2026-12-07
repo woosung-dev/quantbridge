@@ -317,3 +317,56 @@ describe("AssumptionsCard — 엔진 경고 (2026-08-15 surface-truth · U8)", (
     expect(screen.queryByTestId("backtest-engine-warnings")).toBeNull();
   });
 });
+
+describe("AssumptionsCard 주문 크기 행 [BL-887]", () => {
+  it("Pine 선언으로 돈 실행은 값과 출처를 한 행에 적는다", () => {
+    render(
+      <AssumptionsCard
+        initialCapital={10000}
+        config={{
+          sizing: {
+            source: "pine",
+            qty_type: "strategy.percent_of_equity",
+            qty_value: 20,
+            live_position_size_pct: null,
+          },
+        }}
+      />,
+    );
+    expect(screen.getByText("주문 크기")).toBeInTheDocument();
+    expect(screen.getByText("20% · 자기자본 · Pine 지정")).toBeInTheDocument();
+  });
+
+  it("수동 입력·Live 미러·기본값도 출처를 적는다", () => {
+    const { rerender } = render(
+      <AssumptionsCard
+        initialCapital={10000}
+        config={{ sizing: { source: "form", qty_type: "strategy.cash", qty_value: 5000 } }}
+      />,
+    );
+    expect(screen.getByText("5,000 USDT · 수동 입력")).toBeInTheDocument();
+
+    rerender(
+      <AssumptionsCard
+        initialCapital={10000}
+        config={{ sizing: { source: "live", live_position_size_pct: 30 } }}
+      />,
+    );
+    expect(screen.getByText("30% · Live 미러")).toBeInTheDocument();
+
+    rerender(
+      <AssumptionsCard initialCapital={10000} config={{ sizing: { source: "fallback" } }} />,
+    );
+    expect(screen.getByText("1 수량 · 기본값")).toBeInTheDocument();
+  });
+
+  it("출처 기록이 없는 옛 실행은 「기록 없음」이다 — 기본값이라고 지어내지 않는다", () => {
+    const { rerender } = render(
+      <AssumptionsCard initialCapital={10000} config={{ fees: 0.0006, sizing: null }} />,
+    );
+    expect(screen.getByText("기록 없음")).toBeInTheDocument();
+
+    rerender(<AssumptionsCard initialCapital={10000} />);
+    expect(screen.getByText("기록 없음")).toBeInTheDocument();
+  });
+});

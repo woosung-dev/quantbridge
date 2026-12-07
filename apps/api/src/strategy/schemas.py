@@ -47,9 +47,7 @@ class UpdateStrategyRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     name: str | None = Field(default=None, min_length=1, max_length=120)
     description: str | None = Field(default=None, max_length=2000)
-    pine_source: str | None = Field(
-        default=None, min_length=1, max_length=MAX_PINE_SOURCE_CHARS
-    )
+    pine_source: str | None = Field(default=None, min_length=1, max_length=MAX_PINE_SOURCE_CHARS)
     timeframe: str | None = Field(default=None, max_length=16)
     symbol: str | None = Field(default=None, max_length=32)
     tags: list[str] | None = None
@@ -294,6 +292,14 @@ class StrategyListItem(BaseModel):
     lifecycle: StrategyLifecycle = StrategyLifecycle.draft
 
 
+class PineDeclaredQty(BaseModel):
+    """Pine `strategy(default_qty_type=..., default_qty_value=...)` 선언 — 둘 다 있을 때만 만든다."""
+
+    type: str
+    # ★JSON number 로 나간다. 문자열 Decimal 이면 FE zod 가 상세 응답 전체를 실패시킨다.
+    value: float
+
+
 class StrategyResponse(BaseModel):
     """상세 DTO — 전 필드 포함."""
 
@@ -311,6 +317,10 @@ class StrategyResponse(BaseModel):
     tags: list[str] = Field(default_factory=list)
     trading_sessions: list[str] = Field(default_factory=list)
     settings: dict[str, object] | None = None  # Sprint 26 (P3 #1)
+    # [BL-887] 백테스트 사이징 1순위(Pine > 폼 > Live > fallback)가 이 전략에서 걸리는지.
+    # None = 선언 없음 · 부분 선언(제출이 422 로 거부한다) · 소스를 못 읽음.
+    # ★ORM 속성이 아니다 — service 가 소스에서 계산해 채운다. 목록 DTO 에는 싣지 않는다(AST 파스).
+    pine_declared_qty: PineDeclaredQty | None = None
     is_archived: bool
     created_at: AwareDatetime
     updated_at: AwareDatetime
