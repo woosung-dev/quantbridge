@@ -25,9 +25,9 @@ const RESULT: MonteCarloResult = {
 describe("MonteCarloSummaryTable (BL-183)", () => {
   it("4 통계 row 라벨 표시", () => {
     render(<MonteCarloSummaryTable mcResult={RESULT} />);
-    expect(screen.getByText(/CI 95% 하한/)).toBeInTheDocument();
-    expect(screen.getByText(/CI 95% 상한/)).toBeInTheDocument();
-    expect(screen.getByText(/Median final equity/)).toBeInTheDocument();
+    expect(screen.getByText(/90% 구간 하한/)).toBeInTheDocument();
+    expect(screen.getByText(/90% 구간 상한/)).toBeInTheDocument();
+    expect(screen.getByText(/최종 자산 중앙값/)).toBeInTheDocument();
     expect(screen.getByText(/MDD p95/)).toBeInTheDocument();
   });
 
@@ -38,7 +38,7 @@ describe("MonteCarloSummaryTable (BL-183)", () => {
     const { container } = render(<MonteCarloSummaryTable mcResult={RESULT} />);
     const section = container.querySelector('[data-testid="monte-carlo-summary-table"]');
     expect(section).not.toBeNull();
-    expect(section?.getAttribute("aria-label")).toBe("Monte Carlo 요약 통계");
+    expect(section?.getAttribute("aria-label")).toBe("몬테카를로 요약 통계");
   });
 
   it("CI 하한/상한/median 은 천단위 콤마 + USDT 포맷 (소수점 2자리)", () => {
@@ -57,22 +57,22 @@ describe("MonteCarloSummaryTable (BL-183)", () => {
 
   it("samples 카운트가 표시된다 (참고 메타)", () => {
     render(<MonteCarloSummaryTable mcResult={RESULT} />);
-    expect(screen.getByText(/samples 1,000/)).toBeInTheDocument();
+    expect(screen.getByText(/시뮬레이션 1,000회/)).toBeInTheDocument();
   });
 
   it("mcResult=null 시 미실행 안내 표시", () => {
     render(<MonteCarloSummaryTable mcResult={null} />);
-    expect(screen.getByText(/Monte Carlo 미실행/)).toBeInTheDocument();
+    expect(screen.getByText(/몬테카를로 미실행/)).toBeInTheDocument();
   });
 
   it("mcResult=undefined 시 미실행 안내 표시", () => {
     render(<MonteCarloSummaryTable mcResult={undefined} />);
-    expect(screen.getByText(/Monte Carlo 미실행/)).toBeInTheDocument();
+    expect(screen.getByText(/몬테카를로 미실행/)).toBeInTheDocument();
   });
 
-  it("aria-label 'Monte Carlo 요약 통계' a11y 적용", () => {
+  it("aria-label '몬테카를로 요약 통계' a11y 적용", () => {
     render(<MonteCarloSummaryTable mcResult={RESULT} />);
-    expect(screen.getByLabelText("Monte Carlo 요약 통계")).toBeInTheDocument();
+    expect(screen.getByLabelText("몬테카를로 요약 통계")).toBeInTheDocument();
   });
 
   it("role='table' 로 테이블 시멘틱 노출", () => {

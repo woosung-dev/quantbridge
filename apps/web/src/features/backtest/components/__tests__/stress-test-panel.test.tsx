@@ -109,8 +109,8 @@ beforeEach(() => {
 describe("StressTestPanel", () => {
   it("renders run buttons and initial empty-state hint", () => {
     render(<StressTestPanel backtestId="abc" />);
-    expect(screen.getByRole("button", { name: /Monte Carlo/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Walk-Forward/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /몬테카를로/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /워크포워드/ })).toBeInTheDocument();
     expect(screen.getByText(/스트레스 테스트를 실행하세요/)).toBeInTheDocument();
   });
 
@@ -125,7 +125,7 @@ describe("StressTestPanel", () => {
 
   it("clicking Monte Carlo button calls mutation with correct body", () => {
     render(<StressTestPanel backtestId="abc12345-1111-4111-8111-111111111111" />);
-    fireEvent.click(screen.getByRole("button", { name: /Monte Carlo/ }));
+    fireEvent.click(screen.getByRole("button", { name: /몬테카를로/ }));
     expect(mcMutation.mutate).toHaveBeenCalledTimes(1);
     const firstCallArg = mcMutation.mutate.mock.calls[0]?.[0];
     expect(firstCallArg).toMatchObject({
@@ -136,7 +136,7 @@ describe("StressTestPanel", () => {
 
   it("clicking Walk-Forward button calls mutation with nested params", () => {
     render(<StressTestPanel backtestId="abc12345-1111-4111-8111-111111111111" />);
-    fireEvent.click(screen.getByRole("button", { name: /Walk-Forward/ }));
+    fireEvent.click(screen.getByRole("button", { name: /워크포워드/ }));
     expect(wfMutation.mutate).toHaveBeenCalledTimes(1);
     const firstCallArg = wfMutation.mutate.mock.calls[0]?.[0];
     expect(firstCallArg).toMatchObject({
@@ -152,7 +152,7 @@ describe("StressTestPanel", () => {
 
   it("Sprint 50: Cost Assumption Sensitivity 버튼 클릭 시 9-cell preset 호출", () => {
     render(<StressTestPanel backtestId="abc12345-1111-4111-8111-111111111111" />);
-    fireEvent.click(screen.getByRole("button", { name: /Cost Assumption/ }));
+    fireEvent.click(screen.getByRole("button", { name: /비용 가정 민감도/ }));
     expect(caMutation.mutate).toHaveBeenCalledTimes(1);
     const arg = caMutation.mutate.mock.calls[0]?.[0];
     expect(arg.backtest_id).toBe("abc12345-1111-4111-8111-111111111111");
@@ -165,7 +165,7 @@ describe("StressTestPanel", () => {
   //   유지해야 한다. 「기본값 포함」과 「상단 보존」은 양립 가능하므로 둘 다 단언한다.
   it("BL-730: 격자가 종전 상단(0.002 / 0.001)을 유지한다", () => {
     render(<StressTestPanel backtestId="abc12345-1111-4111-8111-111111111111" />);
-    fireEvent.click(screen.getByRole("button", { name: /Cost Assumption/ }));
+    fireEvent.click(screen.getByRole("button", { name: /비용 가정 민감도/ }));
     const grid = caMutation.mutate.mock.calls[0]?.[0].params.param_grid;
     expect(grid.fees).toContain("0.002");
     expect(grid.slippage).toContain("0.001");
@@ -177,7 +177,7 @@ describe("StressTestPanel", () => {
   //   상수를 import 해서 재므로 기본값이 또 바뀌어도 이 계약은 살아 있다.
   it("BL-730: 비용 민감도 격자에 **현재 기본값**이 들어 있다", () => {
     render(<StressTestPanel backtestId="abc12345-1111-4111-8111-111111111111" />);
-    fireEvent.click(screen.getByRole("button", { name: /Cost Assumption/ }));
+    fireEvent.click(screen.getByRole("button", { name: /비용 가정 민감도/ }));
     const grid = caMutation.mutate.mock.calls[0]?.[0].params.param_grid;
     expect(grid.fees).toContain(String(DEFAULT_FEES_PCT));
     expect(grid.slippage).toContain(String(DEFAULT_SLIPPAGE_PCT));
@@ -218,7 +218,7 @@ describe("StressTestPanel", () => {
     };
 
     render(<StressTestPanel backtestId="abc12345-1111-4111-8111-111111111111" />);
-    fireEvent.click(screen.getByRole("button", { name: /Monte Carlo/ }));
+    fireEvent.click(screen.getByRole("button", { name: /몬테카를로/ }));
     act(() => {
       lastMcOpts?.onSuccess?.({
         stress_test_id: "11111111-1111-4111-8111-111111111111",
@@ -226,8 +226,8 @@ describe("StressTestPanel", () => {
     });
 
     // BL-183: 숫자 요약표 노출 (책임 분리 신규 컴포넌트).
-    expect(screen.getByLabelText("Monte Carlo 요약 통계")).toBeInTheDocument();
-    expect(screen.getByText(/CI 95% 하한/)).toBeInTheDocument();
+    expect(screen.getByLabelText("몬테카를로 요약 통계")).toBeInTheDocument();
+    expect(screen.getByText(/90% 구간 하한/)).toBeInTheDocument();
     expect(screen.getByText(/MDD p95/)).toBeInTheDocument();
     // fan chart 도 같이 렌더 (책임 분리 유지 검증).
     // jsdom 환경 → placeholder branch (aria-busy="true"). 존재만 확인.
@@ -264,7 +264,7 @@ describe("StressTestPanel", () => {
     render(<StressTestPanel backtestId="abc12345-1111-4111-8111-111111111111" />);
 
     expect(requestedStressTestId).toBe(latestStressTest.id);
-    expect(screen.getByLabelText("Monte Carlo 요약 통계")).toBeInTheDocument();
+    expect(screen.getByLabelText("몬테카를로 요약 통계")).toBeInTheDocument();
   });
 
   it("running 상태에서 실행 버튼이 disabled 된다 + '실행 중' 텍스트 표시", () => {
@@ -287,7 +287,7 @@ describe("StressTestPanel", () => {
 
     // 실제 플로우 재현: click → mutation onSuccess → setActiveStressTestId →
     // polling (running) 으로 전환. 이후 panel 은 running UI + disabled 버튼을 보여야 함.
-    fireEvent.click(screen.getByRole("button", { name: /Monte Carlo/ }));
+    fireEvent.click(screen.getByRole("button", { name: /몬테카를로/ }));
     act(() => {
       lastMcOpts?.onSuccess?.({
         stress_test_id: "11111111-1111-4111-8111-111111111111",
@@ -295,8 +295,8 @@ describe("StressTestPanel", () => {
     });
 
     // FIX-C1: polling 중복 클릭 방지 — 두 버튼 모두 disabled.
-    const mcBtn = screen.getByRole("button", { name: /Monte Carlo/ });
-    const wfBtn = screen.getByRole("button", { name: /Walk-Forward/ });
+    const mcBtn = screen.getByRole("button", { name: /몬테카를로/ });
+    const wfBtn = screen.getByRole("button", { name: /워크포워드/ });
     expect(mcBtn).toBeDisabled();
     expect(wfBtn).toBeDisabled();
 
@@ -310,10 +310,10 @@ describe("StressTestPanel", () => {
     // 초기 form 미표시
     expect(screen.queryByTestId("param-stability-form")).not.toBeInTheDocument();
     // 버튼 클릭 → form 표시
-    fireEvent.click(screen.getByRole("button", { name: "Param Stability 실행" }));
+    fireEvent.click(screen.getByRole("button", { name: "파라미터 안정성 실행" }));
     expect(screen.getByTestId("param-stability-form")).toBeInTheDocument();
     // form 제출 → mutation 호출
-    fireEvent.click(screen.getByRole("button", { name: "Param Stability 실행" }));
+    fireEvent.click(screen.getByRole("button", { name: "파라미터 안정성 실행" }));
     // 첫 번째는 panel 버튼이지만 form 내부 submit 버튼도 같은 라벨 → 같은 form 의 submit 버튼이 호출됨
     // 정확한 검증: 4 개 button (panel 4 + form 2 = 6) 중 form submit 만 mutation 호출
     expect(psMutation.mutate).toHaveBeenCalled();
@@ -327,7 +327,7 @@ describe("StressTestPanel", () => {
 
   it("psMutation onSuccess → activeStressTestId 설정 + form 자동 닫힘", () => {
     render(<StressTestPanel backtestId="abc12345-1111-4111-8111-111111111111" />);
-    fireEvent.click(screen.getByRole("button", { name: "Param Stability 실행" }));
+    fireEvent.click(screen.getByRole("button", { name: "파라미터 안정성 실행" }));
     expect(screen.getByTestId("param-stability-form")).toBeInTheDocument();
 
     act(() => {
@@ -371,7 +371,7 @@ describe("StressTestPanel", () => {
     };
 
     render(<StressTestPanel backtestId="abc12345-1111-4111-8111-111111111111" />);
-    fireEvent.click(screen.getByRole("button", { name: "Param Stability 실행" }));
+    fireEvent.click(screen.getByRole("button", { name: "파라미터 안정성 실행" }));
     act(() => {
       lastPsOpts?.onSuccess?.({
         stress_test_id: "22222222-2222-4222-8222-222222222222",

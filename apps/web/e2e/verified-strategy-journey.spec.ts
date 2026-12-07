@@ -95,7 +95,7 @@ for (const candidate of candidates) {
       },
       { timeout: 120_000 },
     );
-    await page.getByRole("button", { name: "Monte Carlo 실행", exact: true }).click();
+    await page.getByRole("button", { name: "몬테카를로 실행", exact: true }).click();
     const stress = StressTestDetailSchema.parse(await (await mcResponse).json());
     expect(stress.status, stress.error ?? "스트레스 테스트 완료").toBe("completed");
     await expect(page.getByTestId("monte-carlo-summary-table")).toBeVisible();

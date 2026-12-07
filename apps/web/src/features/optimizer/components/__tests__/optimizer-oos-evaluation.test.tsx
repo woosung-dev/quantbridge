@@ -148,7 +148,7 @@ describe("OptimizerOosEvaluation (true WFO)", () => {
       lastWfOpts?.onSuccess?.({ stress_test_id: STRESS_ID });
     });
     expect(screen.getByText(/각 fold 재최적화됨/)).toBeInTheDocument();
-    expect(screen.getByText(/Degradation ratio/)).toBeInTheDocument();
+    expect(screen.getByText(/열화 비율 4\.00/)).toBeInTheDocument();
     // fold별 재최적화 파라미터 노출 (drift = fragility 정직 신호).
     expect(screen.getByText(/emaPeriod=7/)).toBeInTheDocument();
   });

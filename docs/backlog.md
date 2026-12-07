@@ -917,7 +917,7 @@ native SL은 별도 terminal-WS 전용이다. 통합 슬롯의 관련 검사 305
 **증상:** ⑴ 몬테카를로 「CI 95%」가 실제로는 5~95 백분위(90% 구간)다(`apps/api/src/stress_test/engine/monte_carlo.py:99-100`). ⑵ 「최대 낙폭 (P95) 1 / 평균 1」 — 비율이 포맷 없이 나온다. ⑶ 샤프가 안 나온 실행에서 비용 민감도 표 전 셀이 「▲ 0.00」이다 `[확인 필요 — null 이 0 으로 접히는 지점 미확정]`. ⑷ 워크포워드 「열화 비율」에 읽는 법이 없다. ⑸ 버튼·라벨에 영어가 남았다(「Monte Carlo 실행」 · 「samples 1,000」 · 「degenerate cell」).
 **권장 접근:** ⑴ 은 라벨을 「90% 구간(5~95 백분위)」으로 바꾸는 한 줄이다 — 먼저 한다. ⑶ 은 값이 없으면 `EMPTY_CELL` 과 마커 없음.
 
-**상태:** 🔵 ACTIVE — 2026-12-07 등재, 미수리
+**상태:** 🟡 PARTIAL — ⑴⑵⑷⑸ 와 ⑶ 의 표시는 고쳤다(2026-12-07 `fix/bl888-stress-labels`). **남은 것은 ⑶ 의 원인뿐이다** — null 이 0 으로 접히는 곳은 BE 다. 엔진 `sharpe_ratio()` 는 계산 불가일 때 `(0, "unavailable…")` 를 돌려주고(`backtest/engine/metrics.py`), `stress_test/engine/cost_assumption_sensitivity.py`·`param_stability.py` 의 `_cell_runner` 가 convention 을 버린 채 0 을 그대로 넘긴다. 그래서 `grid_result.py` 의 `sharpe is None` 분기는 거래가 있으면 닿지 않는다. 화면은 이제 0 에 ▲/▼ 를 붙이지 않지만, 「계산 불가」와 「진짜 0」은 아직 구분하지 못한다. [BL-740] 이 convention 을 `result_jsonb` 에 싣는 일과 같다
 **트리거 판정:** 도래
 
 ---

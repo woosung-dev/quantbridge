@@ -21,7 +21,7 @@ function makeFold(index: number): WalkForwardFold {
 }
 
 describe("WalkForwardBarChart", () => {
-  it("shows 'N/A' when valid_positive_regime is false", () => {
+  it("shows '해석 불가' when valid_positive_regime is false", () => {
     const result: WalkForwardResult = {
       folds: [makeFold(0), makeFold(1)],
       aggregate_oos_return: -0.05,
@@ -33,7 +33,7 @@ describe("WalkForwardBarChart", () => {
       degenerate_folds_skipped: 0,
     };
     render(<WalkForwardBarChart result={result} />);
-    expect(screen.getByText(/N\/A/)).toBeInTheDocument();
+    expect(screen.getByText(/해석 불가/)).toBeInTheDocument();
   });
 
   it("shows degradation_ratio when valid_positive_regime=true", () => {
@@ -48,7 +48,7 @@ describe("WalkForwardBarChart", () => {
       degenerate_folds_skipped: 0,
     };
     render(<WalkForwardBarChart result={result} />);
-    expect(screen.getByText(/Degradation ratio \(IS\/OOS\): 1\.5/)).toBeInTheDocument();
+    expect(screen.getByText(/열화 비율 1\.50/)).toBeInTheDocument();
   });
 
   it("shows truncation message when was_truncated=true", () => {
@@ -63,7 +63,7 @@ describe("WalkForwardBarChart", () => {
       degenerate_folds_skipped: 0,
     };
     render(<WalkForwardBarChart result={result} />);
-    expect(screen.getByText(/3\/10 folds/)).toBeInTheDocument();
+    expect(screen.getByText(/전체 10개 폴드 중 3개 표시/)).toBeInTheDocument();
   });
 
   it("shows empty state when folds array is empty", () => {
@@ -78,6 +78,6 @@ describe("WalkForwardBarChart", () => {
       degenerate_folds_skipped: 0,
     };
     render(<WalkForwardBarChart result={result} />);
-    expect(screen.getByText(/fold 데이터가 없습니다/)).toBeInTheDocument();
+    expect(screen.getByText(/워크포워드 폴드 데이터가 없습니다/)).toBeInTheDocument();
   });
 });

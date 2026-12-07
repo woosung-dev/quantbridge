@@ -30,6 +30,7 @@ import { ParamStabilityHeatmap } from "@/features/backtest/components/charts/par
 import { StressTestHistoryTable } from "@/features/backtest/components/stress-test-history-table";
 import { WalkForwardBarChart } from "@/features/backtest/components/charts/walk-forward-bar-chart";
 import { DEFAULT_FEES_PCT, DEFAULT_SLIPPAGE_PCT } from "@/features/backtest/cost-defaults";
+import { STRESS_TEST_KIND_LABEL } from "@/features/backtest/labels";
 import { describeApiError } from "@/lib/api-client";
 
 interface Props {
@@ -42,23 +43,28 @@ export function StressTestPanel({ backtestId }: Props) {
 
   const mcMutation = useCreateMonteCarlo({
     onSuccess: (created) => setActiveStressTestId(created.stress_test_id),
-    onError: (err) => toast.error(`Monte Carlo 실행 실패: ${describeApiError(err)}`),
+    onError: (err) =>
+      toast.error(`${STRESS_TEST_KIND_LABEL.monte_carlo} 실행 실패: ${describeApiError(err)}`),
   });
   const wfMutation = useCreateWalkForward({
     onSuccess: (created) => setActiveStressTestId(created.stress_test_id),
-    onError: (err) => toast.error(`Walk-Forward 실행 실패: ${describeApiError(err)}`),
+    onError: (err) =>
+      toast.error(`${STRESS_TEST_KIND_LABEL.walk_forward} 실행 실패: ${describeApiError(err)}`),
   });
   const caMutation = useCreateCostAssumption({
     onSuccess: (created) => setActiveStressTestId(created.stress_test_id),
     onError: (err) =>
-      toast.error(`Cost Assumption Sensitivity 실행 실패: ${describeApiError(err)}`),
+      toast.error(
+        `${STRESS_TEST_KIND_LABEL.cost_assumption_sensitivity} 실행 실패: ${describeApiError(err)}`,
+      ),
   });
   const psMutation = useCreateParamStability({
     onSuccess: (created) => {
       setActiveStressTestId(created.stress_test_id);
       setShowParamStabilityForm(false);
     },
-    onError: (err) => toast.error(`Param Stability 실행 실패: ${describeApiError(err)}`),
+    onError: (err) =>
+      toast.error(`${STRESS_TEST_KIND_LABEL.param_stability} 실행 실패: ${describeApiError(err)}`),
   });
   // [BL-414] 이력 전체를 가져온다. BE 가 created_at 내림차순으로 주므로 items[0] 이 최신이고,
   // 사용자가 행을 고르지 않았을 때 그것이 상세 패널의 기본값이다 (종전 동작 유지).
@@ -122,28 +128,28 @@ export function StressTestPanel({ backtestId }: Props) {
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2">
         <Button onClick={handleRunMonteCarlo} disabled={isAnyMutationPending || isStressTestActive}>
-          Monte Carlo 실행
+          {STRESS_TEST_KIND_LABEL.monte_carlo} 실행
         </Button>
         <Button
           variant="outline"
           onClick={handleRunWalkForward}
           disabled={isAnyMutationPending || isStressTestActive}
         >
-          Walk-Forward 실행
+          {STRESS_TEST_KIND_LABEL.walk_forward} 실행
         </Button>
         <Button
           variant="outline"
           onClick={handleRunCostAssumption}
           disabled={isAnyMutationPending || isStressTestActive}
         >
-          Cost Assumption Sensitivity 실행
+          {STRESS_TEST_KIND_LABEL.cost_assumption_sensitivity} 실행
         </Button>
         <Button
           variant="outline"
           onClick={() => setShowParamStabilityForm((v) => !v)}
           disabled={isAnyMutationPending || isStressTestActive}
         >
-          {showParamStabilityForm ? "Param Stability 닫기" : "Param Stability 실행"}
+          {STRESS_TEST_KIND_LABEL.param_stability} {showParamStabilityForm ? "닫기" : "실행"}
         </Button>
       </div>
 
@@ -223,7 +229,7 @@ export function StressTestPanel({ backtestId }: Props) {
 
           {stress.isError ? (
             <p className="text-sm text-destructive">
-              상세 로드 실패: {stress.error ? describeApiError(stress.error) : "unknown"}
+              상세 로드 실패: {stress.error ? describeApiError(stress.error) : "알 수 없는 오류"}
             </p>
           ) : null}
         </div>

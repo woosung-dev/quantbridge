@@ -12,8 +12,8 @@ const RESULT: MonteCarloResult = {
   ci_lower_95: 9500,
   ci_upper_95: 11000,
   median_final_equity: 10500,
-  max_drawdown_mean: -500,
-  max_drawdown_p95: -1200,
+  max_drawdown_mean: 0.08,
+  max_drawdown_p95: 0.1523,
   equity_percentiles: {
     "5": [10000, 9800, 9500],
     "25": [10000, 10000, 9900],
@@ -24,13 +24,13 @@ const RESULT: MonteCarloResult = {
 };
 
 describe("MonteCarloFanChart — Sprint 43 W10 prototype 02 summary cards", () => {
-  it("3개 요약 카드 (신뢰구간 95% / 중앙값 / 최대 낙폭 p95) 가 표시된다", () => {
+  it("3개 요약 카드 (90% 구간 / 중앙값 / 최대 낙폭 p95) 가 표시된다", () => {
     render(<MonteCarloFanChart result={RESULT} />);
 
     const summary = screen.getByTestId("mc-summary-cards");
     expect(summary).toBeInTheDocument();
 
-    expect(screen.getByText("신뢰구간 95%")).toBeInTheDocument();
+    expect(screen.getByText("90% 구간 (5~95 백분위)")).toBeInTheDocument();
     expect(screen.getByText("중앙값 최종 자산")).toBeInTheDocument();
     expect(screen.getByText("최대 낙폭 (p95)")).toBeInTheDocument();
   });
@@ -47,7 +47,7 @@ describe("MonteCarloFanChart — Sprint 43 W10 prototype 02 summary cards", () =
 
     // 3번째 카드 = MDD. font-mono value 노드에 destructive 색 클래스 포함.
     const valueNodes = container.querySelectorAll(".font-mono.text-lg");
-    const mddValue = Array.from(valueNodes).find((n) => (n.textContent ?? "").includes("-1,200"));
+    const mddValue = Array.from(valueNodes).find((n) => (n.textContent ?? "").includes("15.23%"));
     expect(mddValue?.className).toContain("var(--destructive)");
   });
 
@@ -55,6 +55,6 @@ describe("MonteCarloFanChart — Sprint 43 W10 prototype 02 summary cards", () =
     render(<MonteCarloFanChart result={{ ...RESULT, equity_percentiles: {} }} />);
 
     expect(screen.queryByTestId("mc-summary-cards")).not.toBeInTheDocument();
-    expect(screen.getByText(/Monte Carlo 데이터가 없습니다/)).toBeInTheDocument();
+    expect(screen.getByText(/몬테카를로 데이터가 없습니다/)).toBeInTheDocument();
   });
 });

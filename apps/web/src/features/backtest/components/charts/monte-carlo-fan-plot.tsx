@@ -33,7 +33,7 @@ export function MonteCarloFanPlot({ data }: { data: readonly FanDatum[] }) {
           dataKey="bar"
           tick={{ fontSize: 11 }}
           label={{
-            value: "Bar",
+            value: "봉",
             position: "insideBottom",
             offset: -8,
             style: { fontSize: 11 },
@@ -68,7 +68,7 @@ export function MonteCarloFanPlot({ data }: { data: readonly FanDatum[] }) {
           stroke="none"
           fill="var(--primary)"
           fillOpacity={0.15}
-          name="5%~95%"
+          name="5~95 백분위"
           isAnimationActive={false}
         />
         {/* 내측 밴드 p25~p75 */}
@@ -89,7 +89,7 @@ export function MonteCarloFanPlot({ data }: { data: readonly FanDatum[] }) {
           stroke="none"
           fill="var(--primary)"
           fillOpacity={0.35}
-          name="25%~75%"
+          name="25~75 백분위"
           isAnimationActive={false}
         />
         {/* 중앙값 */}
