@@ -18,7 +18,7 @@ describe("ParamStabilityForm (Sprint 52 BL-223)", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Param Stability 실행" }));
+    fireEvent.click(screen.getByRole("button", { name: "파라미터 안정성 실행" }));
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(onSubmit).toHaveBeenCalledWith({
       backtest_id: "bt-1",
@@ -45,7 +45,7 @@ describe("ParamStabilityForm (Sprint 52 BL-223)", () => {
     const var1NameInput = screen.getByLabelText("변수 1 변수명") as HTMLInputElement;
     fireEvent.change(var1NameInput, { target: { value: "rsiLen" } });
 
-    fireEvent.click(screen.getByRole("button", { name: "Param Stability 실행" }));
+    fireEvent.click(screen.getByRole("button", { name: "파라미터 안정성 실행" }));
     expect(onSubmit).toHaveBeenCalledWith({
       backtest_id: "bt-2",
       params: {
@@ -71,7 +71,7 @@ describe("ParamStabilityForm (Sprint 52 BL-223)", () => {
     fireEvent.change(var2NameInput, { target: { value: "emaPeriod" } });
 
     const submitBtn = screen.getByRole("button", {
-      name: "Param Stability 실행",
+      name: "파라미터 안정성 실행",
     }) as HTMLButtonElement;
     expect(submitBtn.disabled).toBe(true);
     expect(screen.getByText(/두 변수 이름은 서로 달라야 합니다/)).toBeInTheDocument();
@@ -122,7 +122,7 @@ describe("ParamStabilityForm (Sprint 52 BL-223)", () => {
     fireEvent.change(var1NameInput, { target: { value: "" } });
 
     const submitBtn = screen.getByRole("button", {
-      name: "Param Stability 실행",
+      name: "파라미터 안정성 실행",
     }) as HTMLButtonElement;
     expect(submitBtn.disabled).toBe(true);
   });

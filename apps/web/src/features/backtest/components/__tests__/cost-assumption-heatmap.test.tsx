@@ -41,8 +41,8 @@ describe("CostAssumptionHeatmap (Sprint 50)", () => {
 
   it("legend 에 ▲/▼ marker + degenerate 설명 표시 (codex P2#8 색맹 fallback)", () => {
     render(<CostAssumptionHeatmap result={makeResult()} />);
-    expect(screen.getByText(/양수 Sharpe/)).toBeInTheDocument();
-    expect(screen.getByText(/음수 Sharpe/)).toBeInTheDocument();
+    expect(screen.getByText(/양수 샤프/)).toBeInTheDocument();
+    expect(screen.getByText(/음수 샤프/)).toBeInTheDocument();
     expect(screen.getByText(/거래 0건/)).toBeInTheDocument();
   });
 
@@ -67,9 +67,18 @@ describe("CostAssumptionHeatmap (Sprint 50)", () => {
     expect(dashes.length).toBeGreaterThan(0);
   });
 
+  it("BL-888: 샤프 0 칸은 ▲/▼ 없이 숫자만 표시", () => {
+    const base = makeResult();
+    const cells = base.cells.map((c, i) => (i === 0 ? { ...c, sharpe: "0" } : c));
+    const { container } = render(<CostAssumptionHeatmap result={{ ...base, cells }} />);
+    const first = container.querySelectorAll("td[aria-label]")[0];
+    expect(first?.textContent).toContain("0.00");
+    expect(first?.textContent).not.toMatch(/[▲▼]/);
+  });
+
   it("table aria-label + 셀 aria-label (codex P2#8)", () => {
     render(<CostAssumptionHeatmap result={makeResult()} />);
-    const table = screen.getByLabelText("Cost Assumption Sensitivity heatmap");
+    const table = screen.getByLabelText("비용 가정 민감도 히트맵");
     expect(table).toBeInTheDocument();
     expect(table.tagName).toBe("TABLE");
     const labelledCells = table.querySelectorAll("td[aria-label]");

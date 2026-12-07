@@ -2,6 +2,8 @@
 "use client";
 
 import type { ParamStabilityResult } from "@/features/backtest/schemas";
+import { formatPercent } from "@/features/backtest/utils";
+import { EMPTY_CELL } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -9,9 +11,11 @@ interface Props {
 }
 
 // 색맹 fallback marker (Sprint 50 codex P2#8 패턴). Sharpe 부호 = 색만이 아닌 ▲/▼ 글리프로 구분.
+// [BL-888] 0 에는 방향이 없으므로 마커를 붙이지 않는다. 엔진은 샤프를 못 잰 실행도 0 으로 내고
+// 셀이 그 구분(convention)을 싣지 않아 「못 잼」과 「0」을 여기서는 가를 수 없다 = BL-740.
 function signMarkerFor(sharpe: number | null): string {
-  if (sharpe === null) return "";
-  return sharpe >= 0 ? "▲" : "▼";
+  if (sharpe === null || sharpe === 0) return "";
+  return sharpe > 0 ? "▲" : "▼";
 }
 
 export function ParamStabilityHeatmap({ result }: Props) {
@@ -38,14 +42,14 @@ export function ParamStabilityHeatmap({ result }: Props) {
       {/* Legend — 색만으로 부호를 전달하지 않도록 sign marker 명시 */}
       <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
         <span className="flex items-center gap-1">
-          <span className="text-success">▲</span> 양수 Sharpe
+          <span className="text-success">▲</span> 양수 샤프
         </span>
         <span className="flex items-center gap-1">
-          <span className="text-destructive">▼</span> 음수 Sharpe
+          <span className="text-destructive">▼</span> 음수 샤프
         </span>
-        <span>— 거래 0건 (degenerate cell)</span>
+        <span>— 거래 0건 (샤프 계산 불가)</span>
       </div>
-      <table className="border-collapse" aria-label="Param Stability heatmap">
+      <table className="border-collapse" aria-label="파라미터 안정성 히트맵">
         <thead>
           <tr>
             <th
@@ -71,8 +75,8 @@ export function ParamStabilityHeatmap({ result }: Props) {
                 const sharpeNum =
                   cell.is_degenerate || cell.sharpe === null ? null : Number(cell.sharpe);
                 const tooltip = cell.is_degenerate
-                  ? `${param1_name}=${v1}, ${param2_name}=${v2}\n거래 0건 (degenerate)`
-                  : `${param1_name}=${v1}, ${param2_name}=${v2}\nSharpe=${cell.sharpe ?? "—"}\nReturn=${cell.total_return}\nMDD=${cell.max_drawdown}\nTrades=${cell.num_trades}`;
+                  ? `${param1_name}=${v1}, ${param2_name}=${v2}\n거래 0건 (샤프 계산 불가)`
+                  : `${param1_name}=${v1}, ${param2_name}=${v2}\n샤프 ${cell.sharpe ?? EMPTY_CELL}\n총 수익률 ${formatPercent(Number(cell.total_return), 2)}\nMDD ${formatPercent(Number(cell.max_drawdown), 2)}\n거래 ${cell.num_trades}건`;
                 return (
                   <td
                     key={`${v1}-${v2}`}
@@ -89,7 +93,11 @@ export function ParamStabilityHeatmap({ result }: Props) {
                         "—"
                       ) : (
                         <>
-                          <span aria-hidden="true">{signMarkerFor(sharpeNum)}</span>{" "}
+                          {signMarkerFor(sharpeNum) ? (
+                            <>
+                              <span aria-hidden="true">{signMarkerFor(sharpeNum)}</span>{" "}
+                            </>
+                          ) : null}
                           {sharpeNum.toFixed(2)}
                         </>
                       )}
@@ -102,7 +110,7 @@ export function ParamStabilityHeatmap({ result }: Props) {
         </tbody>
       </table>
       <p className="text-xs text-muted-foreground">
-        Sharpe 값. 색 강도 = |Sharpe|. 부호는 ▲/▼ marker (색맹 fallback).
+        칸의 숫자는 샤프 지수입니다. 절댓값이 클수록 색이 진하고, 부호는 ▲/▼로도 표시합니다.
       </p>
     </div>
   );

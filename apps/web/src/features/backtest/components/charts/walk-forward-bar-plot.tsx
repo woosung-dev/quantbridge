@@ -32,7 +32,7 @@ export function WalkForwardBarPlot({ data }: { data: readonly WalkForwardBarDatu
           dataKey="fold"
           tick={{ fontSize: 11 }}
           label={{
-            value: "Fold",
+            value: "폴드",
             position: "insideBottom",
             offset: -8,
             style: { fontSize: 11, fill: "var(--text-muted)" },
@@ -64,18 +64,8 @@ export function WalkForwardBarPlot({ data }: { data: readonly WalkForwardBarDatu
         />
         <Legend verticalAlign="top" height={28} />
         {/* Sprint 43 W10 — prototype 02 정합. label 한국어 보강 + DESIGN.md var 색. */}
-        <Bar
-          dataKey="IS"
-          fill="var(--primary)"
-          name="In-sample (학습 구간)"
-          isAnimationActive={false}
-        />
-        <Bar
-          dataKey="OOS"
-          fill="var(--success)"
-          name="Out-of-sample (검증 구간)"
-          isAnimationActive={false}
-        />
+        <Bar dataKey="IS" fill="var(--primary)" name="학습 구간 (IS)" isAnimationActive={false} />
+        <Bar dataKey="OOS" fill="var(--success)" name="검증 구간 (OOS)" isAnimationActive={false} />
       </BarChart>
     </ResponsiveContainer>
   );

@@ -156,8 +156,8 @@ export const NEW_BACKTEST_LABEL = {
 } as const;
 
 /**
- * [BL-414] 스트레스 테스트 종류 4종. 실행 버튼 라벨은 영문 고유명(Monte Carlo 등)을
- * 쓰지만 이력 표는 한국어 열이라 여기서 한 번 한국어로 고정한다.
+ * [BL-414] 스트레스 테스트 종류 4종. 이력 표와 실행 버튼(「몬테카를로 실행」 등)이
+ * 이 한 벌을 같이 쓴다([BL-888]).
  */
 export const STRESS_TEST_KIND_LABEL: Record<StressTestKind, string> = {
   monte_carlo: "몬테카를로",

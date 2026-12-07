@@ -8,6 +8,7 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { STRESS_TEST_KIND_LABEL } from "@/features/backtest/labels";
 
 interface Props {
   backtestId: string;
@@ -65,8 +66,8 @@ export function ParamStabilityForm({ backtestId, onSubmit, isSubmitting, onCance
       className="space-y-3 rounded-lg border bg-muted/30 p-4"
     >
       <p className="text-sm text-muted-foreground">
-        Pine 전략의 <code>input.int</code> / <code>input.float</code> 변수 2개를 지정하면 9-cell
-        조합으로 실행됩니다. 변수명은 Pine 코드의 <code>strategyVar = input.int(...)</code> 좌변
+        Pine 전략의 <code>input.int</code> / <code>input.float</code> 변수 2개에 값을 3개씩 넣으면
+        9개 조합으로 실행됩니다. 변수명은 Pine 코드의 <code>strategyVar = input.int(...)</code> 좌변
         이름과 동일해야 합니다.
       </p>
       <ParamRow
@@ -85,7 +86,7 @@ export function ParamStabilityForm({ backtestId, onSubmit, isSubmitting, onCance
       />
       <div className="flex gap-2">
         <Button type="submit" disabled={isInvalid || isSubmitting}>
-          {isSubmitting ? "제출 중…" : "Param Stability 실행"}
+          {isSubmitting ? "제출 중…" : `${STRESS_TEST_KIND_LABEL.param_stability} 실행`}
         </Button>
         <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting}>
           취소

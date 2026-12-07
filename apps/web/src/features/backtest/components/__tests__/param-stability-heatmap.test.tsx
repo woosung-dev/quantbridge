@@ -39,8 +39,8 @@ describe("ParamStabilityHeatmap (Sprint 51 BL-220)", () => {
 
   it("legend 에 ▲/▼ marker + degenerate 설명 표시 (색맹 fallback)", () => {
     render(<ParamStabilityHeatmap result={makeResult()} />);
-    expect(screen.getByText(/양수 Sharpe/)).toBeInTheDocument();
-    expect(screen.getByText(/음수 Sharpe/)).toBeInTheDocument();
+    expect(screen.getByText(/양수 샤프/)).toBeInTheDocument();
+    expect(screen.getByText(/음수 샤프/)).toBeInTheDocument();
     expect(screen.getByText(/거래 0건/)).toBeInTheDocument();
   });
 
@@ -67,7 +67,7 @@ describe("ParamStabilityHeatmap (Sprint 51 BL-220)", () => {
 
   it("table aria-label + 셀 aria-label", () => {
     render(<ParamStabilityHeatmap result={makeResult()} />);
-    const table = screen.getByLabelText("Param Stability heatmap");
+    const table = screen.getByLabelText("파라미터 안정성 히트맵");
     expect(table).toBeInTheDocument();
     expect(table.tagName).toBe("TABLE");
     const labelledCells = table.querySelectorAll("td[aria-label]");

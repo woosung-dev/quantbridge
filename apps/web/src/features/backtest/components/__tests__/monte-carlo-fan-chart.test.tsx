@@ -35,7 +35,7 @@ const RESULT_3BARS: MonteCarloResult = {
 describe("MonteCarloFanChart", () => {
   it("renders empty-state when equity_percentiles is empty", () => {
     render(<MonteCarloFanChart result={RESULT_EMPTY} />);
-    expect(screen.getByText(/Monte Carlo 데이터가 없습니다/)).toBeInTheDocument();
+    expect(screen.getByText(/몬테카를로 데이터가 없습니다/)).toBeInTheDocument();
   });
 
   it("does not emit recharts width(-1) warning in jsdom (placeholder branch)", () => {

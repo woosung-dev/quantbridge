@@ -10,6 +10,7 @@ import { useMemo } from "react";
 import { useChartWidth } from "@/hooks/use-chart-width";
 
 import type { MonteCarloResult } from "@/features/backtest/schemas";
+import { formatPercent } from "@/features/backtest/utils";
 import type { FanDatum } from "@/features/backtest/components/charts/monte-carlo-fan-plot";
 
 // recharts plot 은 무거워서 지연 로딩 — 로딩 중엔 hasWidth 대기 placeholder 와 동일 형태.
@@ -64,12 +65,13 @@ export function MonteCarloFanChart({ result }: Props) {
   if (data.length === 0) {
     return (
       <div className="flex h-80 items-center justify-center text-sm text-muted-foreground">
-        Monte Carlo 데이터가 없습니다
+        몬테카를로 데이터가 없습니다
       </div>
     );
   }
 
-  // Sprint 43 W10 — prototype 02 정합. fan chart 위 요약 통계 카드 (CI 95% / median / MDD p95).
+  // Sprint 43 W10 — prototype 02 정합. fan chart 위 요약 통계 카드 (90% 구간 / median / MDD p95).
+  // [BL-888] `ci_*_95` 는 최종 자산의 5·95 백분위다(90% 구간). 낙폭은 0~1 비율이라 % 로 보인다.
   const summaryItems: ReadonlyArray<{
     label: string;
     value: string;
@@ -77,7 +79,7 @@ export function MonteCarloFanChart({ result }: Props) {
     helper: string;
   }> = [
     {
-      label: "신뢰구간 95%",
+      label: "90% 구간 (5~95 백분위)",
       value: `${result.ci_lower_95.toLocaleString()} ~ ${result.ci_upper_95.toLocaleString()}`,
       tone: "neutral",
       helper: `${result.samples.toLocaleString()} 회 시뮬레이션`,
@@ -86,13 +88,13 @@ export function MonteCarloFanChart({ result }: Props) {
       label: "중앙값 최종 자산",
       value: result.median_final_equity.toLocaleString(),
       tone: "neutral",
-      helper: "전체 시뮬레이션 median",
+      helper: "전체 시뮬레이션의 중앙값",
     },
     {
       label: "최대 낙폭 (p95)",
-      value: result.max_drawdown_p95.toLocaleString(),
+      value: formatPercent(result.max_drawdown_p95, 2),
       tone: "negative",
-      helper: `평균 ${result.max_drawdown_mean.toLocaleString()}`,
+      helper: `평균 ${formatPercent(result.max_drawdown_mean, 2)}`,
     },
   ];
 
