@@ -1,5 +1,5 @@
 //@version=5
-strategy("EMA Crossover Demo", overlay=true, initial_capital=10000)
+strategy("EMA Crossover Demo", overlay=true, initial_capital=10000, default_qty_type=strategy.percent_of_equity, default_qty_value=10)
 
 // 입력 파라미터
 fast_length = input.int(12, title="Fast EMA Length", minval=1)

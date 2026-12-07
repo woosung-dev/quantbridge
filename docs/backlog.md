@@ -930,9 +930,9 @@ native SL은 별도 terminal-WS 전용이다. 통합 슬롯의 관련 검사 305
 **출처:** 2026-12-07 로컬 실화면 점검(실행 `97aad34f` · `93c89ca1` 의 `sizing_source=fallback`)
 
 **증상:** ⑴ 온보딩 샘플 `ema-crossover.pine` 에 사이징 선언이 없어 fallback 수량 1.0 으로 돈다. 리포트 스스로 「실제로는 불가능한 결과」라 적고, 대시보드 「최근 수익률 −99.67%」가 첫 화면에 남는다. fallback 자체는 TradingView 기본(고정 1계약)과 같아 고칠 곳이 아니다. ⑵ 3단계 장식 패널의 「6mo · +18.4%」는 가짜 숫자다(실제 실행은 30일). ⑶ 실패 문구가 `OHLCV fetch failed: No fixture ... apps/api/data/fixtures/...` 로 내부 경로를 보인다. ⑷ 4단계 「최적화 실행」이 `/optimizer` 로 가며 방금 만든 전략·백테스트 맥락을 잃는다.
-**권장 접근:** 샘플에 `default_qty_type=strategy.percent_of_equity` 를 선언한다. 장식 숫자는 지운다. ⑶ 은 [BL-875] 의 매핑과 같은 자리다.
+**권장 접근:** ⑴⑵⑶ 은 2026-12-07 수리(샘플 자본 10% 선언 · 패널 「예시」/`30d` · 3단계 실패 문구). 남은 것은 ⑷ — `/optimizer` 는 쿼리로 백테스트를 받는 경로가 없다(`optimizer-page-view.tsx` 가 `useState("")` 로 시작). 받는 경로를 만든 뒤 4단계 링크에 `backtestId` 를 싣는다. ★⑶ 은 [BL-875] 의 `describeApiError` 자리가 아니었다(진행률의 `Backtest.error` 원문) — 같은 원문을 백테스트 상세(`backtest-detail-view.tsx` 의 실패 본문)가 아직 그대로 보인다.
 
-**상태:** 🔵 ACTIVE — 2026-12-07 등재, 미수리
+**상태:** 🟡 PARTIAL — 2026-12-07 ⑴⑵⑶ 수리, ⑷ 잔여
 **트리거 판정:** 도래
 
 ---

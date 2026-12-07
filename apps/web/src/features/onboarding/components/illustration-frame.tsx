@@ -13,6 +13,8 @@
 
 import { BRAND_PALETTE } from "@/lib/brand-palette";
 
+import { LOOKBACK_DAYS } from "./step-3-backtest";
+
 export type IllustrationVariant = "code" | "chart" | "trade" | "complete";
 
 export interface IllustrationFrameProps {
@@ -318,21 +320,21 @@ function ChartArt() {
           Equity Curve
         </text>
         <text x="36" y="94" fontFamily="var(--font-mono)" fontSize="9" fill="var(--text-muted)">
-          backtest · 6mo
+          backtest · {LOOKBACK_DAYS}d
         </text>
-        {/* P&L badge */}
+        {/* 배지 — [BL-889] 출처 없는 수익률(+18.4%) 대신 이 곡선이 예시임을 밝힌다. 중립 톤. */}
         <g transform="translate(196 70)">
-          <rect width="48" height="20" rx="10" fill="var(--success-subtle)" />
+          <rect width="48" height="20" rx="10" fill="var(--bg)" stroke="var(--border)" />
           <text
             x="24"
             y="14"
             textAnchor="middle"
-            fontFamily="var(--font-mono)"
+            fontFamily="var(--font-display)"
             fontSize="10"
             fontWeight="600"
-            fill="var(--bullish)"
+            fill="var(--text-muted)"
           >
-            +18.4%
+            예시
           </text>
         </g>
 

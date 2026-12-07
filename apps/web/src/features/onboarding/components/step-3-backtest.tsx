@@ -13,7 +13,21 @@ import { DEFAULT_FEES_PCT, DEFAULT_SLIPPAGE_PCT } from "@/features/backtest/cost
 import { describeApiError } from "@/lib/api-client";
 
 const INITIAL_CAPITAL = 10_000;
-const LOOKBACK_DAYS = 30;
+// 3단계 일러스트(`illustration-frame.tsx`)도 이 값을 기간 라벨로 쓴다.
+export const LOOKBACK_DAYS = 30;
+
+// [BL-889] 실패 사유는 `describeApiError` 를 지나지 않는다 — BE 가 `Backtest.error` 에 저장한
+// 문자열(`backtest/service.py` 의 `OHLCV fetch failed: {exc}`)이 그대로 온다. `{exc}` 가 서버
+// 파일 경로일 수 있어 이 접두사만 사용자 문구로 바꾼다. 다른 사유는 그대로 둔다.
+const OHLCV_FETCH_FAILED_PREFIX = "OHLCV fetch failed";
+
+function describeBacktestFailure(error: string | null | undefined): string {
+  if (!error) return "알 수 없는 오류";
+  if (error.startsWith(OHLCV_FETCH_FAILED_PREFIX)) {
+    return "시세 데이터를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.";
+  }
+  return error;
+}
 
 function toIsoMinute(date: Date): string {
   // Drop milliseconds to keep URLs/logs tidy. FastAPI 는 offset 포함 ISO 를 요구.
@@ -161,7 +175,7 @@ export function Step3Backtest({
         {isFailed && (
           <p role="alert" className="ob-run-row ob-run-fail">
             <AlertCircleIcon strokeWidth={2} aria-hidden="true" />
-            <span>백테스트가 실패했습니다. {progress.data?.error ?? "알 수 없는 오류"}</span>
+            <span>백테스트가 실패했습니다. {describeBacktestFailure(progress.data?.error)}</span>
           </p>
         )}
         {isIdle && <p className="ob-run-sub">전략이 준비되면 자동으로 실행됩니다.</p>}
