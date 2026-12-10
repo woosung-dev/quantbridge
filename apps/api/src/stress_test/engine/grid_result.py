@@ -39,7 +39,7 @@ class GridSweepMetricsCell:
     max_drawdown: Decimal
     num_trades: int
     is_degenerate: bool
-    sharpe_convention: str | None
+    sharpe_convention: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
