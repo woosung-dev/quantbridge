@@ -24,7 +24,7 @@
 - [ ] `dev server 5분 이상` 실제 사용 + Activity Monitor/top으로 **CPU 100% 폭주 없음 확인**
 - [ ] React DevTools Profiler로 **불필요 재렌더 없음 확인** (또는 "Highlight updates" on)
 - [ ] `useEffect` dep 배열에 **object/array prop 없음** (scalar 우선 — `[obj.id]`, `[list.length]`)
-- [ ] `react-hooks/set-state-in-effect` / `exhaustive-deps` ESLint 규칙 disable **하지 않음**
+- [ ] Biome의 `useExhaustiveDependencies`·`useHookAtTopLevel` 경고 억제가 없고, 변경한 훅을 `apps/web/AGENTS.md`의 H-1~H-3에 따라 검토함
 - [ ] React Query `.data`, Zustand full store, RHF `watch()`, Zod `.parse()` 결과를 useEffect dep **로 쓰지 않음**
 - [ ] unit test 35+개 외에, **Playwright/수동 E2E walkthrough 완료** (로그인부터 핵심 흐름까지)
 

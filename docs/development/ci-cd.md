@@ -130,7 +130,7 @@ backend 로 오분류 ⑷ `tools/*` 를 BE 전용으로 축소) 전부 red 이�
 | ------- | ----------------------------------- | --------------------------------------------------------------------------------------------- |
 | Setup   | `jdx/mise-action` + pnpm store 캐시 | 버전은 `mise.toml`                                                                            |
 | Install | `pnpm install --frozen-lockfile`    | 재현성 확보                                                                                   |
-| Lint    | `pnpm lint`                         | ESLint + Prettier                                                                             |
+| Lint    | `pnpm lint`                         | Biome 린트·포맷                                                                               |
 | Type    | `pnpm tsc --noEmit`                 | TypeScript Strict                                                                             |
 | Test    | `pnpm test -- --run`                | vitest                                                                                        |
 | Build   | `pnpm build`                        | next build — Better Auth env 는 빌드 전용 placeholder (구 잡에도 있었으나 이 표가 누락했었다) |

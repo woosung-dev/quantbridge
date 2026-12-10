@@ -32,10 +32,10 @@ cd $QB/apps/api && set -a; source .env.local; set +a; uv run pytest -q
 # OpenAPI 계약 drift (2026-08-16 배선 — ADR-031)
 cd $QB && mise run openapi-check          # 커밋된 contracts/openapi/openapi.json 이 코드와 같은가
 
-# FE — typecheck / vitest / eslint
+# FE — typecheck / vitest / Biome
 cd $QB/apps/web && pnpm typecheck
 cd $QB/apps/web && pnpm test
-cd $QB/apps/web && pnpm lint
+cd $QB/apps/web && pnpm lint           # biome check . (format:check 도 같은 명령)
 cd $QB/apps/web && pnpm build          # apps/web/.env.local 의 BETTER_AUTH_* 필요 (ADR-034)
 
 # 디자인 캐논 런타임 (dev 서버 자동 기동, 인증 불요)
@@ -69,8 +69,7 @@ cd $QB/apps/web && pnpm e2e:authed
 
 ## 2. 통과 가능한 게이트가 **아닌** 것
 
-- **`ruff format`** — 이 레포는 포매터를 게이트로 쓰지 않는다.
-- **`prettier` / `format:check`** — main 에 선재 red 356 건. 고치라는 신호가 아니다.
+- **`ruff format`** — 백엔드 CI는 Ruff의 린트만 검사한다.
 - **Pyright / IDE 인라인 진단** — IDE 가 uv 가상환경을 못 잡아 `pandas`·`pydantic`·`celery` 를 "unresolved" 로 표시한다. 권위는 `mypy src/` 다.
 
 ## 3. 함정

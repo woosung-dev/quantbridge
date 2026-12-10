@@ -20,7 +20,7 @@
 #   - 호출자는 `set -uo pipefail` 아래에 있다고 가정한다. `set -e` 아래에서는 rc 를 직접 받아라.
 #   - ★**mise 를 실행하지 않는다.** shim 은 자기완결 바이너리라 PATH 에 `mise` 가 없어도 돈다
 #     (2026-08-17 실측: PATH 를 `/usr/bin:/bin` 으로 줄이고도 shim `pnpm` 이 9.12.0 을 냈다).
-#     그래서 `mise exec --` 를 호출 지점마다 붙이는 것보다 싸고, 파생 도구(`alembic`·`prettier`·
+#     그래서 `mise exec --` 를 호출 지점마다 붙이는 것보다 싸고, 파생 도구(`alembic`·
 #     `playwright` 를 부르는 `node`)까지 한 번에 덮는다.
 #
 # env

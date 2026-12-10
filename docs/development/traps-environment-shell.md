@@ -127,9 +127,8 @@
   ★★**주석은 안 센다** — `stripComments` 로 지운 뒤 세고 `__tests__` 는 제외한다(2026-08-10 코드 대조).
   종전에 돌던 「FE 주석에 `—` 금지」는 **현행 코드에 거짓**이다. 잡히는 것은 **JSX/문자열 산문**뿐이고,
   양옆이 둘 다 비단어인 고립 `—`(`<td>—</td>` 같은 자리표시자)도 정당하다.
-- **`@typescript-eslint/consistent-type-imports`** — 인라인 `import("@playwright/test").Page` 형태의
-  타입 주석이 **금지**다. pre-commit 에서만 물리므로 `tsc --noEmit` 초록을 근거로 넘기지 마라.
-  상단에서 `import { type Page } from "…"` 로 받아라.
+- **타입 전용 import** — 상단에서 `import { type Page } from "@playwright/test"` 로 받는다.
+  `pnpm lint`의 Biome `useImportType` 규칙이 타입으로만 쓰이는 정적 import를 검사한다.
 - **`docs-audit` 이 세는 것은 낱말이 아니라 구문 `다음 행동 =` 이다.** 그리고 **인라인 백틱 안은
   건너뛴다**(`docs-audit.sh:317-322`) — 규칙을 설명하는 문장이 규칙 자신을 인용해야 하기 때문이다.
   ⇒ 규칙을 인용할 때는 **문장을 비틀지 말고 백틱으로 감싸라.** 취소선(`~~`) 안도 세지 않는다.

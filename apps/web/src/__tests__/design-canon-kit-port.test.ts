@@ -4,8 +4,7 @@
 // 의 공용 컴포넌트 CSS 와 "정규화 동일" 함을 동결한다. 프로토타입은 바이트 정본이며 다크 17벌이
 // 그것을 참조하므로, 이식본이 정본에서 조용히 표류(kitdrift)하면 이 테스트가 즉시 빨개진다.
 //
-// ★byte-exact 는 불가능하다 — lint-staged prettier 가 이식 CSS 를 재포맷한다(단일 줄 규칙을
-// 여러 줄로 펼치고 들여쓰기를 바꾼다). 그래서 공백/개행을 단일 공백으로 접어(normalize) 대조한다.
+// 정본과 이식본은 줄바꿈과 들여쓰기가 달라 공백을 정규화한 뒤 대조한다.
 // 값·주석·토큰은 보존하므로 규칙 한 글자만 바뀌어도(예: 30px→31px) FAIL 한다.
 //
 // ★의도적 편차 2건 = td.num 명시도 교정 + .topbar 배경 토큰화. 아래 allowlist 가 근거와 함께
@@ -20,7 +19,7 @@ import { describe, expect, it } from "vitest";
 const GLOBALS = resolve(__dirname, "../styles/globals.css");
 const KIT = resolve(__dirname, "../../../../docs/design/prototypes/shotgun-2026-07/_kit.html");
 
-/** 공백/개행/들여쓰기를 단일 공백으로 접는다. prettier 재포맷을 무력화하되 값·주석은 보존한다. */
+/** 공백·개행·들여쓰기를 단일 공백으로 접고 값과 주석을 보존한다. */
 function normalize(css: string): string {
   return css.replace(/\s+/g, " ").trim();
 }
