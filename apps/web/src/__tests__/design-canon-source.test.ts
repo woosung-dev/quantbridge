@@ -236,10 +236,8 @@ const EM_DASH_ALLOWLIST: ReadonlyArray<readonly [string, number]> = [
   // 마침표 산문으로 교정해 0 이 됐다 → allowlist 에서 제거(래칫 하강).
   // assumptions-card.tsx (구 2건)는 W2 리포트 상세 이식에서 trust-grid 재스킨과 함께 산문
   // em-dash 를 마침표로 교정해 0 이 됐다 → 항목 제거(래칫 하강).
-  ["features/backtest/components/charts/cost-assumption-heatmap.tsx", 1],
   ["features/backtest/components/charts/drawdown-pane.tsx", 1],
   ["features/backtest/components/charts/equity-pane.tsx", 1],
-  ["features/backtest/components/charts/param-stability-heatmap.tsx", 1],
   // W3-A: backtest-form(구 3) · BacktestSizingFieldSet(구 2) · live-settings-badge(구 1)은
   // screen-05 C 이식에서 산문 em-dash 를 마침표·가운뎃점으로 교정해 0 이 됐다 → 항목 제거(래칫 하강).
   // monte-carlo-summary-table.tsx (구 3건)은 BL-888 에서 행 설명을 다시 쓰며 em-dash 가 0 이 됐다 → 항목 제거(래칫 하강).

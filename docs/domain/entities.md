@@ -105,6 +105,7 @@
 - **테이블:** `stress_tests`
 - **책임:** Backtest 결과 위에서 Monte Carlo / Walk-Forward / 파라미터 안정성 분석.
 - **핵심 필드:** `backtest_id`, `kind`, `params`, `status`, `result`, `error`.
+- 비용 민감도·파라미터 안정성의 새 셀은 샤프 계산 기준(`sharpe_convention`)을 보존한다. 계산 가능한 0, 거래 0건, 거래는 있지만 샤프 계산 불가인 경우를 구분한다. 기준이 없는 기존 셀의 0은 미확인으로 표시한다.
 - **상태:** [`state-machines.md`](./state-machines.md) §StressTest
 
 ---

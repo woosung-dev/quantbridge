@@ -126,14 +126,10 @@ def run_cost_assumption_sensitivity(
                 f"backtest failed at cell ({param1_name}={v1}, {param2_name}={v2}): "
                 f"status={outcome.status}"
             )
-        metrics = outcome.result.metrics
         return metrics_cell(
             param1_value=v1,
             param2_value=v2,
-            sharpe=metrics.sharpe_ratio,
-            total_return=metrics.total_return,
-            max_drawdown=metrics.max_drawdown,
-            num_trades=metrics.num_trades,
+            metrics=outcome.result.metrics,
         )
 
     try:

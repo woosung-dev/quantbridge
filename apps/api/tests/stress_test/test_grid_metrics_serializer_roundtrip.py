@@ -1,11 +1,11 @@
 """BL-392 — CA/PS 공유 2D grid-sweep DTO 의 serializer round-trip 골든.
 
-CA(Cost Assumption) 와 PS(Param Stability) 는 동일한 7-field grid-cell shape 를
+CA(Cost Assumption) 와 PS(Param Stability) 는 동일한 grid-cell shape 를
 공유한다 (`GridSweepMetricsResult`). 통합 serializer `grid_metrics_result_to_jsonb` /
 `grid_metrics_result_from_jsonb` 가:
     - Decimal → str (JSON safe), None sharpe 보존, num_trades int / is_degenerate bool.
     - JSONB → schema 호환 dict (str 유지) → `GridSweepMetricsResultOut.model_validate`.
-    - 구버전(통합 전 CA/PS) 저장 row 와 byte-identical → 하위호환 보장.
+    - 구버전 CA/PS 저장 row 의 수치와 판정을 보존한다.
 """
 
 from __future__ import annotations
@@ -36,6 +36,7 @@ def _make_result() -> GridSweepMetricsResult:
                 max_drawdown=Decimal("-0.10"),
                 num_trades=12,
                 is_degenerate=False,
+                sharpe_convention="tv_daily_rfr2",
             ),
             GridSweepMetricsCell(
                 param1_value=Decimal("0.002"),
@@ -45,6 +46,7 @@ def _make_result() -> GridSweepMetricsResult:
                 max_drawdown=Decimal("0"),
                 num_trades=0,
                 is_degenerate=True,
+                sharpe_convention="unavailable",
             ),
         ],
     )
@@ -67,6 +69,7 @@ def test_grid_metrics_to_jsonb_exact_shape() -> None:
                 "max_drawdown": "-0.10",
                 "num_trades": 12,
                 "is_degenerate": False,
+                "sharpe_convention": "tv_daily_rfr2",
             },
             {
                 "param1_value": "0.002",
@@ -76,6 +79,7 @@ def test_grid_metrics_to_jsonb_exact_shape() -> None:
                 "max_drawdown": "0",
                 "num_trades": 0,
                 "is_degenerate": True,
+                "sharpe_convention": "unavailable",
             },
         ],
     }
@@ -93,6 +97,8 @@ def test_grid_metrics_roundtrip_to_out_schema() -> None:
     assert out.param2_values == ["0.0005"]
     assert len(out.cells) == 2
     assert out.cells[0].sharpe == "1.25"
+    assert out.cells[0].sharpe_convention == "tv_daily_rfr2"
+    assert out.cells[1].sharpe_convention == "unavailable"
     assert out.cells[0].num_trades == 12
     assert out.cells[0].is_degenerate is False
     assert out.cells[1].sharpe is None
@@ -100,7 +106,7 @@ def test_grid_metrics_roundtrip_to_out_schema() -> None:
 
 
 def test_grid_metrics_from_jsonb_backward_compat_legacy_row() -> None:
-    """통합 전 CA/PS 저장 row (동일 shape) 가 그대로 deserialize 되어야 (하위호환)."""
+    """계산 기준을 기록하지 않은 과거 샤프 0은 소급 판정하지 않는다."""
     legacy_stored = {
         "param1_name": "emaPeriod",
         "param2_name": "stopLossPct",
@@ -110,7 +116,7 @@ def test_grid_metrics_from_jsonb_backward_compat_legacy_row() -> None:
             {
                 "param1_value": "10",
                 "param2_value": "0.5",
-                "sharpe": "0.80",
+                "sharpe": "0",
                 "total_return": "0.15",
                 "max_drawdown": "-0.05",
                 "num_trades": 7,
@@ -131,5 +137,8 @@ def test_grid_metrics_from_jsonb_backward_compat_legacy_row() -> None:
         grid_metrics_result_from_jsonb(legacy_stored)
     )
     assert out.param1_name == "emaPeriod"
+    assert out.cells[0].sharpe == "0"
+    assert out.cells[0].sharpe_convention is None
+    assert out.cells[0].is_degenerate is False
     assert out.cells[0].num_trades == 7
     assert out.cells[1].sharpe is None

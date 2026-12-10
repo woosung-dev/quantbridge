@@ -226,6 +226,7 @@ class GridSweepMetricsCellOut(BaseModel):
     max_drawdown: str
     num_trades: int
     is_degenerate: bool
+    sharpe_convention: str | None = None
 
 
 class GridSweepMetricsResultOut(BaseModel):
