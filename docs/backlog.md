@@ -668,26 +668,18 @@ KITPORT 의 `.topbar` 는 **110**, `.sidebar` 는 **120** 이다 — **문서의
 
 **확정된 원인:** `sharpe_ratio()` 는 equity 가 0 이하로 내려간 실행에
 `(Decimal("0"), "unavailable_nonpositive_equity")` 를 돌려준다 — **값 0 은 「나쁨」이 아니라 「못 잼」**이고
-진실은 convention 이 진다(`backtest/engine/metrics.py` 의 `sharpe_ratio` 계약). 그런데
-`stress_test/engine/grid_result.py:73` 의 `is_degenerate = num_trades == 0 or sharpe is None` 에서
-둘째 절은 `sharpe_ratio: Decimal`(비-옵셔널)이라 **죽은 가지**다. ⇒ 관측된 「전부 0 인데 `is_degenerate=False`」가
-정확히 이것이다. 등재 당시의 후보 ⑴(계산이 0 을 냄)도 ⑵(매핑 누락)도 아닌 **⑶ 판정이 좁다**가 답이었다.
+진실은 convention 이 진다(`backtest/engine/metrics.py` 의 `sharpe_ratio` 계약). 기존에 저장된 히트맵 셀의 0에는 그 계산 기준이 없다.
 
 **옵티마이저 절반은 이미 수리됐다** — `optimizer/engine/{_common,grid_search}.py` 는 2026-08-30 에
 `sharpe_is_unavailable(metrics.sharpe_convention)` 축을 받았다(PR #857). 거기서 **파산 파라미터가
 `maximize` 로 「최적」에 뽑히던 것**이 실제 결함이었다(골든 코퍼스 `s2_utbot` 0.0/−298% 가
 `s4_hma_curvature` −7.59/−67% 를 이겼다).
 
-**남은 범위 (이 항목):** stress_test 쪽 3곳 — `engine/grid_result.py:73`(CA·PS 셀 판정) ·
-`engine/walk_forward.py:190`(`oos_sharpe`) · `serializers.py:238`(`_worst_cell_sharpe` 가 **최악 셀을
-드러내려는 지표인데 유일하게 파산한 셀을 숨긴다**).
-**권장 접근:** `GridSweepMetricsCell` / WFA fold DTO 가 `sharpe_convention` 을 싣게 하고 판정·표시가 그것을 읽게 한다.
-★**영속 스키마(`result_jsonb`) 변경을 동반한다** — optimizer 절반과 달리 무해한 수정이 아니다.
-구 실행 행에는 그 필드가 없으므로 **`None` = 소급 판정 안 함** 규약을 그대로 따른다.
+**남은 범위:** 워크포워드 표본 외 샤프(`engine/walk_forward.py`)와 최악 셀 요약(`serializers.py`).
+요약에서 계산 불가·파산 셀을 어떻게 드러낼지 검증한다. 기존 행의 판정 근거는 소급하지 않는다.
 
-**Risk:** 🟡 (표시 축 + 영속 형태 변경. 라이브 경로는 아니다)
-
-**상태:** 🔵 ACTIVE — 2026-08-30 승격, 옵티마이저 절반 수리됨 · **stress_test 절반 미수리**
+**상태:** 🟡 PARTIAL — 옵티마이저와 비용 민감도·파라미터 안정성 히트맵은 계산 기준을 반영한다.
+BL-888 원문은 `git show 8530a746:docs/backlog.md`에 있다.
 **트리거 판정:** 도래 (Sharpe 가 판단 입력이 됐다 — 2026-08-30)
 
 ---
@@ -888,21 +880,6 @@ native SL은 별도 terminal-WS 전용이다. 통합 슬롯의 관련 검사 305
 **인접 충돌:** [BL-880] 과 인접(자격증명·provider 준비 — OrderService 조립은 범위 밖). `tasks/trading.py` 는 안 건드린다.
 
 **상태:** 🟡 PARTIAL — 2026-12-07 평가기 목록·dispatch 경로 통합(#1013). recovery 조립 잔여
-**트리거 판정:** 도래
-
----
-
-### BL-888
-
-**Title:** 스트레스 테스트 화면의 라벨·포맷이 계산과 다르다 — 「CI 95%」는 p5~p95 · 낙폭 100% 가 `1`
-**Category:** Frontend / 표시 정합
-**Priority:** P2
-**출처:** 2026-12-07 로컬 실화면 점검
-
-**증상:** ⑴ 몬테카를로 「CI 95%」가 실제로는 5~95 백분위(90% 구간)다(`apps/api/src/stress_test/engine/monte_carlo.py:99-100`). ⑵ 「최대 낙폭 (P95) 1 / 평균 1」 — 비율이 포맷 없이 나온다. ⑶ 샤프가 안 나온 실행에서 비용 민감도 표 전 셀이 「▲ 0.00」이다 `[확인 필요 — null 이 0 으로 접히는 지점 미확정]`. ⑷ 워크포워드 「열화 비율」에 읽는 법이 없다. ⑸ 버튼·라벨에 영어가 남았다(「Monte Carlo 실행」 · 「samples 1,000」 · 「degenerate cell」).
-**권장 접근:** ⑴ 은 라벨을 「90% 구간(5~95 백분위)」으로 바꾸는 한 줄이다 — 먼저 한다. ⑶ 은 값이 없으면 `EMPTY_CELL` 과 마커 없음.
-
-**상태:** 🟡 PARTIAL — ⑴⑵⑷⑸ 와 ⑶ 의 표시는 고쳤다(2026-12-07 `fix/bl888-stress-labels`). **남은 것은 ⑶ 의 원인뿐이다** — null 이 0 으로 접히는 곳은 BE 다. 엔진 `sharpe_ratio()` 는 계산 불가일 때 `(0, "unavailable…")` 를 돌려주고(`backtest/engine/metrics.py`), `stress_test/engine/cost_assumption_sensitivity.py`·`param_stability.py` 의 `_cell_runner` 가 convention 을 버린 채 0 을 그대로 넘긴다. 그래서 `grid_result.py` 의 `sharpe is None` 분기는 거래가 있으면 닿지 않는다. 화면은 이제 0 에 ▲/▼ 를 붙이지 않지만, 「계산 불가」와 「진짜 0」은 아직 구분하지 못한다. [BL-740] 이 convention 을 `result_jsonb` 에 싣는 일과 같다
 **트리거 판정:** 도래
 
 ---

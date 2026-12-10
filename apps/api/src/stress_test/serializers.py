@@ -152,8 +152,7 @@ def wf_result_from_jsonb(data: dict[str, Any]) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 # 2D Grid Sweep (Cost Assumption + Param Stability 공유) ↔ JSONB (BL-392 통합)
 # ---------------------------------------------------------------------------
-# CA(Sprint 50) 와 PS(Sprint 51 BL-220) 는 동일 7-field cell shape 를 공유 → 단일
-# serializer 쌍. JSONB shape 는 통합 전과 byte-identical (구버전 저장 row 하위호환).
+# 구 결과는 sharpe_convention 이 없다. 당시의 숫자와 판정은 그대로 읽는다.
 
 
 def grid_metrics_result_to_jsonb(r: GridSweepMetricsResult) -> dict[str, Any]:
@@ -172,6 +171,7 @@ def grid_metrics_result_to_jsonb(r: GridSweepMetricsResult) -> dict[str, Any]:
                 "max_drawdown": str(c.max_drawdown),
                 "num_trades": c.num_trades,
                 "is_degenerate": c.is_degenerate,
+                "sharpe_convention": c.sharpe_convention,
             }
             for c in r.cells
         ],
@@ -197,6 +197,7 @@ def grid_metrics_result_from_jsonb(data: dict[str, Any]) -> dict[str, Any]:
                 "max_drawdown": c["max_drawdown"],
                 "num_trades": int(c["num_trades"]),
                 "is_degenerate": bool(c["is_degenerate"]),
+                "sharpe_convention": c.get("sharpe_convention"),
             }
             for c in data["cells"]
         ],

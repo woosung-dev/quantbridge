@@ -3,7 +3,7 @@
 
 Cost Assumption Sensitivity (fees x slippage) 와 Param Stability (pine input override)
 는 _의미_ 는 다르나 (BL-392 over-abstraction 가드 — 엔진 fn / pre_validate / _build_config
-는 분리 유지) **결과 shape 는 동일** = 7-field cell + 2D wrapper. 이전엔 engine dataclass
+는 분리 유지) **결과 shape 는 동일** = 지표 셀 + 2D wrapper. 이전엔 engine dataclass
 x2 + serializer x4 + schema x2 = 8 site 평행 정의였고, `result` 가 untyped JSONB 라
 한 곳만 drift 해도 GET-detail 때 KeyError (비싼 Celery run 성공 후). 본 모듈이 그 단일 SSOT.
 
@@ -16,6 +16,8 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Final
 
+from src.backtest.engine.metrics import sharpe_is_unavailable
+from src.backtest.engine.types import BacktestMetrics
 from src.common.grid_sweep import GridSweepCell, GridSweepResult
 
 # C4 graft — grid-sweep 불변식 SSOT (이전엔 engine CA/PS + schema CA/PS 에 평행 정의).
@@ -36,7 +38,8 @@ class GridSweepMetricsCell:
     total_return: Decimal
     max_drawdown: Decimal
     num_trades: int
-    is_degenerate: bool  # num_trades=0 또는 NaN sharpe → "—" 표시
+    is_degenerate: bool
+    sharpe_convention: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,23 +57,23 @@ def metrics_cell(
     *,
     param1_value: Decimal,
     param2_value: Decimal,
-    sharpe: Decimal | None,
-    total_return: Decimal,
-    max_drawdown: Decimal,
-    num_trades: int,
+    metrics: BacktestMetrics,
 ) -> GridSweepMetricsCell:
-    """셀 빌더 — `is_degenerate` 규칙(num_trades=0 또는 sharpe=None) 단일 정의.
-
-    CA/PS cell_runner 가 metrics 추출 후 공통 호출 → degenerate 판정 drift 차단.
-    """
+    """거래가 없거나 샤프 계산이 불가능한 셀은 점수를 비워 저장한다."""
+    sharpe = (
+        None
+        if metrics.num_trades == 0 or sharpe_is_unavailable(metrics.sharpe_convention)
+        else metrics.sharpe_ratio
+    )
     return GridSweepMetricsCell(
         param1_value=param1_value,
         param2_value=param2_value,
         sharpe=sharpe,
-        total_return=total_return,
-        max_drawdown=max_drawdown,
-        num_trades=num_trades,
-        is_degenerate=num_trades == 0 or sharpe is None,
+        total_return=metrics.total_return,
+        max_drawdown=metrics.max_drawdown,
+        num_trades=metrics.num_trades,
+        is_degenerate=sharpe is None,
+        sharpe_convention=metrics.sharpe_convention,
     )
 
 

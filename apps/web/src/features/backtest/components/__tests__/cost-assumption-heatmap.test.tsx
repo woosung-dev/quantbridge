@@ -3,8 +3,12 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import type { CostAssumptionResult } from "@/features/backtest/schemas";
-
+import {
+  type CostAssumptionResult,
+  CostAssumptionResultSchema,
+  ParamStabilityResultSchema,
+} from "@/features/backtest/schemas";
+import { ParamStabilityHeatmap } from "@/features/backtest/components/charts/param-stability-heatmap";
 import { CostAssumptionHeatmap } from "@/features/backtest/components/charts/cost-assumption-heatmap";
 
 function makeResult(overrides: Partial<CostAssumptionResult> = {}): CostAssumptionResult {
@@ -69,7 +73,9 @@ describe("CostAssumptionHeatmap (Sprint 50)", () => {
 
   it("BL-888: 샤프 0 칸은 ▲/▼ 없이 숫자만 표시", () => {
     const base = makeResult();
-    const cells = base.cells.map((c, i) => (i === 0 ? { ...c, sharpe: "0" } : c));
+    const cells = base.cells.map((c, i) =>
+      i === 0 ? { ...c, sharpe: "0", sharpe_convention: "tv_daily_rfr2" } : c,
+    );
     const { container } = render(<CostAssumptionHeatmap result={{ ...base, cells }} />);
     const first = container.querySelectorAll("td[aria-label]")[0];
     expect(first?.textContent).toContain("0.00");
@@ -83,5 +89,39 @@ describe("CostAssumptionHeatmap (Sprint 50)", () => {
     expect(table.tagName).toBe("TABLE");
     const labelledCells = table.querySelectorAll("td[aria-label]");
     expect(labelledCells.length).toBe(9);
+  });
+});
+
+describe.each([
+  { name: "비용 가정", Heatmap: CostAssumptionHeatmap, schema: CostAssumptionResultSchema },
+  { name: "파라미터 안정성", Heatmap: ParamStabilityHeatmap, schema: ParamStabilityResultSchema },
+])("$name 샤프 표시", ({ Heatmap, schema }) => {
+  it("정상 0, 거래 없는 셀, 계산 불가, 판정 기준이 없는 과거 0을 구분한다", () => {
+    const base = makeResult();
+    const cell = { ...base.cells[0], sharpe: "0", num_trades: 5, is_degenerate: false };
+    const result = schema.parse({
+      ...base,
+      param1_values: ["1"],
+      param2_values: ["1", "2", "3", "4", "5"],
+      cells: [
+        { ...cell, sharpe_convention: "tv_daily_rfr2" },
+        { ...cell, sharpe: null, num_trades: 0, is_degenerate: true },
+        { ...cell, sharpe: null, is_degenerate: true, sharpe_convention: "unavailable" },
+        cell,
+        { ...cell, sharpe_convention: null },
+      ],
+    });
+    render(<Heatmap result={result} />);
+    const [zero, noTrades, unavailable, ...legacy] = screen.getAllByRole("cell");
+    expect(zero).toHaveTextContent(/^0\.00$/);
+    expect(zero).toHaveAccessibleName(/거래 5건/);
+    expect(zero).not.toHaveAttribute("style");
+    expect(noTrades).toHaveTextContent("거래 0건");
+    expect(unavailable).toHaveTextContent("계산 불가");
+    expect(unavailable).toHaveAccessibleName(/샤프 계산 불가.*거래 5건/);
+    for (const past of legacy) {
+      expect(past).toHaveTextContent("미확인");
+      expect(past).toHaveAccessibleName(/저장값 0/);
+    }
   });
 });

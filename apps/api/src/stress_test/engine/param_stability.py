@@ -155,17 +155,13 @@ def run_param_stability(
         outcome = run_backtest(pine_source, ohlcv, cfg)
         if outcome.status != "ok" or outcome.result is None:
             raise ValueError(f"backtest failed at cell ({values}): status={outcome.status}")
-        metrics = outcome.result.metrics
         # param_values dict 에서 row-major 순서 추출
         # (grid_sweep 가 invariant 보장: dict insertion = param_grid key 순서)
         param1_name, param2_name = keys  # cell_runner 호출 시점에 keys 이미 확정
         return metrics_cell(
             param1_value=values[param1_name],
             param2_value=values[param2_name],
-            sharpe=metrics.sharpe_ratio,
-            total_return=metrics.total_return,
-            max_drawdown=metrics.max_drawdown,
-            num_trades=metrics.num_trades,
+            metrics=outcome.result.metrics,
         )
 
     try:
