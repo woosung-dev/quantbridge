@@ -201,7 +201,7 @@ FE vitest·build 수 분이다. **풀 실행은 G7 에서 1회만, G3 중간에�
 - PR 생성까지. **squash 는 사용자.**
 - ★~~게이트는 2단이다 (2026-08-14, `final-gates.sh --pre-pr` → `--deferred-only`)~~ →
   **2026-08-19 ADR-037 제로베이스로 철거 — 원문 = `git show harness-v1:tools/scripts/final-gates.sh`.**
-  green = 표준 러너(ruff/pytest/eslint/tsc/vitest) + **CI 단일 게이트**(`gh pr checks`) + 경량 훅.
+  green = 표준 러너(ruff/pytest/Biome/tsc/vitest) + **CI 단일 게이트**(`gh pr checks`) + 경량 훅.
   리뷰 = `/review-code`.
 - ★**다음 스프린트 핸드오프는 `docs/status.md` 의 「다음 스프린트」 블록 하나로 한다. 별도 킥오프 파일을 만들지 마라.**
   `AGENTS.md` 가 이미 새 세션 첫 step 을 `GLOSSARY.md` + `AGENTS.md` + `docs/status.md` 3종으로 정해뒀다. 레포 밖(`~/.claude/plans/`)에 킥오프를 두면 **진입점이 둘이 되고 그 파일은 아무도 검증하지 않는다** — 2026-07-28 실측: 킥오프가 `gates-and-traps.md` §3.5 를 "있다" 고 적었으나 **그 섹션이 없었고**, 자기 사용법("전체를 붙여넣는다")도 틀렸다(사용자는 경로만 줬고 그게 더 잘 동작했다).

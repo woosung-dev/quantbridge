@@ -6,7 +6,7 @@
 #
 # ★경량·오프라인만 — pytest·build·네트워크·DB 금지. codex 샌드박스가 네트워크·DB 를
 #   막으므로 그런 검사를 넣으면 상시 red 가 된다. git diff 로 변경 영역을 판정해
-#   apps/api → ruff check, apps/web → eslint 만 돌린다.
+#   apps/api → ruff check, apps/web → Biome 만 돌린다.
 
 # 도구 핀 — mise shim 을 PATH 앞에 세운다(uv·pnpm·jq 버전 고정, ADR-036).
 _QB_ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
@@ -48,7 +48,7 @@ if printf '%s\n' "$CHANGED" | grep -q '^apps/web/' && [ -d apps/web/node_modules
   if ! WEB_OUT=$(pnpm -C apps/web lint 2>&1); then
     FAIL=1
     OUT="$OUT
-[apps/web eslint]
+[apps/web biome]
 $WEB_OUT"
   fi
 fi

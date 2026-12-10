@@ -20,13 +20,12 @@ pnpm install   # 루트에서 husky install 자동 실행
 
 `package.json` `lint-staged` 설정:
 
-| 패턴                            | 검사                                             |
-| ------------------------------- | ------------------------------------------------ |
-| `apps/web/**/*.{ts,tsx,js,jsx}` | `pnpm lint --fix --file <path>`                  |
-| `apps/api/**/*.py`              | `ruff check --fix <path>` + `ruff format <path>` |
-| `*.{json,md,yml,yaml}`          | `prettier --write`                               |
+| 스테이징한 파일 | 실행 명령 |
+| --- | --- |
+| `apps/web/**/*.{ts,tsx,mjs,css,json}` | `biome check --write --no-errors-on-unmatched` |
+| `apps/api/**/*.py` | `ruff check --fix --exit-non-zero-on-fix` → `ruff check` → `ruff format` |
 
-> `--fix` / `--write` 옵션이 활성 — 자동 수정된 변경은 staging에 반영됨.
+Biome의 포함·제외 경로는 [프런트엔드 설정](../../apps/web/biome.jsonc)을 따른다.
 
 ---
 
@@ -68,43 +67,29 @@ git commit -m "..."
 - ruff가 fix 못하는 위반 (type, naming) — 수동 수정 필요
 - 메시지 확인 후 IDE에서 수정 → 재 `git add` → 재 commit
 
-### 5.2 `pnpm lint --fix`가 ESLint 캐시로 stale
+### 5.2 프런트엔드 린트나 포맷 오류 확인
 
-- `cd apps/web && pnpm lint --cache=false` 강제 재실행
-- `.eslintcache` 삭제 후 재시도
+`cd apps/web && pnpm lint`로 전체 프런트엔드를 검사한다. 파일 하나의 수정 결과를 확인하려면 같은 디렉터리에서 `pnpm exec biome check --write <path>`를 실행하고 diff를 검토한다.
 
-### 5.3 prettier가 markdown 줄바꿈 변경
-
-- 본 프로젝트는 prettier 기본 설정 — 줄 길이 80자 권장
-- `<!-- prettier-ignore -->` 주석으로 특정 블록 보호 가능 (남용 금지)
-
-### 5.4 `.husky/pre-commit` 권한 에러
+### 5.3 `.husky/pre-commit` 권한 에러
 
 ```bash
 chmod +x .husky/pre-commit
 ```
 
-### 5.5 husky가 동작 안 함
+### 5.4 husky가 동작 안 함
 
 - `pnpm install` 재실행 (루트에서) — `prepare: husky` 스크립트로 셋업
 - `.git/hooks/pre-commit` 심링크 존재 확인
 
 ---
 
-## 6. 로컬 cache stale 이슈 (Sprint 4 D1)
-
-- 로컬 ruff 통과해도 CI 실패 가능
-- 원인: `.ruff_cache` 또는 `.eslintcache` stale
-- 해소: `rm -rf apps/api/.ruff_cache apps/web/.eslintcache` 후 재실행
-
----
-
-## 7. 참고
+## 6. 참고
 
 - husky: https://typicode.github.io/husky/
 - lint-staged: https://github.com/okonet/lint-staged
 - ruff: https://docs.astral.sh/ruff/
-- ESLint config: `apps/web/eslint.config.*`
+- [Biome 단독 운용 결정과 React 훅 수동 검토 범위](../adr/039-frontend-biome.md)
 
 ---
 

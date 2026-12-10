@@ -116,7 +116,7 @@ apps/web/test-results/
 apps/web/playwright/.cache/
 
 # === Root 부트스트랩 아티팩트 ===
-# Root package.json은 husky/lint-staged/prettier 용. lockfile은 로컬에서만 생성.
+# Root package.json은 husky/lint-staged 용. lockfile은 로컬에서만 생성.
 /pnpm-lock.yaml
 
 # === Git Worktrees ===
