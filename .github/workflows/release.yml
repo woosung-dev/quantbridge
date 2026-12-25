@@ -93,7 +93,12 @@ jobs:
         run: |
           set -euo pipefail
           IMG="${IMAGE_BACKEND}:sha-$(git rev-parse --short=7 HEAD)"
-          docker pull "$IMG"
+          # push 직후 GHCR 이 태그를 아직 못 찾을 수 있다(2026-12-25 sha-041e8f1: push 0.5초 뒤 manifest unknown).
+          for i in 1 2 3 4 5; do
+            docker pull "$IMG" && break
+            [ "$i" = 5 ] && { echo "✗ $IMG pull 실패(5회)"; exit 1; }
+            sleep $((i * 5))
+          done
           # `src.main` 은 import 시점에 Settings() 를 만든다 — ci.yml 과 같은 더미(비밀 아님)를 준다.
           docker run --rm --network none --entrypoint "" \
             -e TRADING_ENCRYPTION_KEYS="MiqlMqTkIxWclJ-STQ7t6BUyYlh4qnhminJHXUJJouc=" \
