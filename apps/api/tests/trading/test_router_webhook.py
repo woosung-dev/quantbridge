@@ -530,3 +530,37 @@ async def test_webhook_settings_resolution_happens_after_hmac(client, app, db_se
         headers={"Content-Type": "application/json"},
     )
     assert res.status_code == 401, res.text
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "make_token",
+    [
+        lambda valid: "%ED%95%9C%EA%B8%80",  # 한글
+        lambda valid: "%FF",  # UTF-8 로 풀리지 않는 바이트
+        lambda valid: f"{valid}%ED%95%9C",  # 유효한 토큰 뒤에 한글
+    ],
+    ids=["korean", "invalid-utf8", "valid-plus-korean"],
+)
+async def test_webhook_non_ascii_token_gets_same_401_as_wrong_token(
+    client, app, db_session, crypto, make_token
+):
+    """토큰은 익명 호출자가 정한다. 어떤 글자가 와도 틀린 토큰과 같은 401 이다."""
+    _, strategy, acct, secret = await _seed_webhook_fixture(
+        db_session, crypto, settings=_VALID_SETTINGS
+    )
+    _install_overrides(app, crypto)
+    body_bytes = json.dumps(_tv_payload(str(acct.id))).encode()
+
+    async def _post(token: str):
+        return await client.post(
+            f"/api/v1/webhooks/{strategy.id}?token={token}",
+            content=body_bytes,
+            headers={"Content-Type": "application/json"},
+        )
+
+    res = await _post(make_token(_sign(secret, body_bytes)))
+    wrong = await _post(_sign("WRONG_SECRET", body_bytes))
+
+    assert res.status_code == 401, res.text
+    assert res.json() == wrong.json()
