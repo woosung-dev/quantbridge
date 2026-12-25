@@ -5,7 +5,10 @@ import { parseStrategy } from "@/features/strategy/api";
 import { useCurrentSourceParse } from "@/features/strategy/hooks";
 import { ParsePreviewResponseSchema, type ParsePreviewResponse } from "@/features/strategy/schemas";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+}));
 vi.mock("next/link", () => ({
   default: ({ href, children }: { href: string; children: React.ReactNode }) => (
     <a href={href}>{children}</a>

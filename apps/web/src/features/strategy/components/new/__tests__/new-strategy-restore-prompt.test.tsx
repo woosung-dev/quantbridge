@@ -12,6 +12,7 @@ import { draftKeyFor, type WizardDraft } from "@/features/strategy/draft";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock("next/link", () => ({
