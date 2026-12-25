@@ -6,6 +6,8 @@
 // (Surface Trust — 실데이터 없는 성공 표기 금지) 원인 A/B 를 구분해 안내한다.
 // §4.9: metrics 스키마가 받치는 total_return / win_rate / completed_trades 만 렌더한다. 벤치마크·
 // 승패 분해 같은 미백업 파생값은 만들지 않는다(프로토타입은 캐논 샘플이라 인쇄했으나 라이브 X).
+// 예외는 풀이 문장(result-summary.ts)의 이긴 횟수 하나다 — 응답에 completed_trades 가 있고
+// 승률 × 완료 거래가 정수일 때만 말한다.
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -13,12 +15,18 @@ import {
   CheckCircle2Icon,
   ChartNoAxesCombinedIcon,
   ExternalLinkIcon,
+  PencilLineIcon,
   RefreshCwIcon,
   TriangleAlertIcon,
 } from "lucide-react";
 
 import { useBacktest } from "@/features/backtest/hooks";
 import { deriveTradeCounts } from "@/features/backtest/trade-counts";
+import {
+  buildResultSummary,
+  formatSignedPercent,
+  toCalculatedDays,
+} from "@/features/onboarding/result-summary";
 import { StateBox } from "@/components/state-box";
 import { StatValue } from "@/components/stat-value";
 import { EMPTY_CELL } from "@/lib/labels";
@@ -28,13 +36,6 @@ import { InfoIcon } from "@/components/info-icon";
 function formatPercent(value: number | null): string {
   if (value === null || !Number.isFinite(value)) return EMPTY_CELL;
   return `${(value * 100).toFixed(2)}%`;
-}
-
-// 수익률은 부호를 붙인다(프로토타입 캐논 "+127.40%"). 손실은 toFixed 가 이미 - 를 준다.
-function formatSignedPercent(value: number | null): string {
-  if (value === null || !Number.isFinite(value)) return EMPTY_CELL;
-  const pct = (value * 100).toFixed(2);
-  return `${value >= 0 ? "+" : ""}${pct}%`;
 }
 
 function toNumOrNull(value: string | number | null | undefined): number | null {
@@ -63,6 +64,14 @@ export function Step4Result({
   const numTrades = counts?.completed ?? null;
   const openTrades = counts?.open ?? 0;
   const isPending = detail.isLoading;
+  const summary = buildResultSummary({
+    totalReturn,
+    winRate,
+    // 카드의 numTrades 는 completed_trades 가 없으면 num_trades 로 접힌 값이라 문장에는 쓰지 않는다.
+    completedTrades: metrics?.completed_trades ?? null,
+    openTrades,
+    periodDays: toCalculatedDays(detail.data),
+  });
 
   // ── 결과 조회 실패 (isError 분기 보존) ─────────────────────────────────────
   if (backtestId && detail.isError) {
@@ -145,9 +154,7 @@ export function Step4Result({
         </span>
         <div>
           <h2 className="ob-heading">첫 백테스트 완주</h2>
-          <p className="ob-subtle break-keep">
-            결과 요약을 확인하고 대시보드에서 본 작업을 시작하세요.
-          </p>
+          <p className="ob-subtle break-keep">결과 요약을 확인하고 내 전략으로 이어 가세요.</p>
         </div>
       </div>
 
@@ -219,6 +226,13 @@ export function Step4Result({
         </div>
       </div>
 
+      {summary !== null && (
+        <div className="ob-aside" data-testid="onboarding-result-summary">
+          <p className="ob-aside-label">쉽게 풀면</p>
+          <p className="break-keep text-sm leading-relaxed text-[color:var(--ink-2)]">{summary}</p>
+        </div>
+      )}
+
       {backtestId && (
         <Link href={`/backtests/${backtestId}`} className="ob-link ob-report-link">
           <ChartNoAxesCombinedIcon aria-hidden="true" />
@@ -231,11 +245,31 @@ export function Step4Result({
       <div className="ob-next">
         <p className="ob-next-title">다음 단계</p>
         <p className="ob-subtle break-keep">
-          한 번의 백테스트는 가설 하나입니다. 아래 순서로 검증 강도를 올리는 것을 권합니다.
+          사용법을 익혔으니 이제 내 전략을 넣어 보세요. 샘플을 더 살펴보려면 그 아래 순서로 검증
+          강도를 올릴 수 있습니다.
         </p>
+        {/* 링크는 onFinish 를 부르지 않는다 — onFinish 는 진행도를 비워 이 화면을 1단계로 되돌리므로,
+            뒤로 가기로 결과를 다시 볼 수 없게 된다. 진행도는 5분 TTL 이 정리한다. */}
         <div className="cta-row">
           <article className="card cta recommended">
             <span className="cta-badge">권장</span>
+            <span className="cta-icon" aria-hidden="true">
+              <PencilLineIcon />
+            </span>
+            <h3 className="cta-title">내 전략으로 해 보기</h3>
+            <p className="cta-desc break-keep">
+              방금 본 과정을 내 매매 규칙으로 똑같이 해 봅니다. 코드가 없어도 됩니다. 언제 사고 언제
+              팔지 말로 적으면 AI 가 Pine 코드 초안을 만들어 줍니다.
+            </p>
+            <Link className="btn btn-primary btn-block" href="/strategies/new">
+              Pine 코드가 있어요
+            </Link>
+            <Link className="btn btn-block" href="/strategies/new?start=ai">
+              말로 설명할게요 (AI 초안)
+            </Link>
+          </article>
+
+          <article className="card cta">
             <span className="cta-icon" aria-hidden="true">
               <svg
                 aria-hidden="true"
@@ -250,10 +284,11 @@ export function Step4Result({
             </span>
             <h3 className="cta-title">파라미터 최적화</h3>
             <p className="cta-desc">
-              이동평균 길이 두 개를 그리드로 훑어 이 결과가 특정 값에만 기대고 있는지 확인합니다.
+              12봉·26봉 같은 설정값을 조금씩 바꿔 돌려 보고, 이 결과가 특정 값에서만 나온 것은
+              아닌지 확인합니다.
             </p>
-            <p className="cta-meta">그리드 9조합 (3 x 3) · 바 단위 이벤트 루프</p>
-            <Link className="btn btn-primary btn-block" href="/optimizer">
+            <p className="cta-meta">기본 방식은 한 번에 최대 9가지 조합 비교</p>
+            <Link className="btn btn-block" href="/optimizer">
               최적화 실행
             </Link>
           </article>
@@ -318,7 +353,7 @@ export function Step4Result({
         </span>
       </p>
 
-      {/* 코퍼 주 액션은 위 '최적화 실행' 하나. 완주 종료는 중립 버튼으로 둔다(섹션당 코퍼 1개). */}
+      {/* 코퍼 주 액션은 위 'Pine 코드가 있어요' 하나. 완주 종료는 중립 버튼으로 둔다(섹션당 코퍼 1개). */}
       <div className="ob-actions end">
         <button
           className="btn"

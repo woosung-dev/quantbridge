@@ -11,6 +11,7 @@ import { DownloadIcon } from "lucide-react";
 import { StateBox } from "@/components/state-box";
 import { TRADE_DIRECTION_LABEL, exitReasonLabel } from "@/features/backtest/labels";
 import type { TradeItem } from "@/features/backtest/schemas";
+import { isOpenTrade, viewTradePnl } from "@/features/backtest/trade-pnl-view";
 import {
   type TradeFilters,
   applyTradeFilterSort,
@@ -28,10 +29,19 @@ const PREVIEW_LIMIT = 25;
 
 interface TradeLedgerTableProps {
   trades: readonly TradeItem[];
+  /** 미청산이 1건일 때 그 거래의 몫 (deriveSingleOpenPnl). */
+  singleOpenPnl?: number | null;
+  /** 그 값을 「평가손익」이라 불러도 되는가 (isOpenPnlMarkedToClose). */
+  isMarkedToClose?: boolean;
   filenamePrefix?: string;
 }
 
-export function TradeLedgerTable({ trades, filenamePrefix = "trades" }: TradeLedgerTableProps) {
+export function TradeLedgerTable({
+  trades,
+  singleOpenPnl = null,
+  isMarkedToClose = false,
+  filenamePrefix = "trades",
+}: TradeLedgerTableProps) {
   const [directionFilter, setDirectionFilter] = useState<TradeFilters["direction"]>("all");
   const [resultFilter, setResultFilter] = useState<TradeFilters["result"]>("all");
 
@@ -142,7 +152,14 @@ export function TradeLedgerTable({ trades, filenamePrefix = "trades" }: TradeLed
                 </td>
               </tr>
             ) : (
-              shown.map((t) => <TradeRow key={t.trade_index} trade={t} />)
+              shown.map((t) => (
+                <TradeRow
+                  key={t.trade_index}
+                  trade={t}
+                  singleOpenPnl={singleOpenPnl}
+                  isMarkedToClose={isMarkedToClose}
+                />
+              ))
             )}
           </tbody>
         </table>
@@ -157,10 +174,19 @@ export function TradeLedgerTable({ trades, filenamePrefix = "trades" }: TradeLed
   );
 }
 
-function TradeRow({ trade: t }: { trade: TradeItem }) {
-  const isClosed = t.status === "closed" && t.exit_time !== null;
-  const pnlTone = t.pnl >= 0 ? "num pos" : "num neg";
-  const returnTone = t.return_pct >= 0 ? "num pos" : "num neg";
+function TradeRow({
+  trade: t,
+  singleOpenPnl,
+  isMarkedToClose,
+}: {
+  trade: TradeItem;
+  singleOpenPnl: number | null;
+  isMarkedToClose: boolean;
+}) {
+  const isClosed = !isOpenTrade(t);
+  const view = viewTradePnl(t, singleOpenPnl, isMarkedToClose);
+  const pnlTone = view.pnl >= 0 ? "num pos" : "num neg";
+  const returnTone = view.returnPct >= 0 ? "num pos" : "num neg";
   const exitReason = isClosed ? exitReasonLabel(t.exit_kind) : "보유 중";
 
   return (
@@ -176,13 +202,14 @@ function TradeRow({ trade: t }: { trade: TradeItem }) {
       <td className="mono-l">{isClosed ? formatDateTime(t.exit_time) : EMPTY_CELL}</td>
       <td className="num">{t.exit_price !== null ? formatCurrency(t.exit_price) : EMPTY_CELL}</td>
       <td className="num">{formatCurrency(t.size, 4)}</td>
-      <td className={pnlTone}>
-        {t.pnl >= 0 ? "+" : ""}
-        {formatCurrency(t.pnl)}
+      <td className={pnlTone} title={view.title}>
+        {view.pnl >= 0 ? "+" : ""}
+        {formatCurrency(view.pnl)}
+        {view.label !== null ? <span className="cell-sub">{view.label}</span> : null}
       </td>
-      <td className={returnTone}>
-        {t.return_pct >= 0 ? "+" : ""}
-        {formatPercent(t.return_pct)}
+      <td className={returnTone} title={view.title}>
+        {view.returnPct >= 0 ? "+" : ""}
+        {formatPercent(view.returnPct)}
       </td>
       <td>{exitReason}</td>
     </tr>

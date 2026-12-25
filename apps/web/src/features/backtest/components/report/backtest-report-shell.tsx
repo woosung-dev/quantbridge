@@ -22,11 +22,13 @@ import { DetailedResultsSection } from "@/features/backtest/components/report/de
 import { KeyStatsStrip } from "@/features/backtest/components/report/key-stats-strip";
 import { MetricGroupsSection } from "@/features/backtest/components/report/metric-groups-section";
 import { PerformanceChart } from "@/features/backtest/components/report/performance-chart";
+import { PnlReconciliationNote } from "@/features/backtest/components/report/pnl-reconciliation-note";
 import { ReportNextSteps } from "@/features/backtest/components/report/report-next-steps";
 import { RunupDrawdownSection } from "@/features/backtest/components/report/runup-drawdown-section";
 import { TradeAnalyticsSection } from "@/features/backtest/components/report/trade-analytics-section";
 import { TradeLedgerTable } from "@/features/backtest/components/report/trade-ledger-table";
 import { deriveTradeCounts } from "@/features/backtest/trade-counts";
+import { deriveSingleOpenPnl, isOpenPnlMarkedToClose } from "@/features/backtest/trade-pnl-view";
 import { describeApiError } from "@/lib/api-client";
 
 interface BacktestReportShellProps {
@@ -117,6 +119,7 @@ export function BacktestReportShell({ backtest: bt, currentId }: BacktestReportS
     return null;
   }
   const metrics = bt.metrics;
+  const isMarkedToClose = isOpenPnlMarkedToClose(bt.config);
   // BL-822 — §04 는 원장 행을 그만큼 나열하므로 「거래 수」(미청산 포함), §05 는 청산된
   // 거래만 승패로 나누므로 「완료 거래」다. 두 절의 숫자가 서로 다른 것이 정상이고,
   // 다르다는 사실 자체를 문장으로 말해 준다.
@@ -141,6 +144,11 @@ export function BacktestReportShell({ backtest: bt, currentId }: BacktestReportS
         id="key-stats"
       >
         <KeyStatsStrip metrics={metrics} config={bt.config} />
+        <PnlReconciliationNote
+          metrics={metrics}
+          initialCapital={bt.initial_capital}
+          isMarkedToClose={isMarkedToClose}
+        />
       </Section>
 
       {/* ===== 02 자산 곡선 ===== */}
@@ -228,6 +236,8 @@ export function BacktestReportShell({ backtest: bt, currentId }: BacktestReportS
         ) : (
           <TradeLedgerTable
             trades={tradeItems ?? EMPTY_TRADES}
+            singleOpenPnl={deriveSingleOpenPnl(metrics)}
+            isMarkedToClose={isMarkedToClose}
             filenamePrefix={`backtest-${currentId.slice(0, 8)}`}
           />
         )}

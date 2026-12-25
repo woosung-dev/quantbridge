@@ -214,7 +214,7 @@ export function MetricGroupsSection({
         ))}
       </div>
       <p className="metric-note">
-        총수익률은 기말 미청산 평가손익·펀딩을 반영하고, 순손익은 실현분만 집계합니다.
+        총수익률은 기말 미청산 거래의 손익·펀딩을 반영하고, 순손익은 청산이 끝난 거래만 집계합니다.
       </p>
     </div>
   );

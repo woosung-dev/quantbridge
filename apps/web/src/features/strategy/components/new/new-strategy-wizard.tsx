@@ -6,9 +6,10 @@
 // draft(localStorage) 복원과 create/parse 훅은 그대로 보존한다.
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { FileCode2Icon, FolderOpenIcon, SaveIcon, SearchIcon } from "lucide-react";
 
@@ -27,6 +28,7 @@ import {
 import { DraftRestoreDialog } from "./draft-restore-dialog";
 import { NewStrategyBasicInfo, SYMBOL_OPTIONS, TIMEFRAME_OPTIONS } from "./new-strategy-basic-info";
 import { NewStrategyDiagnosticsSection } from "./new-strategy-diagnostics-section";
+import { NewStrategyStartChoice, type StartMode } from "./new-strategy-start-choice";
 import { ParseResultPanel } from "./parse-result-panel";
 
 const GenerateWithAI = dynamic(() => import("./generate-with-ai").then((m) => m.GenerateWithAI));
@@ -36,6 +38,7 @@ const EXAMPLE_PINE_URL = "/samples/ema-crossover.pine";
 
 export function NewStrategyWizard() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { userId } = useAuthCtx();
 
   const [name, setName] = useState("");
@@ -43,7 +46,13 @@ export function NewStrategyWizard() {
   const [timeframe, setTimeframe] = useState<string>(TIMEFRAME_OPTIONS[1]);
   const [description, setDescription] = useState("");
   const [pineSource, setPineSource] = useState("");
-  const [hasOpenedAi, setHasOpenedAi] = useState(false);
+  // `?start=ai` — 온보딩 완주 화면이 거는 링크. 처음부터 AI 초안을 펼친다.
+  const [startMode, setStartMode] = useState<StartMode>(() =>
+    searchParams.get("start") === "ai" ? "ai" : null,
+  );
+  // 한 번 연 AI 초안은 접어도 마운트해 둔다 — 적던 요청과 만든 결과가 사라지지 않게 한다.
+  const [hasOpenedAi, setHasOpenedAi] = useState(startMode === "ai");
+  const [aiFocusRequest, setAiFocusRequest] = useState(0);
   const pineEditorRef = useRef<PineEditorHandle>(null);
   const pineSourceSectionRef = useRef<HTMLElement>(null);
 
@@ -53,6 +62,18 @@ export function NewStrategyWizard() {
     if (!revealed) sourceSection?.focus({ preventScroll: true });
     sourceSection?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, []);
+
+  const handleChoosePine = () => {
+    // AI 초안이 접힌 **뒤의** 위치로 스크롤해야 하므로 상태를 먼저 반영한다.
+    flushSync(() => setStartMode("pine"));
+    handleRevealLine(1);
+  };
+
+  const handleChooseAi = () => {
+    setStartMode("ai");
+    setHasOpenedAi(true);
+    setAiFocusRequest((count) => count + 1);
+  };
 
   // 파일 열기(로컬 파일 선택 → 소스 주입) + 예제 불러오기(정적 자산 fetch → 소스 주입).
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -218,6 +239,30 @@ export function NewStrategyWizard() {
         </div>
       </section>
 
+      {/* ===== 시작 방법 ===== */}
+      <NewStrategyStartChoice
+        startMode={startMode}
+        onChoosePine={handleChoosePine}
+        onChooseAi={handleChooseAi}
+      >
+        {/* [ADR-041] 자연어 → 전략 생성. ★결과는 **바로 저장되지 않는다** —
+            `applyPineSource` 로 편집기에 넣을 뿐이고 판정은 아래 03 파싱 결과가 다시 낸다. */}
+        {hasOpenedAi ? (
+          <div className="card create-ai-tools" hidden={startMode !== "ai"}>
+            <div className="card-body">
+              <GenerateWithAI
+                symbol={symbol}
+                timeframe={timeframe}
+                currentPine={pineSource}
+                hasName={trimmedName.length > 0}
+                focusRequest={aiFocusRequest}
+                onUsePine={applyPineSource}
+              />
+            </div>
+          </div>
+        ) : null}
+      </NewStrategyStartChoice>
+
       <div className="create-grid">
         {/* ============ 좌: 입력 ============ */}
         <div className="create-col">
@@ -316,20 +361,6 @@ export function NewStrategyWizard() {
                 키보드로 나가기: Mac Ctrl+Shift+M / Windows·Linux Ctrl+M 후 Tab을 누르세요.
               </p>
             </div>
-
-            {/* [ADR-041] 자연어 → 전략 생성. ★결과는 **바로 저장되지 않는다** —
-                `applyPineSource` 로 편집기에 넣을 뿐이고 판정은 위 03 파싱 결과가 다시 낸다. */}
-            <details
-              className="create-ai-tools"
-              onToggle={(event) => {
-                if (event.currentTarget.open) setHasOpenedAi(true);
-              }}
-            >
-              <summary>AI 초안 작성 (선택)</summary>
-              {hasOpenedAi ? (
-                <GenerateWithAI symbol={symbol} timeframe={timeframe} onUsePine={applyPineSource} />
-              ) : null}
-            </details>
           </section>
         </div>
 

@@ -47,7 +47,8 @@ export function NewStrategyBasicInfo({
                 전략 이름
               </label>
               <input
-                className="input"
+                // AI 초안의 「전략 이름 적기」 링크가 여기로 온다 — 고정 상단바에 라벨까지 가리지 않게 띄운다.
+                className="input scroll-mt-[calc(var(--topbar-h)+48px)]"
                 id="f-name"
                 type="text"
                 maxLength={120}

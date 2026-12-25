@@ -5,6 +5,7 @@
 import { neutralizeCsvFormula } from "@/lib/csv";
 
 import type { EquityPoint, TradeItem } from "./schemas";
+import { isOpenTrade, viewTradePnl } from "./trade-pnl-view";
 
 /**
  * 등간격 샘플링으로 equity curve 포인트를 `max` 이하로 축소.
@@ -146,19 +147,21 @@ export type TradeSortDir = "asc" | "desc";
 export interface TradeFilters {
   /** "all" / "long" / "short" */
   direction: "all" | "long" | "short";
-  /** "all" / "win" (pnl>0) / "loss" (pnl<=0) */
+  /** "all" / "win" (pnl>0) / "loss" (pnl<=0). 미청산은 승패가 없어 "all" 에만 나온다. */
   result: "all" | "win" | "loss";
 }
 
 /**
  * 거래 목록 필터링 + 정렬. 안정 정렬 (Array.sort 는 stable 보장 — Node 12+).
  * pnl 정렬 시 NaN/Infinity 는 0 으로 처리.
+ * `singleOpenPnl` 을 주면 미청산 거래도 화면에 보이는 값으로 정렬한다.
  */
 export function applyTradeFilterSort(
   trades: readonly TradeItem[],
   filters: TradeFilters,
   sortField: TradeSortField,
   sortDir: TradeSortDir,
+  singleOpenPnl: number | null = null,
 ): TradeItem[] {
   const sign = sortDir === "asc" ? 1 : -1;
 
@@ -172,9 +175,14 @@ export function applyTradeFilterSort(
   const decorated: { item: TradeItem; index: number; key: number }[] = [];
   for (const t of trades) {
     if (filters.direction !== "all" && t.direction !== filters.direction) continue;
+    if (filters.result !== "all" && isOpenTrade(t)) continue;
     if (filters.result === "win" && !(t.pnl > 0)) continue;
     if (filters.result === "loss" && t.pnl > 0) continue;
-    decorated.push({ item: t, index: decorated.length, key: readSortKey(t, sortField) });
+    decorated.push({
+      item: t,
+      index: decorated.length,
+      key: readSortKey(t, sortField, singleOpenPnl),
+    });
   }
 
   // ★`sort` 인 것이 `js-tosorted-immutable` 위반이 아니다. `decorated` 는 **이 함수가 방금 만든**
@@ -188,16 +196,20 @@ export function applyTradeFilterSort(
   return decorated.map((d) => d.item);
 }
 
-function readSortKey(t: TradeItem, field: TradeSortField): number {
+function readSortKey(t: TradeItem, field: TradeSortField, singleOpenPnl: number | null): number {
   switch (field) {
     case "entry_time":
       return new Date(t.entry_time).getTime();
     case "exit_time":
       return t.exit_time ? new Date(t.exit_time).getTime() : 0;
-    case "pnl":
-      return Number.isFinite(t.pnl) ? t.pnl : 0;
-    case "return_pct":
-      return Number.isFinite(t.return_pct) ? t.return_pct : 0;
+    case "pnl": {
+      const { pnl } = viewTradePnl(t, singleOpenPnl);
+      return Number.isFinite(pnl) ? pnl : 0;
+    }
+    case "return_pct": {
+      const { returnPct } = viewTradePnl(t, singleOpenPnl);
+      return Number.isFinite(returnPct) ? returnPct : 0;
+    }
     case "size":
       return Number.isFinite(t.size) ? t.size : 0;
   }

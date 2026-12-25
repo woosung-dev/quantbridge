@@ -2,7 +2,7 @@
 
 `/strategies/new`는 TradingView Pine 원문을 등록하고 서버의 지원 여부 판정을 확인하는 화면이다. 화면 구조와 시각 언어는 [DESIGN.md](../../DESIGN.md)의 Precision Instrument v3와 [screen-07 프로토타입](../design/prototypes/shotgun-2026-07/screen-07-strategy-create.html)을 따른다. 이 문서는 UX 상태와 FE 동작 경계를 기록한다.
 
-구현 기준은 `new-strategy-wizard.tsx`(01 기본 정보 = `new-strategy-basic-info.tsx`, 04 진단 = `new-strategy-diagnostics-section.tsx`, 초안 복원 창 = `draft-restore-dialog.tsx`), `parse-result-panel.tsx`, `features/strategy/hooks.ts`, `features/strategy/draft.ts`, `components/monaco/pine-editor.tsx`, `styles/globals.css`다.
+구현 기준은 `new-strategy-wizard.tsx`(시작 방법 = `new-strategy-start-choice.tsx`, AI 초안 = `generate-with-ai.tsx`, 01 기본 정보 = `new-strategy-basic-info.tsx`, 04 진단 = `new-strategy-diagnostics-section.tsx`, 초안 복원 창 = `draft-restore-dialog.tsx`), `parse-result-panel.tsx`, `features/strategy/hooks.ts`, `features/strategy/draft.ts`, `components/monaco/pine-editor.tsx`, `styles/globals.css`다.
 
 ## 초안
 
@@ -25,11 +25,14 @@
 - 지원 성공 결과의 감지 함수 목록은 `감지된 함수 N종 보기` native details로 기본 접힘이며, 펼치면 전체 함수명을 확인할 수 있다. 함수가 없으면 빈 안내를 유지한다. 지원률·시그널·입력 개수와 저장 버튼은 접기 밖에 두며 저장 조건은 바꾸지 않는다. 미지원 함수·우회안 경고는 접지 않고 계속 보인다.
 - 기본 정보 제목은 `전략 이름과 시장`, 실행 설명은 `봉마다 원문 실행`처럼 사용자 언어로 표시한다. 최적화 설명은 값을 바꿔 비교할 수 있는 설정 수를 알려주며, 실행 정책이나 지원 여부의 기준을 변경하지 않는다.
 
-## Monaco와 선택 기능
+## Monaco와 시작 방법
 
 - Monaco는 `next/dynamic`과 `ssr: false`로 지연 로드한다. 마운트 시 `⌘/Ctrl+Enter` 명령을 한 번 등록하고, `onTriggerParse`의 최신 콜백은 effect에서 ref에 동기화한다. 렌더 중 ref를 쓰지 않으며, 명령이 오래된 원문 핸들러를 호출하지 않게 한다.
 - Monaco의 Pine 라인 번호 색은 dark/light `BRAND_PALETTE.textMuted`를 사용해 각 gutter 배경에서 본문 텍스트 대비를 유지한다.
-- `AI 초안 작성 (선택)`은 기본 접힘이다. 펼치기만으로는 API 요청을 하지 않는다. 설명을 입력한 뒤 `AI 로 만들기`를 누르면 생성 요청을 시작한다. 결과는 저장되지 않으며, 실행 가능한 결과에서 `이 Pine 코드 쓰기`를 눌러 편집기에 넣는다. 이후 파싱 판정은 편집기의 현재 원문 기준으로 다시 수행한다.
+- 화면 머리 바로 아래 `시작 방법`에서 `Pine 코드가 있어요`와 `말로 설명할게요` 중 하나를 고른다. 고르지 않아도 원문 입력과 판정은 그대로 쓸 수 있고, 이때 AI 초안은 보이지 않는다. `Pine 코드가 있어요`는 AI 초안을 접고 원문 첫 행으로 이동한다. `말로 설명할게요`는 AI 초안을 펼치고 입력칸에 포커스를 둔다. 접었다 펴도 적던 요청과 만든 결과는 남는다.
+- `/strategies/new?start=ai`로 들어오면 AI 초안을 펼친 채 연다. 이때는 포커스를 옮기지 않는다. 온보딩 마지막 화면이 이 주소로 연결한다. 그 밖의 `start` 값은 무시한다.
+- AI 초안을 펼치기만으로는 API 요청을 하지 않는다. 설명을 입력한 뒤 `AI 로 만들기`를 누르면 생성 요청을 시작한다. 결과는 저장되지 않으며, 실행 가능한 결과에서 `이 Pine 코드 쓰기`를 눌러 편집기에 넣는다. 이후 파싱 판정은 편집기의 현재 원문 기준으로 다시 수행한다.
+- `이 Pine 코드 쓰기`를 누르면 그 자리에 다음 할 일 안내가 뜨고 포커스가 안내로 옮겨 간다. 안내는 아직 저장되지 않았음을 알리고, 이름이 비어 있으면 `전략 이름 적기`(`#f-name`)를, 이름이 있으면 `「전략으로 저장」으로 가기`(`#strategy-parse-result`)를 주 버튼으로 보인다. 편집기의 현재 원문이 만든 코드와 같을 때만 보이므로 원문을 고치면 사라진다.
 
 ## 브리핑·생성·Python View의 권한
 
@@ -44,8 +47,8 @@
 - Pine 원문이 있을 때 `판정 결과 보기` 링크가 `#strategy-parse-result`로 이동하고, 판정 헤더의 `원문 다시 보기` 링크가 `#strategy-pine-source`로 돌아간다. 두 섹션은 `tabIndex={-1}`로 포커스 이동을 허용한다.
 - Monaco에서 키보드로 나가는 화면 힌트는 `Mac Ctrl+Shift+M / Windows·Linux Ctrl+M 후 Tab`이다.
 - 04 진단에는 정적 Pine 지원 함수 사전과 현재 브라우저의 저장 초안 카드가 있다. 사전은 화면에서 실제 항목을 렌더하며, 초안 카드는 브라우저 저장 상태에 따라 이어쓰기/즉시저장 또는 빈 상태를 보여준다. 두 정보 묶음은 ‘준비 중’ 상태로 표시하지 않는다.
-- 화면 너비 1200px 이하에서는 입력/판정 열을 세로로 쌓고, 768px 이하에서는 메타데이터와 진단 카드를 한 열로 배치한다. 같은 모바일 구간의 버튼·입력·선택 컨트롤과 AI 접기 요약은 최소 높이 44px이다. 설명 textarea의 최소 높이는 92px이며 세로 크기 조절을 허용한다.
-- 두 anchor 대상의 CSS `scroll-margin-top`은 고정 상단바 토큰(`--topbar-h`)에 20px 여유를 더한다. 모바일 조작 컨트롤과 AI 접기 요약은 최소 44px 높이를 유지한다.
+- 화면 너비 1200px 이하에서는 입력/판정 열을 세로로 쌓고, 768px 이하에서는 시작 방법, 메타데이터, 진단 카드를 한 열로 배치한다. 같은 모바일 구간의 버튼·입력·선택 컨트롤과 접기 요약은 최소 높이 44px이다. 설명 textarea의 최소 높이는 92px이며 세로 크기 조절을 허용한다.
+- 두 anchor 대상의 CSS `scroll-margin-top`은 고정 상단바 토큰(`--topbar-h`)에 20px 여유를 더한다. 모바일 조작 컨트롤과 접기 요약은 최소 44px 높이를 유지한다.
 
 ## 구현 리뷰 기준
 

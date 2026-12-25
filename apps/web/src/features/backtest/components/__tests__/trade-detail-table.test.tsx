@@ -155,6 +155,91 @@ describe("TradeDetailTable — 4상태", () => {
     expect(within(expanded).getByText("성과")).toBeInTheDocument();
   });
 
+  it("보유 중 거래는 행과 펼침 상세 모두에서 평가손익을 이름과 함께 적는다", () => {
+    render(
+      <TradeDetailTable
+        trades={[
+          { ...mkTrade(1, -0.1), status: "open", exit_time: null, exit_price: null },
+          mkTrade(2, 100),
+        ]}
+        singleOpenPnl={41.57}
+        isMarkedToClose
+        isLoading={false}
+        isError={false}
+        endpoint={ENDPOINT}
+        filenamePrefix="bt-test"
+      />,
+    );
+    const table = within(screen.getByRole("table"));
+    expect(table.getByText("41.57")).toHaveTextContent("평가손익");
+    expect(table.getByText("41.57%")).toBeInTheDocument(); // 41.57 / (100 × 1)
+
+    fireEvent.click(screen.getByLabelText("거래 #1 상세 보기"));
+    const expanded = within(screen.getByTestId("trade-detail-expanded"));
+    expect(expanded.getByText("손익 (평가손익)")).toBeInTheDocument();
+    expect(expanded.getByText("41.57")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["loss", -0.1],
+    ["win", 12], // 부분 청산 확정분 때문에 행의 pnl 이 양수인 미청산
+  ])("보유 중 거래는 결과 필터 %s 에 나오지 않는다 (행 pnl %d)", (result, openPnl) => {
+    render(
+      <TradeDetailTable
+        trades={[
+          { ...mkTrade(1, openPnl), status: "open", exit_time: null, exit_price: null },
+          mkTrade(2, 100),
+          mkTrade(3, -5),
+        ]}
+        isLoading={false}
+        isError={false}
+        endpoint={ENDPOINT}
+        filenamePrefix="bt-test"
+      />,
+    );
+    expect(screen.getByText("보유 중")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("결과 필터"), { target: { value: result } });
+    expect(screen.queryByText("보유 중")).toBeNull();
+    expect(within(screen.getByRole("table")).getAllByRole("row")).toHaveLength(2);
+  });
+
+  it("보유 중 거래의 정렬과 수익률 범위는 행 원본이 아니라 화면에 보이는 값을 따른다", () => {
+    render(
+      <TradeDetailTable
+        trades={[
+          {
+            ...mkTrade(1, -0.1),
+            status: "open",
+            exit_time: null,
+            exit_price: null,
+            return_pct: -0.001,
+          },
+          mkTrade(2, 30),
+        ]}
+        singleOpenPnl={41.57}
+        isLoading={false}
+        isError={false}
+        endpoint={ENDPOINT}
+        filenamePrefix="bt-test"
+      />,
+    );
+    const numbers = () =>
+      within(screen.getByRole("table"))
+        .getAllByRole("row")
+        .slice(1)
+        .map((row) => within(row).getAllByRole("cell")[0]?.textContent);
+
+    // 원본 pnl 은 -0.1 < 30 이지만 화면 값은 41.57 > 30 이다.
+    fireEvent.change(screen.getByLabelText("정렬"), { target: { value: "pnl:asc" } });
+    expect(numbers()).toEqual(["3", "2"]);
+    // 화면 수익률 41.57% — 원본(-0.1%)으로 거르면 한 건도 남지 않는다.
+    fireEvent.change(screen.getByLabelText(/최소 손익 비율/), { target: { value: "0.4" } });
+    expect(numbers()).toEqual(["2"]);
+    fireEvent.change(screen.getByLabelText(/최소 손익 비율/), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText("최대 손익 비율"), { target: { value: "0.4" } });
+    expect(numbers()).toEqual(["3"]);
+  });
+
   it("backtestId가 있으면 확장 시 거래 구간 차트를 연결한다", () => {
     render(
       <TradeDetailTable

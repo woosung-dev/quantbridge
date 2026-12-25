@@ -150,6 +150,25 @@ describe("applyTradeFilterSort (Sprint 30-δ)", () => {
     expect(sorted.map((t) => t.trade_index)).toEqual([2, 1, 3]);
   });
 
+  it("미청산 거래는 승패가 없어 결과 필터에 걸리지 않고, 정렬은 화면에 보이는 평가손익을 따른다", () => {
+    const withOpen = [
+      ...trades,
+      T({ trade_index: 4, status: "open", exit_time: null, exit_price: null, pnl: -0.1 }),
+    ];
+    const ids = (...args: Parameters<typeof applyTradeFilterSort>) =>
+      applyTradeFilterSort(...args).map((t) => t.trade_index);
+
+    expect(ids(withOpen, { direction: "all", result: "loss" }, "pnl", "asc")).toEqual([2]);
+    expect(ids(withOpen, { direction: "all", result: "win" }, "pnl", "asc")).toEqual([1, 3]);
+    // 부분 청산 확정분 때문에 행의 pnl 이 양수여도 「수익」이 아니다.
+    const profitableOpen = withOpen.map((t) => (t.trade_index === 4 ? { ...t, pnl: 12 } : t));
+    expect(ids(profitableOpen, { direction: "all", result: "win" }, "pnl", "asc")).toEqual([1, 3]);
+    expect(ids(withOpen, { direction: "all", result: "all" }, "pnl", "asc")).toEqual([2, 4, 1, 3]);
+    expect(ids(withOpen, { direction: "all", result: "all" }, "pnl", "asc", 41.57)).toEqual([
+      2, 1, 3, 4,
+    ]);
+  });
+
   // BL-665 — decorate–sort–undecorate 로 바꾸면서 안정성이 계약임을 명시적으로 고정한다.
   // ★착수 전 6케이스에는 **동점이 하나도 없어서** 안정 정렬을 실제로 재고 있지 않았다.
   it("★동점 키는 입력 순서를 보존한다 (안정 정렬)", () => {

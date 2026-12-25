@@ -14,7 +14,8 @@ import { describeApiError } from "@/lib/api-client";
 
 const SAMPLE_PINE_URL = "/samples/ema-crossover.pine";
 const SAMPLE_STRATEGY_NAME = "EMA Crossover Demo (Onboarding)";
-const SAMPLE_DESCRIPTION = "온보딩 샘플: ta.ema(close, 12/26) + ta.crossover/under 진입 조건.";
+const SAMPLE_DESCRIPTION =
+  "온보딩 샘플: 최근 12봉 평균 가격(EMA)이 26봉 평균을 위로 넘으면 사고, 아래로 내려가면 팝니다.";
 
 export function Step2Strategy({
   onStrategyReady,
@@ -96,22 +97,48 @@ export function Step2Strategy({
         <div>
           <h2 className="ob-heading">샘플 전략으로 시작</h2>
           <p className="ob-subtle break-keep">
-            EMA Crossover 전략이 자동으로 등록됩니다. ta.ema(close, 12/26) 교차 시점에 롱
-            진입·청산합니다.
+            짧은 기간의 평균 가격이 긴 기간의 평균 가격을 넘나들 때 사고파는 전략입니다. 아래 버튼을
+            누르면 자동으로 등록됩니다.
           </p>
         </div>
       </div>
 
       <div className="ob-aside">
-        <p className="ob-aside-label">EMA Crossover Demo</p>
+        <p className="ob-aside-label">이 전략의 규칙</p>
+        <ul className="ob-checklist">
+          <li>
+            <strong className="w-10 shrink-0">살 때</strong>
+            <span className="break-keep">
+              최근 12봉 평균 가격이 26봉 평균 가격을 위로 넘으면 삽니다.
+            </span>
+          </li>
+          <li>
+            <strong className="w-10 shrink-0">팔 때</strong>
+            <span className="break-keep">다시 아래로 내려가면 팝니다.</span>
+          </li>
+          <li>
+            <strong className="w-10 shrink-0">봉</strong>
+            <span className="break-keep">
+              정해진 시간 동안의 가격 움직임을 묶은 단위입니다. 이 샘플은 1시간이 한 봉입니다.
+            </span>
+          </li>
+          <li>
+            <strong className="w-10 shrink-0">EMA</strong>
+            <span className="break-keep">
+              위에서 말한 평균 가격입니다. 최근 가격일수록 더 크게 반영하는 평균이라 지수
+              이동평균이라고 부릅니다.
+            </span>
+          </li>
+        </ul>
+        <p className="ob-aside-label">참고: Pine 코드 표기</p>
         <dl className="ob-spec">
-          <dt>Fast EMA</dt>
+          <dt>12봉 평균</dt>
           <dd>ta.ema(close, 12)</dd>
-          <dt>Slow EMA</dt>
+          <dt>26봉 평균</dt>
           <dd>ta.ema(close, 26)</dd>
-          <dt>진입</dt>
+          <dt>살 때</dt>
           <dd>ta.crossover(fast, slow) → long</dd>
-          <dt>청산</dt>
+          <dt>팔 때</dt>
           <dd>ta.crossunder(fast, slow) → close</dd>
         </dl>
       </div>

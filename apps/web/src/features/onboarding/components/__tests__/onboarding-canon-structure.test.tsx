@@ -82,9 +82,9 @@ describe("Step4Result — 상태 4종 + ob-stat 구조", () => {
     expect(container.querySelector(".disclaimer")).not.toBeNull();
     expect(screen.getByText("+127.40%")).toBeInTheDocument();
     expect(screen.getByText("58.60%")).toBeInTheDocument();
-    // 다음 단계 CTA + 캐논 카피 (§4.5 그리드 축약형 · B13 Bybit 데모).
+    // 다음 단계 CTA + 캐논 카피 (§4.5 그리드 최대 9조합 · B13 Bybit 데모).
     expect(container.querySelector(".cta.recommended")).not.toBeNull();
-    expect(screen.getByText("그리드 9조합 (3 x 3) · 바 단위 이벤트 루프")).toBeInTheDocument();
+    expect(screen.getByText("기본 방식은 한 번에 최대 9가지 조합 비교")).toBeInTheDocument();
     // 81조합 / 9x9 절대 금지 + pine_v2 미노출.
     const html = container.innerHTML;
     expect(html).not.toContain("81조합");
