@@ -117,7 +117,7 @@ Next 는 이 속성을 Vercel preview 에서만 붙인다. **문서 안 `<link r
 | 메서드 · 경로 | 요청 | 응답 |
 | --- | --- | --- |
 | `GET /api/v1/push/config` | — | `200 {enabled: bool, public_key: str \| null}` — VAPID 3종 중 하나라도 없으면 `enabled: false, public_key: null` |
-| `POST /api/v1/push/subscriptions` | `{endpoint, keys: {p256dh, auth}, user_agent?}` — `endpoint` 는 **푸시 서비스 호스트 허용 목록만**(`fcm.googleapis.com` · `updates.push.services.mozilla.com` · `*.push.apple.com` · `*.notify.windows.com`, 그 외 `422`). API 는 Access 밖 + 개방 가입이라 임의 https 호스트를 받으면 내부 SSRF·`/push/test` 응답 오라클이 된다 | `201` 생성 / `200` 기존(upsert) — `{id, endpoint, created_at}` |
+| `POST /api/v1/push/subscriptions` | `{endpoint, keys: {p256dh, auth}, user_agent?}` — `endpoint` 는 **푸시 서비스 호스트 허용 목록만**(`fcm.googleapis.com` · `updates.push.services.mozilla.com` · `*.push.apple.com` · `*.notify.windows.com`, 그 외 `422`). 호스트는 파서 결과가 아니라 원문에서 소문자·숫자·`-`·`.` 만 받는다. API 는 Access 밖 + 개방 가입이라 임의 https 호스트를 받으면 내부 SSRF·`/push/test` 응답 오라클이 된다 | `201` 생성 / `200` 기존(upsert) — `{id, endpoint, created_at}` |
 | `DELETE /api/v1/push/subscriptions` | `{endpoint}` | `204` · **남의 endpoint 또는 없는 endpoint = 404**(존재 여부를 흘리지 않는다) |
 | `POST /api/v1/push/test` | — | `200 {sent: int, removed: int}` — 내 구독 전부에 §4.3 테스트 페이로드. 비활성이면 `409` |
 
@@ -141,6 +141,7 @@ vapid_subject: str | None           # "mailto:..."
 - 의존성: `pywebpush`(uv).
 - Celery 태스크 `notifications.send_push(user_id: str, payload: dict)` — `src/tasks/notifications.py`, `tasks/celery_app.py` 의 `include` + 라우트에 등록.
 - 사용자 구독 전부에 발송. `webpush` 는 동기라 `asyncio.to_thread` 로 감싼다. 타임아웃 10초. **TTL 24시간**(pywebpush 기본 0 이면 잠든 기기가 못 받는다).
+- 발송 직전에 저장된 `endpoint` 를 등록과 같은 허용 목록으로 다시 본다. 벗어나면 보내지 않고 경고 로그만 남긴다(행은 지우지 않는다).
 - VAPID 가 없으면 **enqueue 자체를 안 한다**(`notifications/dispatcher.py` `enqueue_push`) — 그래서 `tests/conftest.py` 가 `VAPID_*` 를 비운다.
 - 응답 **404 · 410 → 그 구독 삭제** · 성공 → `last_success_at` 갱신 · 그 외 실패 → 로그만(재시도 없음).
 - 발신 함수는 주입 가능하게(테스트가 실제 네트워크를 안 탄다).
@@ -170,6 +171,8 @@ vapid_subject: str | None           # "mailto:..."
 | `test_unsubscribe_own_endpoint_204` · `test_unsubscribe_other_users_endpoint_404` | 본인 삭제 · 남의 것 404 |
 | `test_send_push_deletes_subscription_on_410` · `..._on_404` | 410/404 → 행 삭제 |
 | `test_send_push_keeps_subscription_on_500` | 그 외 실패 → 유지 |
+| `test_send_push_skips_stored_endpoint_outside_allowlist` | 저장된 행이 허용 목록 밖 → 그 행만 발송 안 함 |
+| `test_allowed_endpoint_host_is_the_host_the_sender_connects_to` | 받은 주소의 호스트 = 발신 라이브러리가 읽는 호스트 |
 | `test_send_push_noop_when_vapid_unset` | 키 없음 → 발송 0 |
 | `test_publish_realtime_enqueues_push_for_filled_order` · `..._rejected_order` · `..._kill_switch` | 각 1회 enqueue |
 | `test_publish_realtime_skips_push_for_submitted_order` | 다른 상태 → 0회 |

@@ -19,6 +19,7 @@ from src.notifications.schemas import (
     PushConfigResponse,
     PushSubscriptionResponse,
     PushTestResponse,
+    is_allowed_push_endpoint,
 )
 from src.notifications.webpush_client import PushSender, VapidConfig
 
@@ -107,6 +108,10 @@ class PushNotificationService:
         sent = 0
         removed = 0
         for subscription in subscriptions:
+            # 등록 검증이 좁아지기 전에 저장된 행은 스키마를 다시 지나지 않는다.
+            if not is_allowed_push_endpoint(subscription.endpoint):
+                logger.warning("push_send_blocked subscription_id=%s", subscription.id)
+                continue
             info = {
                 "endpoint": subscription.endpoint,
                 "keys": {"p256dh": subscription.p256dh, "auth": subscription.auth},

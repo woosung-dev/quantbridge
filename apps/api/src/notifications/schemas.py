@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from urllib.parse import urlsplit
+import re
 from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
@@ -16,17 +16,17 @@ _ENDPOINT_FIELD = Field(min_length=9, max_length=2048, pattern=r"^https://")
 #   Chromium 계열 = FCM · Firefox = Mozilla autopush · Safari = Apple · Edge(레거시) = WNS.
 _PUSH_SERVICE_HOSTS = frozenset({"fcm.googleapis.com", "updates.push.services.mozilla.com"})
 _PUSH_SERVICE_HOST_SUFFIXES = (".push.apple.com", ".notify.windows.com")
+# ★`urlsplit` 결과가 아니라 **원문**을 본다 — 발신은 requests/urllib3 가 하고, 두 파서는 호스트의
+#   끝을 다르게 읽는 입력이 있다. 호스트에 올 수 있는 글자만 받으면 해석이 갈릴 여지가 없다.
+_ENDPOINT_ORIGIN = re.compile(r"https://([a-z0-9.-]+)(?::443)?/")
 
 
-def _is_allowed_push_endpoint(endpoint: str) -> bool:
-    try:
-        parts = urlsplit(endpoint)
-        port = parts.port
-    except ValueError:
+def is_allowed_push_endpoint(endpoint: str) -> bool:
+    """등록 입구와 발송 직전이 함께 쓴다."""
+    origin = _ENDPOINT_ORIGIN.match(endpoint)
+    if origin is None:
         return False
-    host = parts.hostname or ""
-    if parts.scheme != "https" or parts.username is not None or port not in (None, 443):
-        return False
+    host = origin.group(1)
     return host in _PUSH_SERVICE_HOSTS or host.endswith(_PUSH_SERVICE_HOST_SUFFIXES)
 
 
@@ -54,7 +54,7 @@ class CreatePushSubscriptionRequest(BaseModel):
     @field_validator("endpoint")
     @classmethod
     def _endpoint_must_be_push_service(cls, v: str) -> str:
-        if not _is_allowed_push_endpoint(v):
+        if not is_allowed_push_endpoint(v):
             raise ValueError("endpoint host is not an allowed web push service")
         return v
 

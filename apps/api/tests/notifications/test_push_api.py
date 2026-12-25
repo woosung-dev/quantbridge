@@ -5,15 +5,18 @@ from __future__ import annotations
 from uuid import uuid4
 
 import pytest
+import requests
 from fastapi import FastAPI
 from httpx import AsyncClient
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from urllib3.util import parse_url
 
 from src.auth.models import User
 from src.notifications.dependencies import get_push_sender
 from src.notifications.dispatcher import TEST_PUSH_PAYLOAD
 from src.notifications.models import PushSubscription
+from src.notifications.schemas import is_allowed_push_endpoint
 from tests.notifications.helpers import (
     ENDPOINT_A,
     ENDPOINT_B,
@@ -153,6 +156,9 @@ async def test_subscribe_endpoint_reassigned_to_current_user(
         "https://updates.push.services.mozilla.com/wpush/v2/abc",
         "https://web.push.apple.com/QGx",
         "https://wns2-par02p.notify.windows.com/w/?token=abc",
+        "https://fcm.googleapis.com:443/fcm/send/abc",  # 기본 포트를 적은 형태
+        "https://fcm.googleapis.com/fcm/send/dXk:APA91b-_x",  # FCM 토큰의 콜론
+        "https://wns2-par02p.notify.windows.com/w/?token=BQ%2b%3d&v=1",  # 퍼센트 인코딩 쿼리
     ],
 )
 async def test_subscribe_accepts_known_push_service_hosts(
@@ -175,6 +181,11 @@ async def test_subscribe_accepts_known_push_service_hosts(
         "https://evilnotify.windows.com/w",  # 점 없는 접미 위장
         "https://push.apple.com.attacker.net/x",  # 접미 뒤 덧붙이기
         "https://fcm.googleapis.com:6379/fcm/send/abc",  # 비표준 포트
+        # 접미는 맞지만 발신 라이브러리가 다른 호스트로 읽거나 호스트가 아닌 글자가 섞인 것
+        "https://10.0.0.5\\.push.apple.com/x",
+        "https://evil.example\\.push.apple.com/x",
+        "https://10.0.0.5\t.push.apple.com/x",
+        "https://10.0.0.5%2f.push.apple.com/x",
     ],
 )
 async def test_subscribe_rejects_non_push_service_endpoint(
@@ -185,6 +196,20 @@ async def test_subscribe_rejects_non_push_service_endpoint(
 
     assert res.status_code == 422
     assert await _rows(db_session, endpoint) == []
+
+
+def test_allowed_endpoint_host_is_the_host_the_sender_connects_to() -> None:
+    """호스트 가운데에 ASCII 128자를 하나씩 끼워, 받은 주소는 발신 라이브러리도 같은 호스트로 읽는지 본다."""
+    accepted = ""
+    for char in map(chr, range(128)):
+        host = f"10.0.0.5{char}.push.apple.com"
+        endpoint = f"https://{host}/x"
+        if is_allowed_push_endpoint(endpoint):
+            accepted += char
+            sent_url = requests.Request("POST", endpoint).prepare().url
+            assert parse_url(sent_url or "").host == host
+
+    assert accepted == "-.0123456789abcdefghijklmnopqrstuvwxyz"
 
 
 # --- unsubscribe ------------------------------------------------------------
