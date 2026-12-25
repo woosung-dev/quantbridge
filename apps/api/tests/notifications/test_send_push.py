@@ -73,6 +73,22 @@ async def test_send_push_keeps_subscription_on_500(
 
 
 @pytest.mark.asyncio
+async def test_send_push_skips_stored_endpoint_outside_allowlist(
+    db_session: AsyncSession, authed_user: User
+) -> None:
+    """등록 검증을 지나지 않은 행은 발신기를 부르지 않는다. 나머지 구독은 그대로 받는다."""
+    blocked = "https://10.0.0.5\\.push.apple.com/x"
+    await seed_subscription(db_session, authed_user.id, blocked)
+    await seed_subscription(db_session, authed_user.id, ENDPOINT_A)
+    sender = FakeSender({blocked: 201, ENDPOINT_A: 201})
+
+    result = await _service(db_session, sender).send_push(authed_user.id, _PAYLOAD)
+
+    assert result == PushSendResult(sent=1, removed=0)
+    assert sender.calls == [(ENDPOINT_A, _PAYLOAD)]
+
+
+@pytest.mark.asyncio
 async def test_send_push_noop_when_vapid_unset(
     db_session: AsyncSession,
     authed_user: User,
