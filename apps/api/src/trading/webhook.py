@@ -115,7 +115,8 @@ class WebhookService:
         for ws in candidates:
             plaintext_secret = self._crypto.decrypt(ws.secret_encrypted)
             expected = hmac.new(plaintext_secret.encode(), payload, hashlib.sha256).hexdigest()
-            if hmac.compare_digest(expected, token):
+            # str 비교는 비 ASCII 토큰에서 TypeError 를 던진다 — bytes 로 비교한다.
+            if hmac.compare_digest(expected.encode(), token.encode()):
                 return True
         return False
 
