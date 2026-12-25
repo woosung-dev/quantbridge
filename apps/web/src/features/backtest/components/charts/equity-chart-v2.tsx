@@ -29,6 +29,10 @@ import type { EquityPoint, TradeItem } from "@/features/backtest/schemas";
 
 import { AxisLabelBar } from "@/features/backtest/components/charts/axis-label-bar";
 import { ChartLegend } from "@/features/backtest/components/charts/chart-legend";
+import {
+  CHART_WHEEL_HINT,
+  releasePlainWheelToPage,
+} from "@/features/backtest/components/charts/chart-wheel";
 import { DrawdownPane } from "@/features/backtest/components/charts/drawdown-pane";
 import { EquityPane } from "@/features/backtest/components/charts/equity-pane";
 import { deriveTradeMarkers } from "@/features/backtest/components/charts/marker-layer";
@@ -323,7 +327,7 @@ export function EquityChartV2({
         compareLabel={compareLabel}
       />
 
-      <div data-testid="equity-pane-wrapper">
+      <div data-testid="equity-pane-wrapper" onWheelCapture={releasePlainWheelToPage}>
         <EquityPane
           equityData={equityData}
           benchmarkData={benchmarkData}
@@ -348,7 +352,7 @@ export function EquityChartV2({
       </div>
 
       {showDrawdown && (
-        <div data-testid="drawdown-pane-wrapper">
+        <div data-testid="drawdown-pane-wrapper" onWheelCapture={releasePlainWheelToPage}>
           <DrawdownPane drawdownData={drawdownData} height={bottomHeight} />
           <AxisLabelBar
             yAxisLabel={
@@ -366,6 +370,8 @@ export function EquityChartV2({
           />
         </div>
       )}
+
+      <p className="card-sub">{CHART_WHEEL_HINT}</p>
     </fieldset>
   );
 }

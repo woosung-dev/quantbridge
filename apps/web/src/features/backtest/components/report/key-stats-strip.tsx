@@ -28,14 +28,18 @@ function toneClass(tone: Tone): string {
       : "kpi-value mono";
 }
 
-function signedPct(v: number, digits = 2): string {
-  const sign = v > 0 ? "+" : "";
-  return `${sign}${formatPercent(v, digits)}`;
+/** 부호는 인쇄된 숫자를 따른다 — 0 으로 찍히는 값에 「-0.00」「+0.00」을 붙이지 않는다. */
+function withSign(v: number, printed: string): string {
+  if (!/[1-9]/.test(printed)) return printed.replace("-", "");
+  return v > 0 ? `+${printed}` : printed;
 }
 
-function signedCurrency(v: number): string {
-  const sign = v > 0 ? "+" : "";
-  return `${sign}${formatCurrency(v)}`;
+export function signedPct(v: number, digits = 2): string {
+  return withSign(v, formatPercent(v, digits));
+}
+
+export function signedCurrency(v: number): string {
+  return withSign(v, formatCurrency(v));
 }
 
 function KpiCard({

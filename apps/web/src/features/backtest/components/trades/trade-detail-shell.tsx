@@ -11,6 +11,7 @@ import { AlertTriangleIcon, CheckIcon, RefreshCwIcon } from "lucide-react";
 import { BACKTEST_STATUS_LABEL } from "@/features/backtest/labels";
 import { useBacktest, useAllBacktestTrades } from "@/features/backtest/hooks";
 import type { TradeItem } from "@/features/backtest/schemas";
+import { deriveSingleOpenPnl, isOpenPnlMarkedToClose } from "@/features/backtest/trade-pnl-view";
 import { CHIP_TONE_CLASS } from "@/lib/labels";
 import { StateBox } from "@/components/state-box";
 import { BacktestStrategyLink } from "@/features/backtest/components/backtest-strategy-link";
@@ -149,6 +150,8 @@ export function TradeDetailShell({ id }: { id: string }) {
         <TradeDetailTable
           backtestId={id}
           trades={items}
+          singleOpenPnl={bt.metrics ? deriveSingleOpenPnl(bt.metrics) : null}
+          isMarkedToClose={isOpenPnlMarkedToClose(bt.config)}
           isLoading={trades.isLoading}
           isError={trades.isError}
           errorMessage={trades.error ? describeApiError(trades.error) : undefined}

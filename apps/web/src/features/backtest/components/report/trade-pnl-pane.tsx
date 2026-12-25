@@ -11,6 +11,7 @@ import {
   type HistogramPoint,
 } from "@/components/charts/trading-chart";
 import { useChartTheme } from "@/lib/chart-tokens";
+import { releasePlainWheelToPage } from "@/features/backtest/components/charts/chart-wheel";
 import type { TradeItem } from "@/features/backtest/schemas";
 
 interface TradePnlPaneProps {
@@ -50,7 +51,7 @@ export function TradePnlPane({ trades, height }: TradePnlPaneProps) {
   }
 
   return (
-    <div data-testid="trade-pnl-pane">
+    <div data-testid="trade-pnl-pane" onWheelCapture={releasePlainWheelToPage}>
       <TradingChart
         data={EMPTY_MAIN}
         histogram={histogram}

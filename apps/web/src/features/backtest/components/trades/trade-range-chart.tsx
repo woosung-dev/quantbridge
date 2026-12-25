@@ -12,6 +12,10 @@ import type { TradeItem } from "@/features/backtest/schemas";
 import { formatCurrency, formatDateTime } from "@/features/backtest/utils";
 import { resolveChartTokens } from "@/lib/chart-tokens";
 
+import {
+  CHART_WHEEL_HINT,
+  releasePlainWheelToPage,
+} from "@/features/backtest/components/charts/chart-wheel";
 import { deriveTradeMarkers } from "@/features/backtest/components/charts/marker-layer";
 import { describeApiError } from "@/lib/api-client";
 
@@ -103,7 +107,7 @@ export function TradeRangeChart({ backtestId, tradeIndex, trade }: TradeRangeCha
           </p>
         </div>
       </div>
-      <div className="card-body chart-wrap">
+      <div className="card-body chart-wrap" onWheelCapture={releasePlainWheelToPage}>
         <TradingChart
           data={chartData}
           markers={chartMarkers}
@@ -111,7 +115,7 @@ export function TradeRangeChart({ backtestId, tradeIndex, trade }: TradeRangeCha
           height={200}
           ariaLabel={ariaLabel}
         />
-        <p className="card-sub">종가만 선으로 표시합니다.</p>
+        <p className="card-sub">종가만 선으로 표시합니다. {CHART_WHEEL_HINT}</p>
       </div>
     </section>
   );

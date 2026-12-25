@@ -1,5 +1,5 @@
 // TradeLedgerTable — variant-c 단일행 10열 table.trades / 청산 사유 라벨 / 빈 상태 / CSV 확장
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import type { TradeItem } from "@/features/backtest/schemas";
@@ -58,6 +58,39 @@ describe("TradeLedgerTable (05 거래 내역)", () => {
     );
     expect(screen.getByText("시그널 청산")).toBeInTheDocument();
     expect(screen.getByText("보유 중")).toBeInTheDocument();
+  });
+
+  describe("보유 중 거래의 손익 칸", () => {
+    const openTrade = trade({
+      trade_index: 2,
+      status: "open",
+      exit_time: null,
+      exit_price: null,
+      entry_price: 100,
+      size: 10,
+      pnl: -0.69,
+      return_pct: -0.00069,
+      fees: 0.69,
+    });
+
+    it("평가손익을 받으면 비용 대신 그 값을 「평가손익」으로 적는다", () => {
+      render(
+        <TradeLedgerTable trades={[trade({}), openTrade]} singleOpenPnl={41.57} isMarkedToClose />,
+      );
+      const row = within(screen.getByTestId("trade-row-2"));
+      expect(row.getByText("+41.57")).toHaveTextContent("평가손익");
+      expect(row.getByText("+4.16%")).toBeInTheDocument();
+      expect(row.queryByText("-0.69")).toBeNull();
+      // 음성 대조 — 청산된 거래에는 이름을 붙이지 않는다.
+      expect(within(screen.getByTestId("trade-row-0")).queryByText("평가손익")).toBeNull();
+    });
+
+    it("평가손익을 모르면 그 숫자가 진입 비용임을 밝힌다", () => {
+      render(<TradeLedgerTable trades={[openTrade]} />);
+      const cell = screen.getByText("진입 비용").closest("td");
+      expect(cell).toHaveTextContent("-0.69");
+      expect(cell?.title).toContain("평가손익은 들어 있지 않습니다");
+    });
   });
 
   it("liquidation 청산은 시그널 청산이 아니라 강제청산으로 표시한다", () => {

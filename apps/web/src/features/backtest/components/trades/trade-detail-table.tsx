@@ -12,6 +12,7 @@ import {
   exitReasonLabel,
 } from "@/features/backtest/labels";
 import type { TradeItem } from "@/features/backtest/schemas";
+import { type TradePnlView, isOpenTrade, viewTradePnl } from "@/features/backtest/trade-pnl-view";
 import {
   type TradeSortDir,
   type TradeSortField,
@@ -69,6 +70,10 @@ const TABLE_SKELETON_CELLS = [
 interface TradeDetailTableProps {
   backtestId?: string;
   trades: readonly TradeItem[];
+  /** 미청산이 1건일 때 그 거래의 몫 (deriveSingleOpenPnl). */
+  singleOpenPnl?: number | null;
+  /** 그 값을 「평가손익」이라 불러도 되는가 (isOpenPnlMarkedToClose). */
+  isMarkedToClose?: boolean;
   isLoading: boolean;
   isError: boolean;
   errorMessage?: string;
@@ -82,6 +87,8 @@ interface TradeDetailTableProps {
 export function TradeDetailTable({
   backtestId,
   trades,
+  singleOpenPnl = null,
+  isMarkedToClose = false,
   isLoading,
   isError,
   errorMessage,
@@ -127,6 +134,7 @@ export function TradeDetailTable({
       ? trades
       : trades.filter((t) => {
           if (filters.direction !== "all" && t.direction !== filters.direction) return false;
+          if (filters.result !== "all" && isOpenTrade(t)) return false;
           if (filters.result === "win" && !(t.pnl > 0)) return false;
           if (filters.result === "loss" && t.pnl > 0) return false;
           if (rawQuery !== "") {
@@ -144,12 +152,16 @@ export function TradeDetailTable({
           }
           if (periodStart !== "" && t.entry_time.slice(0, 10) < periodStart) return false;
           if (periodEnd !== "" && t.entry_time.slice(0, 10) > periodEnd) return false;
-          if (pnlMin !== null && t.return_pct < pnlMin) return false;
-          if (pnlMax !== null && t.return_pct > pnlMax) return false;
+          if (pnlMin !== null || pnlMax !== null) {
+            const { returnPct } = viewTradePnl(t, singleOpenPnl);
+            if (pnlMin !== null && returnPct < pnlMin) return false;
+            if (pnlMax !== null && returnPct > pnlMax) return false;
+          }
           return true;
         });
   }, [
     trades,
+    singleOpenPnl,
     filters.direction,
     filters.result,
     filters.periodStart,
@@ -159,8 +171,15 @@ export function TradeDetailTable({
     debouncedSearch,
   ]);
   const filtered = useMemo(
-    () => applyTradeFilterSort(matched, { direction: "all", result: "all" }, sortField, sortDir),
-    [matched, sortField, sortDir],
+    () =>
+      applyTradeFilterSort(
+        matched,
+        { direction: "all", result: "all" },
+        sortField,
+        sortDir,
+        singleOpenPnl,
+      ),
+    [matched, sortField, sortDir, singleOpenPnl],
   );
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
@@ -312,7 +331,8 @@ export function TradeDetailTable({
             <tbody>
               {pageItems.flatMap((t) => {
                 const isExpanded = expandedIndex === t.trade_index;
-                const isProfit = t.pnl >= 0;
+                const view = viewTradePnl(t, singleOpenPnl, isMarkedToClose);
+                const isProfit = view.pnl >= 0;
                 const toneClass = isProfit ? "num pos" : "num neg";
                 const sideClass = t.direction === "long" ? "side long" : "side short";
                 return [
@@ -335,8 +355,13 @@ export function TradeDetailTable({
                       {t.exit_price !== null ? formatCurrency(t.exit_price) : EMPTY_CELL}
                     </td>
                     <td className="num">{formatCurrency(t.size, 4)}</td>
-                    <td className={toneClass}>{formatCurrency(t.pnl)}</td>
-                    <td className={toneClass}>{formatPercent(t.return_pct)}</td>
+                    <td className={toneClass} title={view.title}>
+                      {formatCurrency(view.pnl)}
+                      {view.label !== null ? <span className="cell-sub">{view.label}</span> : null}
+                    </td>
+                    <td className={toneClass} title={view.title}>
+                      {formatPercent(view.returnPct)}
+                    </td>
                     <td className="num">{formatCurrency(t.fees)}</td>
                     <td>{t.exit_time ? exitReasonLabel(t.exit_kind) : "보유 중"}</td>
                     <td>
@@ -374,7 +399,7 @@ export function TradeDetailTable({
                   isExpanded ? (
                     <tr key={`detail-${t.trade_index}`} aria-live="polite">
                       <td className="trade-detail-cell" colSpan={COL_COUNT}>
-                        <ExpandedDetail backtestId={backtestId} trade={t} />
+                        <ExpandedDetail backtestId={backtestId} trade={t} pnlView={view} />
                       </td>
                     </tr>
                   ) : null,
@@ -400,8 +425,16 @@ export function TradeDetailTable({
 
 // --- 펼침 상세 — 진입/청산/성과 3열. 공용 .metric-group/.metric 소비. ------------
 
-function ExpandedDetail({ backtestId, trade }: { backtestId?: string; trade: TradeItem }) {
-  const isProfit = trade.pnl >= 0;
+function ExpandedDetail({
+  backtestId,
+  trade,
+  pnlView,
+}: {
+  backtestId?: string;
+  trade: TradeItem;
+  pnlView: TradePnlView;
+}) {
+  const isProfit = pnlView.pnl >= 0;
   const holdMinutes = trade.exit_time
     ? Math.max(
         0,
@@ -443,8 +476,12 @@ function ExpandedDetail({ backtestId, trade }: { backtestId?: string; trade: Tra
         </div>
         <div className="metric-group">
           <p className="metric-group-title">성과</p>
-          <Metric label="손익" value={formatCurrency(trade.pnl)} tone={toneP} />
-          <Metric label="수익률" value={formatPercent(trade.return_pct)} tone={toneP} />
+          <Metric
+            label={pnlView.label !== null ? `손익 (${pnlView.label})` : "손익"}
+            value={formatCurrency(pnlView.pnl)}
+            tone={toneP}
+          />
+          <Metric label="수익률" value={formatPercent(pnlView.returnPct)} tone={toneP} />
           <Metric label="수수료" value={formatCurrency(trade.fees)} />
         </div>
       </section>

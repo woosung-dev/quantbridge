@@ -208,6 +208,26 @@ describe("BacktestReportShell (variant-c 번호 섹션 IA)", () => {
     });
   });
 
+  it("총 수익률과 순손익의 차이를 성과 요약 섹션 안에서 대조한다", () => {
+    const { container } = render(
+      <BacktestReportShell
+        backtest={
+          {
+            ...BT,
+            initial_capital: 10000,
+            config: { execution_policy: null },
+            metrics: { ...BT.metrics, total_return: 0.003, net_profit_abs: -10, open_pnl: 40 },
+          } as unknown as BacktestDetail
+        }
+        currentId={BT.id}
+      />,
+    );
+    const summary = container.querySelector<HTMLElement>("#key-stats");
+    expect(within(summary!).getByTestId("pnl-reconciliation")).toHaveTextContent(
+      "실현 순손익 -10.00 + 미청산 평가손익 +40.00 = 기말 손익 +30.00 USDT (초기 자본 10,000 대비 +0.30%)",
+    );
+  });
+
   it("metrics 없으면 null 렌더 (방어)", () => {
     const { container } = render(
       <BacktestReportShell
