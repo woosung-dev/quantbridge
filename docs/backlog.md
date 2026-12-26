@@ -230,11 +230,11 @@
 | 두 계정의 `exchange_uid` | **둘 다 `558689281`** (`0277c150` · `19a8166a`)                                                       |
 | `0277c150` 의 의존 행    | `exchange_exits` **290** · `orders` **2** · `live_signal_sessions` **1** (★「읽기 전용 계정」이 아니다) |
 | FK 제약                  | `ondelete="RESTRICT"` **×3** — `trading/models.py:272` · `:556` · `:1004`                              |
-| DELETE 핸들러            | `trading/router.py:274-291` → `svc._repo.delete()` 직행. `IntegrityError` 핸들러가 **router·service 양쪽 0건** |
+| DELETE 핸들러            | `delete_exchange_account`(`trading/router.py:270-276`) → `delete_for_user`(`trading/services/account_service.py:87-98`)가 소유권 검사 뒤 바로 삭제·커밋. `IntegrityError` 핸들러가 **두 파일 모두 0건** |
 
 ⇒ 「계정 행을 지우면 자연 소멸」은 **「지금 누르면 500」**이다. **2026-08-11 사용자 결정 = 삭제하지 않는다.**
 그러므로 남은 처방은 **⑴ 등록 시 uid 중복 경고 · ⑵ 귀속을 `(exchange, exchange_order_id)` 기준으로 재조회**이고,
-그 앞에 `router.py:288` 이 **409** 를 내게 하는 것이 선행이다(현재 500 은 「왜 안 되는지」를 안 알려 준다).
+그 앞에 `delete_exchange_account` 가 **409** 를 내게 하는 것이 선행이다(현재 500 은 「왜 안 되는지」를 안 알려 준다).
 ★손익 이중 계상은 **없다** — `aggregate_closed_pnl`(`exchange_exit_repository.py:43-59`)이 계정 스코프이고
 세션 손익은 `orders.realized_pnl` 을 센다. 아픈 곳은 **귀속·알림 표면**(`unattributed_count` 부풀림)이다.
 **출처:** 2026-07-28 live-outcome-parity 실측

@@ -208,21 +208,22 @@ rewrites 를 안 넘김, 2026-08-07 실측 · ★★) · FastAPI/OIDC 로 인증
 
 ### BL-557
 
-**Title:** (P3) `qb_active_orders` 게이지가 **음수(-2.0)** 로 표류 — inc 1곳 / dec 약 18곳
+**Title:** (P3) `qb_active_orders` 게이지가 **음수(-2.0)** 로 표류 — inc 1곳 / dec 21곳
 **Category:** Backend / 계측
 **Priority:** P3
 **Trigger:** 그 게이지로 무언가를 판단하기 전
 **Est:** S
-**상태:** ⏳ 대기 (트리거 미도래) — Gauge 그대로이고 inc 1곳(order_service:527) vs dec 17곳 비대칭 유지 — created/terminal Counter도 terminal 단일 훅도 없다. (2026-08-09 status-triage-mass 확인)
+**상태:** ⏳ 대기 (트리거 미도래) — Gauge 그대로이고 inc 1곳(order_service:527) vs dec 21곳 비대칭 유지 — created/terminal Counter도 terminal 단일 훅도 없다. (2026-08-09 status-triage-mass 확인 · 2026-12-26 호출 수 재집계)
 **트리거 판정:** 미도래 — 동승 조건. 단독 착수 시 값이 0이라 인접 작업 회차에 붙인다 (2026-08-10 bl-trigger-triage)
 **출처:** 2026-07-30 live-entry-completeness (기존 BL 의 새 증거)
 
 **원인 / 영향:** 이미 등재된 "inc/dec 계약이 multiprocess 에서 절대값을 보장하지 못한다" 의
 **새 증거 2건**이다. (a) 직전 회차는 "0 인데 실제 1"(양의 편향)이었는데 이번엔 **음수 -2.0** —
 편향이 양방향이다. (b) ★**구조적 비대칭** — `inc` 지점은 **1 곳**(`order_service.py:527`),
-`dec` 지점은 **약 17 곳**(`tasks/trading.py` 8 · `tasks/live_signal.py` 3 ·
-`conditional_entry_janitor.py` 2 · `websocket/{reconciliation,state_handler}.py` 2 · `router.py` 1 …).
-1:17 이면 어느 dec 하나가 중복 발화해도 음수로 샌다.
+`dec` 지점은 **21 곳**(`tasks/trading.py` 13 · `tasks/live_signal.py` 3 ·
+`tasks/conditional_entry_janitor.py` 2 · `trading/services/websocket_{order_event,reconciliation}_service.py` 2 ·
+`trading/router.py` 1). 재집계 = `git grep -n 'qb_active_orders\.dec' apps/api/src`(docstring 2줄은 뺀다).
+1:21 이면 어느 dec 하나가 중복 발화해도 음수로 샌다.
 
 **권장 접근:** dec 를 단일 지점(terminal 전이 훅)으로 모으거나, Gauge 를 버리고
 `created - terminal` 두 Counter 의 차분으로 렌더한다. **음수는 그 자체로 계약 위반 신호다.**
