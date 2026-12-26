@@ -10,8 +10,9 @@
 // W4 PR-9 (Precision Instrument): 구 팔레트 hex 62건 → 시맨틱 CSS var 치환 (형태/구도 불변).
 "use client";
 
-import { LOOKBACK_DAYS } from "@/features/onboarding/types";
 import { BRAND_PALETTE } from "@/lib/brand-palette";
+
+import { LOOKBACK_DAYS } from "./step-3-backtest";
 
 export type IllustrationVariant = "code" | "chart" | "complete";
 

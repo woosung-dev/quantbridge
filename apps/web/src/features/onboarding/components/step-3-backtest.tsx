@@ -10,10 +10,11 @@ import { toast } from "sonner";
 
 import { useBacktestProgress, useCreateBacktest } from "@/features/backtest/hooks";
 import { DEFAULT_FEES_PCT, DEFAULT_SLIPPAGE_PCT } from "@/features/backtest/cost-defaults";
-import { LOOKBACK_DAYS } from "@/features/onboarding/types";
 import { describeApiError } from "@/lib/api-client";
 
 const INITIAL_CAPITAL = 10_000;
+// 3단계 일러스트(`illustration-frame.tsx`)도 이 값을 기간 라벨로 쓴다.
+export const LOOKBACK_DAYS = 30;
 
 // [BL-889] 실패 사유는 `describeApiError` 를 지나지 않는다 — BE 가 `Backtest.error` 에 저장한
 // 문자열(`backtest/service.py` 의 `OHLCV fetch failed: {exc}`)이 그대로 온다. `{exc}` 가 서버
