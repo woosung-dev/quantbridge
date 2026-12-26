@@ -141,15 +141,18 @@ describe("TradeDetailTable — 4상태", () => {
         filenamePrefix="bt-test"
       />,
     );
-    const expandBtn = screen.getByLabelText("거래 #1 상세 보기");
+    // 버튼 이름의 번호 = 같은 행 첫 칸의 번호(1-based).
+    expect(screen.getAllByRole("cell")[0]).toHaveTextContent(/^2$/);
+    const expandBtn = screen.getByLabelText("거래 #2 상세 보기");
     expect(expandBtn).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByTestId("trade-detail-expanded")).not.toBeInTheDocument();
 
     fireEvent.click(expandBtn);
 
-    const closeBtn = screen.getByLabelText("거래 #1 상세 닫기");
+    const closeBtn = screen.getByLabelText("거래 #2 상세 닫기");
     expect(closeBtn).toHaveAttribute("aria-expanded", "true");
     const expanded = screen.getByTestId("trade-detail-expanded");
+    expect(expanded).toHaveAccessibleName("거래 #2 상세 정보");
     expect(within(expanded).getByText("진입 정보")).toBeInTheDocument();
     expect(within(expanded).getByText("청산 정보")).toBeInTheDocument();
     expect(within(expanded).getByText("성과")).toBeInTheDocument();
@@ -174,7 +177,7 @@ describe("TradeDetailTable — 4상태", () => {
     expect(table.getByText("41.57")).toHaveTextContent("평가손익");
     expect(table.getByText("41.57%")).toBeInTheDocument(); // 41.57 / (100 × 1)
 
-    fireEvent.click(screen.getByLabelText("거래 #1 상세 보기"));
+    fireEvent.click(screen.getByLabelText("거래 #2 상세 보기"));
     const expanded = within(screen.getByTestId("trade-detail-expanded"));
     expect(expanded.getByText("손익 (평가손익)")).toBeInTheDocument();
     expect(expanded.getByText("41.57")).toBeInTheDocument();
@@ -252,7 +255,7 @@ describe("TradeDetailTable — 4상태", () => {
       />,
     );
 
-    fireEvent.click(screen.getByLabelText("거래 #1 상세 보기"));
+    fireEvent.click(screen.getByLabelText("거래 #2 상세 보기"));
 
     expect(screen.getByTestId("trade-range-chart")).toBeInTheDocument();
     expect(tradeRangeChartMock.mock.calls[0]?.[0]).toMatchObject({
@@ -272,7 +275,7 @@ describe("TradeDetailTable — 4상태", () => {
       />,
     );
 
-    fireEvent.click(screen.getByLabelText("거래 #1 상세 보기"));
+    fireEvent.click(screen.getByLabelText("거래 #2 상세 보기"));
 
     expect(screen.queryByTestId("trade-range-chart")).not.toBeInTheDocument();
     expect(tradeRangeChartMock).not.toHaveBeenCalled();
