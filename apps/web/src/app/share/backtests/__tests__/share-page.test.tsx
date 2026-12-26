@@ -138,6 +138,21 @@ describe("SharedBacktestPage (server component)", () => {
     expect(document.body.textContent).not.toContain(internalDetail);
   });
 
+  it.each([
+    ["200 본문", mockOk(SAMPLE_DETAIL)],
+    ["410 해제", mockStatus(410)],
+    ["404 없음", mockStatus(404)],
+    ["그 밖의 오류", mockStatus(500)],
+  ])("%s — skip link 목적지 #main-content 가 main 하나다", async (_name, response) => {
+    (global.fetch as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(response);
+    const { container } = render(
+      await SharedBacktestPage({ params: Promise.resolve({ token: "tkn-skip" }) }),
+    );
+    const targets = container.querySelectorAll("#main-content");
+    expect(targets).toHaveLength(1);
+    expect(targets[0]).toBe(screen.getByRole("main"));
+  });
+
   it("generateMetadata — og:image path 가 token 기반으로 생성", async () => {
     const { generateMetadata } = await import("../[token]/page");
     const meta = await generateMetadata({

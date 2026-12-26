@@ -12,7 +12,10 @@ import Link from "next/link";
  */
 export function ShareRevokedState() {
   return (
-    <main className="relative mx-auto flex min-h-[80vh] max-w-md flex-col items-center justify-center overflow-hidden px-6 py-20 text-center">
+    <main
+      id="main-content"
+      className="relative mx-auto flex min-h-[80vh] max-w-md flex-col items-center justify-center overflow-hidden px-6 py-20 text-center"
+    >
       {/* section radial background */}
       <div
         aria-hidden="true"

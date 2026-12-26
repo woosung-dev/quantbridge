@@ -72,7 +72,7 @@ export default function GlobalError({
   };
 
   return (
-    <main className="page">
+    <main id="main-content" className="page">
       <section className="section" aria-labelledby="err-500-heading">
         <header className="section-head">
           <p className="eyebrow">

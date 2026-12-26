@@ -15,6 +15,8 @@ describe("PublicRouteError", () => {
     );
 
     expect(screen.getByRole("heading", { name: "열지 못했습니다" })).toBeInTheDocument();
+    // skip link(app/layout.tsx) 목적지
+    expect(screen.getByRole("main")).toHaveAttribute("id", "main-content");
     fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
     expect(reset).toHaveBeenCalledOnce();
   });

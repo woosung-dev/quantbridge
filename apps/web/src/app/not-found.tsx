@@ -46,7 +46,7 @@ const RECOVERY_ROUTES: readonly RecoveryRoute[] = [
 
 export default function NotFound() {
   return (
-    <main className="page">
+    <main id="main-content" className="page">
       <section className="section" aria-labelledby="err-404-heading">
         <header className="section-head">
           <p className="eyebrow">
