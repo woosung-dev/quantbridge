@@ -31,7 +31,7 @@ result_jsonb 로 저장 + commit. spy 회귀는 Service test 책임.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from typing import Any, Final, Literal
 
 import numpy as np
@@ -46,9 +46,12 @@ from skopt.space import (  # type: ignore[import-untyped]
 from src.backtest.engine import run_backtest
 from src.backtest.engine.types import BacktestConfig, BacktestMetrics
 from src.optimizer.engine._common import (
+    _SUPPORTED_OBJECTIVE_METRICS,
     _objective_from_metrics,
     _pick_best_iteration_idx,
+    _update_best_so_far,
     build_cell_config,
+    reject_non_ordinal_categorical,
     reject_undeclared_inputs,
 )
 from src.optimizer.exceptions import (
@@ -77,11 +80,6 @@ _DEGENERATE_PENALTY: Final[float] = 1e10
 # Sprint 55 = Bayesian 안 reproducibility 강제 — random_state 고정.
 # 사용자 입력 reseed 옵션은 Sprint 56+ BL-237 묶음 검토.
 _BAYESIAN_RANDOM_STATE: Final[int] = 42
-
-# Sprint 54 MVP — BacktestMetrics 화이트리스트 (grid_search.py mirror).
-_SUPPORTED_OBJECTIVE_METRICS: Final[frozenset[str]] = frozenset(
-    {"sharpe_ratio", "total_return", "max_drawdown"}
-)
 
 _PRIOR_MAP: Final[dict[str, str]] = {
     # ADR-013 underscore → skopt hyphen 변환.
@@ -239,22 +237,7 @@ def _validate_bayesian_search_pre(pine_source: str, param_space: ParamSpace) -> 
         # 비숫자 라벨(['ema','sma'])에서 InvalidOperation 크래시. 숫자(ordinal) 값만 허용 —
         # genetic 와 동일 정책. string-label sweep 은 BL-364 (feature).
         if isinstance(field, CategoricalField):
-            for value in field.values:
-                try:
-                    parsed_value = Decimal(value)
-                except InvalidOperation, TypeError, ValueError:
-                    raise ValueError(
-                        f"Bayesian CategoricalField (var_name={var_name!r}) values must be "
-                        f"numeric (ordinal). Got non-numeric {value!r}. "
-                        f"String-label sweep 미지원 (BL-364)."
-                    ) from None
-                # codex P2: Decimal('NaN'/'Infinity') 은 parse 통과하나 후속 int(...) 런타임
-                # 크래시(500). finite 검사로 validation 단계에서 명확히 거부 (genetic 와 동일).
-                if not parsed_value.is_finite():
-                    raise ValueError(
-                        f"Bayesian CategoricalField (var_name={var_name!r}) values must be "
-                        f"finite numeric (ordinal). Got {value!r}."
-                    )
+            reject_non_ordinal_categorical(var_name, field.values, label="Bayesian")
 
 
 def _coerce_skopt_to_decimal(values: list[Any], param_names: tuple[str, ...]) -> dict[str, Decimal]:
@@ -310,7 +293,8 @@ def run_bayesian_search(
         OptimizationObjectiveUnsupportedError (422): objective_metric 화이트리스트 밖.
         OptimizationExecutionError (500): cell run_backtest 실패.
         ValueError: pine coverage 미통과, var_name 부재, input_type 미지원,
-                    schema_version != 2, max_evaluations > 50, bayesian_* None.
+                    schema_version != 2, max_evaluations > _MAX_BAYESIAN_EVALUATIONS,
+                    bayesian_* None.
     """
     if param_space.schema_version != 2:
         raise ValueError(
@@ -393,14 +377,9 @@ def run_bayesian_search(
         )
         is_degenerate = objective_value is None
 
-        # cumulative best (direction 적용).
-        if objective_value is not None:
-            if best_so_far is None:
-                best_so_far = objective_value
-            elif param_space.direction == "maximize":
-                best_so_far = max(best_so_far, objective_value)
-            else:
-                best_so_far = min(best_so_far, objective_value)
+        best_so_far = _update_best_so_far(
+            best_so_far, objective_value, direction=param_space.direction
+        )
 
         phase: Literal["random", "acquisition"] = (
             "random" if i < param_space.bayesian_n_initial_random else "acquisition"

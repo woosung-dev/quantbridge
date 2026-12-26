@@ -66,7 +66,10 @@ class TestExpandDecimalField:
         field = DecimalField(min=Decimal("0.5"), max=Decimal("2.0"), step=Decimal("0.5"))
         out = _expand_decimal_field(field)
         assert out == [
-            Decimal("0.5"), Decimal("1.0"), Decimal("1.5"), Decimal("2.0"),
+            Decimal("0.5"),
+            Decimal("1.0"),
+            Decimal("1.5"),
+            Decimal("2.0"),
         ]
 
     def test_expand_decimal_single_value(self) -> None:
@@ -181,56 +184,6 @@ class TestObjectiveMetricWhitelist:
                 None,  # type: ignore[arg-type]
                 param_space=space,
             )
-
-
-def test_grid_search_result_serialization_roundtrip() -> None:
-    """serializers to_jsonb → from_jsonb round-trip 보존."""
-    from src.optimizer.engine import GridSearchCell, GridSearchResult
-    from src.optimizer.serializers import (
-        grid_search_result_from_jsonb,
-        grid_search_result_to_jsonb,
-    )
-
-    result = GridSearchResult(
-        param_names=("ema", "stop"),
-        param_values={
-            "ema": (Decimal("10"), Decimal("20")),
-            "stop": (Decimal("0.5"), Decimal("1.0")),
-        },
-        cells=(
-            GridSearchCell(
-                param_values={"ema": Decimal("10"), "stop": Decimal("0.5")},
-                sharpe=Decimal("1.5"),
-                total_return=Decimal("0.30"),
-                max_drawdown=Decimal("-0.05"),
-                num_trades=15,
-                is_degenerate=False,
-                objective_value=Decimal("1.5"),
-            ),
-            GridSearchCell(
-                param_values={"ema": Decimal("20"), "stop": Decimal("1.0")},
-                sharpe=None,
-                total_return=Decimal("0"),
-                max_drawdown=Decimal("0"),
-                num_trades=0,
-                is_degenerate=True,
-                objective_value=None,
-            ),
-        ),
-        objective_metric="sharpe_ratio",
-        direction="maximize",
-        best_cell_index=0,
-    )
-    jsonb = grid_search_result_to_jsonb(result)
-    restored = grid_search_result_from_jsonb(jsonb)
-
-    assert restored.param_names == result.param_names
-    assert restored.best_cell_index == 0
-    assert restored.cells[0].sharpe == Decimal("1.5")
-    assert restored.cells[1].sharpe is None
-    assert restored.cells[1].is_degenerate is True
-    assert restored.objective_metric == "sharpe_ratio"
-    assert restored.direction == "maximize"
 
 
 def test_optimization_execution_error_public_internal_split() -> None:

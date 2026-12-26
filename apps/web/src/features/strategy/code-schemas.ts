@@ -1,4 +1,4 @@
-import { z } from "zod/v4";
+import * as z from "@/lib/zod";
 
 import { StrategySettingsSchema } from "./schemas";
 import { CodeExecutionPolicySchema, ResearchExecutionSchema } from "./research-contract";

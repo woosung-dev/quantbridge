@@ -1,4 +1,4 @@
-import { z } from "zod/v4";
+import * as z from "@/lib/zod";
 
 export const CodeExecutionPolicySchema = z.enum(["code_v1", "code_research_v1"]);
 export type CodeExecutionPolicy = z.infer<typeof CodeExecutionPolicySchema>;

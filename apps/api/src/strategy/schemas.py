@@ -81,21 +81,6 @@ class UnsupportedCallResponse(BaseModel):
     category: Literal["drawing", "data", "syntax", "math", "other"]
 
 
-# Sprint 29 Slice B: CoverageReport 전체 응답 schema (parse-preview API 확장 대상)
-class CoverageReportResponse(BaseModel):
-    """coverage analyzer 결과 전체 응답 — backward-compat + Slice B 확장 필드."""
-
-    is_runnable: bool
-    used_functions: list[str]
-    used_attributes: list[str]
-    unsupported_functions: list[str]  # 기존 backward-compat
-    unsupported_attributes: list[str]  # 기존 backward-compat
-    unsupported_calls: list[UnsupportedCallResponse] = Field(
-        default_factory=list
-    )  # Sprint 29 Slice B
-    dogfood_only_warning: str | None = None  # Sprint 29 Slice A
-
-
 # [ADR-040] Stage 1 — 파라미터 표의 데이터. `ast_extractor.extract_content()` 가
 # 뽑아 두고 있었으나 응답에 실리지 않아 FE 가 표를 못 그렸다
 # (`diagnostics-strip.tsx` 의 「파라미터」 탭이 빈 슬롯으로 대기 중이었다).
@@ -246,18 +231,8 @@ def validate_strategy_settings(
     return StrategySettings.model_validate(raw)
 
 
-class UpdateStrategySettingsRequest(BaseModel):
+class UpdateStrategySettingsRequest(StrategySettings):
     """PUT /strategies/{id}/settings request body. StrategySettings 와 동일 schema."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    schema_version: int = 1
-    leverage: int = Field(ge=1, le=125)
-    margin_mode: Literal["cross", "isolated"]
-    position_size_pct: float = Field(gt=0, le=100)
-    max_trigger_breach_pct: float | None = Field(default=None, gt=0)
-    max_reversal_overshoot_ratio: float | None = Field(default=None, gt=0)
-    fill_timing: Literal["bar_close", "next_bar_open"] = "bar_close"
 
 
 class LatestBacktestSummary(BaseModel):

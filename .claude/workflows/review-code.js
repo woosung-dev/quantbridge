@@ -120,7 +120,7 @@ const DIMENSIONS = [
       `- FE FSD Lite: 화면 컴포넌트의 기본 자리는 features/<domain>/components/다(ADR-035) — app/**/_components/는 한 라우트 전용 + 순수 표현 + 5파일 미만만 허용. features/·components/·lib/·hooks/·store/에서 @/app/* import 금지.\n` +
       `- React Hooks 안전 H-1~H-3: (H-1) useEffect dep에 불안정 참조(React Query data·Zustand selector·watch()·parse() 결과) 금지. (H-2) queryKey에 getToken 포함 금지 — userId를 key factory 첫 인자로. (H-3) render body에서 ref.current 대입 금지 — deps 없는 sync useEffect로.\n` +
       `- error.tsx 의무: 주요 dashboard route마다 error.tsx("use client" + reset 버튼) 필요. if (isLoading)/if (error) 워터폴 대신 Suspense + ErrorBoundary.\n` +
-      `- FE 기타: zod는 "zod/v4" 경로 import(v3 "zod" 금지). components/ui/(shadcn) 직접 수정 금지 — 래핑으로 확장. any 금지(unknown + Type Guard). "use client"는 말단 컴포넌트에만.\n` +
+      `- FE 기타: zod는 "@/lib/zod" 를 네임스페이스로 import("zod"·"zod/v4" 직접 import 와 { z } 금지). components/ui/(shadcn) 직접 수정 금지 — 래핑으로 확장. any 금지(unknown + Type Guard). "use client"는 말단 컴포넌트에만.\n` +
       `- 소스 첫 3줄 한국어 주석 헤더(구 header-audit 흡수, BL-307): apps/api/src/**/*.py · apps/web/src/**/*.{ts,tsx} 신규/변경 파일은 첫 3줄 안 **주석/독스트링 구간**에 한글이 1자 이상 있어야 한다. 문자열 리터럴 안 한글은 미충족. 면제: components/ui/**(shadcn 벤더) · 테스트 파일(test_*.py/*_test.py/*.test.ts(x)/*.spec.ts(x)/conftest.py, /tests/·/__tests__/ 경로) · __init__.py · index.ts(x) · *.d.ts · config·generated 파일.`,
   },
 ]

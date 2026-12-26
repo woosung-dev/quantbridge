@@ -1,5 +1,5 @@
 // 웹 푸시 API 계약 — `docs/architecture/pwa.md` §3.2 (BE `src/notifications/schemas.py` 의 소비자).
-import { z } from "zod/v4";
+import * as z from "@/lib/zod";
 
 /** `GET /api/v1/push/config` — VAPID 키가 하나라도 없으면 `enabled: false, public_key: null`. */
 export const PushConfigSchema = z.object({

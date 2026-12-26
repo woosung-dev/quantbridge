@@ -60,7 +60,7 @@ Next.js 16 App Router 로 만든 대시보드이자, **이 레포의 인증 서�
 | 스타일링        | Tailwind CSS `^4` · shadcn/ui `^4` (Base UI) · Pretendard                     |
 | 서버 상태       | TanStack React Query `^5.59`                                                  |
 | 클라이언트 상태 | Zustand `^5`                                                                  |
-| 폼 · 검증       | React Hook Form `^7.72` · Zod `^4.3` (`zod/v4` 경로 필수)                     |
+| 폼 · 검증       | React Hook Form `^7.72` · Zod `^4.3` (`@/lib/zod` 로만 import)                |
 | 인증            | Better Auth `^1.6` + `pg`                                                     |
 | 에디터          | `@monaco-editor/react` `^4.7` — Pine 전용 Monarch 문법·테마 자체 정의         |
 | 차트            | `lightweight-charts` `^4.2` (에쿼티·드로다운) · `recharts` `^3.8` (분포·이력) |
@@ -180,7 +180,7 @@ Playwright 프로젝트: `chromium` · `chromium-authed` · `chromium-live-smoke
 ## 핵심 규칙
 
 - **Next.js 16** — `params`/`searchParams` 는 `Promise<>` → `await` 필수. 미들웨어 파일명은 `proxy.ts`
-- **Zod v4** — `import { z } from "zod/v4"` (v3 경로 금지)
+- **Zod v4** — `import * as z from "@/lib/zod"` (`{ z }`·`zod`·`zod/v4` 직접 import 금지 — 로케일 46개가 번들에 실린다)
 - **인증** — `proxy.ts` 가 공개 라우트를 가르고 나머지는 세션을 **DB까지** 검증한다. 클라이언트는 `useAuthCtx()` 하나만 쓴다
 - **금융 숫자** — JetBrains Mono + `tabular-nums`. float 연산은 백엔드(Decimal)에 위임
 - **테마** — 기본 Light, `(dashboard)` 하위는 `data-theme="dash"` 로 Dark 스코프

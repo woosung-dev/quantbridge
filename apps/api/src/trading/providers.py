@@ -524,33 +524,22 @@ class _CcxtCallGuard:
                 logger.warning(self._close_failed_event, exc_info=True)
 
 
-def _merge_exit_params(
-    order: OrderSubmit,
-    *,
-    client_order_id_key: str | None,
-    trigger_by_key: str | None,
-    trigger_direction_key: str | None = None,
-    trailing_stop_key: str | None = None,
-    partial_size: bool = False,
-    size_str: str | None = None,
-) -> dict[str, Any]:
+def _merge_exit_params(order: OrderSubmit, *, size_str: str) -> dict[str, Any]:
     """Wave 1/2 — client_order_id + exit-primitive 필드를 ccxt unified params 로 조건부 병합.
 
     값 None/False 면 키 미포함 → 기존 entry 주문 경로 byte-identical 회귀. params 가 비면
     caller 가 create_order 를 5-arg 로 호출(기존 동작).
 
-    ccxt 4.5.49 unified param 계약(.venv/.../ccxt/async_support/{bybit,okx}.py
+    ccxt 4.5.49 unified param 계약(.venv/.../ccxt/async_support/bybit.py
     create_order_request 실측)에 맞춘 shape:
-    - reduceOnly: bool (Bybit safe_bool / OKX safe_value)
+    - reduceOnly: bool (Bybit safe_bool)
     - triggerPrice: scalar str (standalone 트리거 주문, SL/Trail trigger market)
     - takeProfit: object {"triggerPrice": str, "price": str} (entry attach bracket, maker limit TP)
     - stopLoss: object {"triggerPrice": str} (entry attach bracket, taker market SL)
-    - trigger_by: Bybit 전용 triggerBy(MarkPrice/IndexPrice/LastPrice). OKX 는 None 키로 미주입.
+    - triggerBy: Bybit 전용(MarkPrice/IndexPrice/LastPrice).
     - triggerDirection: Bybit 전용. linear standalone 트리거 주문 필수(bybit.py:4113-4116).
-      str("1"|"2") — ccxt 가 '1'→ascending(rise)/그외→2(fall) 매핑. OKX 는 None 키로 미주입
-      (OKX 는 slTriggerPx/tpTriggerPx 가 방향을 자동 추론 → triggerDirection 개념 부재).
+      str("1"|"2") — ccxt 가 '1'→ascending(rise)/그외→2(fall) 매핑.
     - trailingStop: Bybit 전용 native trailing(bybit.py:3960-3962, 4102-4105). str(quote 거리).
-      OKX 는 별 endpoint → None 키로 미주입.
 
     oco_group_id 는 ccxt params 로 주입하지 않는다 — 거래소 네이티브 OCO group param 부재.
     app-side sibling-cancel 추적용 DB 컬럼으로만 보존(Wave 2 오케스트레이션 deferred).
@@ -558,22 +547,22 @@ def _merge_exit_params(
     금융 숫자는 str(Decimal) 로 주입(float 금지). ccxt get_price/price_to_precision 가 str 수용.
     """
     params: dict[str, Any] = {}
-    if order.client_order_id is not None and client_order_id_key is not None:
-        params[client_order_id_key] = order.client_order_id
+    if order.client_order_id is not None:
+        params["orderLinkId"] = order.client_order_id
     if order.reduce_only:
         params["reduceOnly"] = True
     if order.trigger_price is not None:
         params["triggerPrice"] = str(order.trigger_price)
-    if order.trigger_by is not None and trigger_by_key is not None:
-        params[trigger_by_key] = order.trigger_by
-    if order.trigger_direction is not None and trigger_direction_key is not None:
-        params[trigger_direction_key] = str(order.trigger_direction)
-    if order.trailing_stop is not None and trailing_stop_key is not None and order.reduce_only:
+    if order.trigger_by is not None:
+        params["triggerBy"] = order.trigger_by
+    if order.trigger_direction is not None:
+        params["triggerDirection"] = str(order.trigger_direction)
+    if order.trailing_stop is not None and order.reduce_only:
         # ★ STEP B — trailingStop 은 reduce_only(보호/청산) 주문에서만 주입. entry
         #   (reduce_only=False)에 실으면 ccxt 가 trading-stop 엔드포인트로 라우팅해 entry
         #   가 깨짐(+SL 동반 시 bybit.py:3987-3989 InvalidOrder). 라이브 트레일링은 포지션
         #   open 후 set_trading_stop 으로만 placement (entry-injection defense-in-depth).
-        params[trailing_stop_key] = str(order.trailing_stop)
+        params["trailingStop"] = str(order.trailing_stop)
     if order.take_profit is not None:
         # Phase 3 — limit TP: triggerPrice + price → ccxt hasTakeProfit branch
         # (bybit.py:4142-4149) 가 tpOrderType=Limit + tpLimitPrice + tpslMode=Partial 설정
@@ -587,20 +576,34 @@ def _merge_exit_params(
         }
         # Bybit V5 전용 — tpslMode=Partial 은 tpSize/slSize 필수. 주문 qty 와 동일한
         # precision-normalized 문자열(size_str) 사용 — raw 수량과 lot-size 불일치 시
-        # Bybit 엔트리 거부 방지(평가자 게이트 3/3 NIT). OKX 는 partial_size=False →
-        # 미주입(attachAlgoOrds 자체 sizing).
-        partial_qty = size_str if size_str is not None else str(order.quantity)
-        if partial_size:
-            params["tpSize"] = partial_qty
+        # Bybit 엔트리 거부 방지(평가자 게이트 3/3 NIT).
+        params["tpSize"] = size_str
         if order.stop_loss is not None:
             # limit TP 가 Partial 을 켜면 SL 레그도 Partial → slSize 필수(Bybit).
             params["stopLoss"] = {"triggerPrice": str(order.stop_loss)}
-            if partial_size:
-                params["slSize"] = partial_qty
+            params["slSize"] = size_str
     elif order.stop_loss is not None:
         # SL 단독 = Full 모드(limit TP 없음) → size 불필요. trigger market(taker, 백테스트 정합).
         params["stopLoss"] = {"triggerPrice": str(order.stop_loss)}
     return params
+
+
+def _order_receipt_from_ccxt(result: dict[str, Any]) -> OrderReceipt:
+    """create_order 응답을 `OrderReceipt` 로 정규화한다.
+
+    `_CcxtCallGuard` 안, `ccxt_timer` 밖에서 부른다 — 타이머 안에서 raise 하면 응답 손상이
+    거래소 요청 오류(`qb_ccxt_request_errors_total`)로 집계된다.
+    """
+    if "id" not in result:
+        # 응답 손상 — 주문 추적 불가, 빠르게 실패. 일부 키만 노출 (PII 회피).
+        raise ProviderError(f"malformed Bybit response: missing 'id' (keys={list(result)[:5]})")
+    return OrderReceipt(
+        exchange_order_id=str(result["id"]),
+        filled_price=_decimal_or_none(result.get("average")),
+        status=_map_ccxt_status(result.get("status")),
+        raw=dict(result),
+        filled_quantity=_decimal_or_none(result.get("filled")),
+    )
 
 
 class ExchangeProvider(Protocol):
@@ -715,15 +718,7 @@ class BybitDemoProvider:
                 amount, price = await _to_exchange_precision(exchange, order.symbol, order)
                 # Sprint 12 Phase C — orderLinkId + Wave 1/2 exit-primitive params.
                 # 필드 미설정 시 params 빈 dict → 기존 5-arg 호출(byte-identical 회귀).
-                params = _merge_exit_params(
-                    order,
-                    client_order_id_key="orderLinkId",
-                    trigger_by_key="triggerBy",
-                    trigger_direction_key="triggerDirection",
-                    trailing_stop_key="trailingStop",
-                    partial_size=True,  # Bybit V5 — limit TP 의 tpslMode=Partial tpSize/slSize
-                    size_str=amount,  # 주문 qty 와 동일한 precision 문자열로 size 정합
-                )
+                params = _merge_exit_params(order, size_str=amount)
                 if params:
                     result = await exchange.create_order(
                         order.symbol,
@@ -741,19 +736,7 @@ class BybitDemoProvider:
                         amount,
                         price,
                     )
-            if "id" not in result:
-                # 응답 손상 — 주문 추적 불가, 빠르게 실패. 일부 키만 노출 (PII 회피).
-                raise ProviderError(
-                    f"malformed Bybit response: missing 'id' (keys={list(result)[:5]})"
-                )
-            avg = result.get("average")
-            return OrderReceipt(
-                exchange_order_id=str(result["id"]),
-                filled_price=_decimal_or_none(avg),
-                status=_map_ccxt_status(result.get("status")),
-                raw=dict(result),
-                filled_quantity=_decimal_or_none(result.get("filled")),
-            )
+            return _order_receipt_from_ccxt(result)
 
     async def cancel_order(self, creds: Credentials, exchange_order_id: str, symbol: str) -> None:
         # functional-parity 2026-07-23 — ccxt bybit cancelOrder() 는 symbol 필수
@@ -933,15 +916,7 @@ class BybitFuturesProvider:
                 # MP-4: float() 대신 거래소 precision 문자열 제출(정밀도 손실 차단).
                 amount, price = await _to_exchange_precision(exchange, linear_symbol, order)
                 # Sprint 12 Phase C orderLinkId + Wave 1/2 exit-primitive params 조건부 병합.
-                params = _merge_exit_params(
-                    order,
-                    client_order_id_key="orderLinkId",
-                    trigger_by_key="triggerBy",
-                    trigger_direction_key="triggerDirection",
-                    trailing_stop_key="trailingStop",
-                    partial_size=True,  # Bybit V5 — limit TP 의 tpslMode=Partial tpSize/slSize
-                    size_str=amount,  # 주문 qty 와 동일한 precision 문자열로 size 정합
-                )
+                params = _merge_exit_params(order, size_str=amount)
                 if order.position_idx is not None:
                     params["positionIdx"] = order.position_idx
                 if params:
@@ -961,18 +936,7 @@ class BybitFuturesProvider:
                         amount,
                         price,
                     )
-            if "id" not in result:
-                raise ProviderError(
-                    f"malformed Bybit response: missing 'id' (keys={list(result)[:5]})"
-                )
-            avg = result.get("average")
-            return OrderReceipt(
-                exchange_order_id=str(result["id"]),
-                filled_price=_decimal_or_none(avg),
-                status=_map_ccxt_status(result.get("status")),
-                raw=dict(result),
-                filled_quantity=_decimal_or_none(result.get("filled")),
-            )
+            return _order_receipt_from_ccxt(result)
 
     async def set_trading_stop(
         self,
@@ -1405,6 +1369,14 @@ class BybitFuturesProvider:
         invalid_matching = False
         cursor = ""
         seen_cursors: set[str] = set()
+
+        def incomplete(extra_conflict: bool = False) -> CodeClosedPnlRead:
+            # 호출 시점의 candidates·invalid_matching 을 읽는다.
+            return CodeClosedPnlRead(
+                observed_hashes=tuple(sorted(candidates)),
+                conflict=invalid_matching or extra_conflict or len(candidates) > 1,
+            )
+
         try:
             for _ in range(_CLOSED_PNL_MAX_PAGES):
                 request: dict[str, Any] = {
@@ -1425,20 +1397,14 @@ class BybitFuturesProvider:
                     or not isinstance(result.get("list"), list)
                     or len(result["list"]) > 100
                 ):
-                    return CodeClosedPnlRead(
-                        observed_hashes=tuple(sorted(candidates)),
-                        conflict=invalid_matching or len(candidates) > 1,
-                    )
+                    return incomplete()
                 for row in result["list"]:
                     if (
                         not isinstance(row, dict)
                         or not isinstance(row.get("orderId"), str)
                         or not row["orderId"]
                     ):
-                        return CodeClosedPnlRead(
-                            observed_hashes=tuple(sorted(candidates)),
-                            conflict=invalid_matching or len(candidates) > 1,
-                        )
+                        return incomplete()
                     matching = row["orderId"] == order_id
                     if matching:
                         candidates[closed_pnl_raw_hash(row)] = row
@@ -1446,30 +1412,18 @@ class BybitFuturesProvider:
                             invalid_matching or _code_pnl_row_values(row, side) is None
                         )
                     if row.get("symbol") != raw_symbol:
-                        return CodeClosedPnlRead(
-                            observed_hashes=tuple(sorted(candidates)),
-                            conflict=invalid_matching or matching or len(candidates) > 1,
-                        )
+                        return incomplete(extra_conflict=matching)
                 following = result.get("nextPageCursor")
                 if not isinstance(following, str):
-                    return CodeClosedPnlRead(
-                        observed_hashes=tuple(sorted(candidates)),
-                        conflict=invalid_matching or len(candidates) > 1,
-                    )
+                    return incomplete()
                 if following == "":
                     break
                 if following in seen_cursors:
-                    return CodeClosedPnlRead(
-                        observed_hashes=tuple(sorted(candidates)),
-                        conflict=invalid_matching or len(candidates) > 1,
-                    )
+                    return incomplete()
                 seen_cursors.add(following)
                 cursor = following
             else:
-                return CodeClosedPnlRead(
-                    observed_hashes=tuple(sorted(candidates)),
-                    conflict=invalid_matching or len(candidates) > 1,
-                )
+                return incomplete()
             hashes = tuple(sorted(candidates))
             if len(candidates) != 1:
                 return CodeClosedPnlRead(
@@ -1488,10 +1442,7 @@ class BybitFuturesProvider:
             )
         except Exception as exc:
             if candidates:
-                return CodeClosedPnlRead(
-                    observed_hashes=tuple(sorted(candidates)),
-                    conflict=invalid_matching or len(candidates) > 1,
-                )
+                return incomplete()
             raise ProviderError(f"code closed PnL read failed: {type(exc).__name__}") from None
         finally:
             try:
