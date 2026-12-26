@@ -3,14 +3,11 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 
 import { BacktestForm } from "@/features/backtest/components/forms/backtest-form";
 
-const strategies = {
-  data: {
-    items: [
-      { id: "abc", name: "Test strategy", parse_status: "ok" },
-      { id: "xyz", name: "Other", parse_status: "ok" },
-    ],
-  },
-};
+const STRATEGY_ITEMS = [
+  { id: "abc", name: "Test strategy", parse_status: "ok" },
+  { id: "xyz", name: "Other", parse_status: "ok" },
+];
+let strategies = { data: { items: STRATEGY_ITEMS } };
 
 let mockSearchParams = new URLSearchParams();
 let strategyDetail: {
@@ -68,6 +65,7 @@ vi.mock("sonner", () => ({
 }));
 
 beforeEach(() => {
+  strategies = { data: { items: STRATEGY_ITEMS } };
   strategyDetail = null;
   mockSearchParams = new URLSearchParams();
   routerPush.mockReset();
@@ -705,5 +703,51 @@ describe("BacktestForm — 필드 오류가 입력의 설명으로 연결된다"
     });
     expect(select).not.toHaveAttribute("aria-invalid", "true");
     expect(select).not.toHaveAttribute("aria-describedby");
+  });
+});
+
+describe("BacktestForm — 제출이 막히면 첫 오류 필드로 포커스가 간다", () => {
+  const submit = async () => {
+    const button = screen.getByTestId("backtest-submit");
+    button.focus();
+    await act(async () => {
+      fireEvent.click(button);
+    });
+    // RHF 는 자기 포커스 이동을 setTimeout 으로 한 번 더 부른다. 그 뒤에도 유지되는지 본다.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    return button;
+  };
+
+  it("전략 미선택 — 숨은 input 이 아니라 전략 select 로 간다", async () => {
+    render(<BacktestForm />);
+    fireEvent.change(screen.getByLabelText("초기 자본"), { target: { value: "" } });
+
+    await submit();
+
+    expect(screen.getByLabelText("전략")).toHaveFocus();
+    expect(mutate).not.toHaveBeenCalled();
+  });
+
+  it("전략은 골랐고 다른 필드가 틀리면 그 필드로 간다", async () => {
+    mockSearchParams = new URLSearchParams("strategy_id=abc");
+    render(<BacktestForm />);
+    fireEvent.change(screen.getByLabelText("초기 자본"), { target: { value: "" } });
+
+    await submit();
+
+    expect(screen.getByLabelText("초기 자본")).toHaveFocus();
+  });
+
+  it("전략 목록이 비어 select 가 없으면 포커스를 옮기지 않는다", async () => {
+    strategies = { data: { items: [] } };
+    render(<BacktestForm />);
+    expect(screen.queryByLabelText("전략")).not.toBeInTheDocument();
+
+    const button = await submit();
+
+    expect(button).toHaveFocus();
+    expect(mutate).not.toHaveBeenCalled();
   });
 });

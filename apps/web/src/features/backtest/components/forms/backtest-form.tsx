@@ -138,7 +138,11 @@ export function BacktestForm() {
         <form
           id={FORM_ID}
           className="setup-main"
-          onSubmit={handleSubmit(onSubmit)}
+          onSubmit={handleSubmit(onSubmit, (invalid) => {
+            // strategy_id 는 숨은 input 에 등록돼 RHF 의 첫 오류 포커스가 거기서 헛돈다.
+            // 목록이 로딩·오류·빈 상태면 select 가 없으므로 아무것도 하지 않는다.
+            if (invalid.strategy_id) document.getElementById("strategy-select")?.focus();
+          })}
           aria-label="backtest-form"
           noValidate
         >

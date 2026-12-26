@@ -124,6 +124,7 @@ export function AlertRuleForm({ sessionId, activeRuleTypes, onSuccess }: AlertRu
                     aria-label="손실 한도 (%)"
                     value={field.value ?? ""}
                     onChange={field.onChange}
+                    ref={field.ref}
                   />
                 </FormControl>
                 <FormMessage />
