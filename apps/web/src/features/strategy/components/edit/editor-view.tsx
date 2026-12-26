@@ -119,7 +119,7 @@ export function EditorView({ id }: { id: string }) {
 
   if (isError || !strategy) {
     return (
-      <main className="page">
+      <div className="page">
         <section className="card">
           <div className="card-body">
             <StateBox
@@ -136,7 +136,7 @@ export function EditorView({ id }: { id: string }) {
             </StateBox>
           </div>
         </section>
-      </main>
+      </div>
     );
   }
 
@@ -145,7 +145,7 @@ export function EditorView({ id }: { id: string }) {
   const sessions = strategy.trading_sessions ?? [];
 
   return (
-    <main className="page">
+    <div className="page">
       {/* ===== 헤더 ===== */}
       <section className="card" aria-label="전략 개요">
         <div className="report">
@@ -353,6 +353,6 @@ export function EditorView({ id }: { id: string }) {
           router.refresh();
         }}
       />
-    </main>
+    </div>
   );
 }

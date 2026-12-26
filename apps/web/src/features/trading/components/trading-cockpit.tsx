@@ -45,7 +45,7 @@ export function TradingCockpit() {
   };
 
   return (
-    <main className="page">
+    <div className="page">
       {/* Kill Switch 안전 경고 — S7 이 /dashboard 에서 제거한 노출을 여기서 재도입한다. */}
       <KillSwitchBanner />
 
@@ -331,6 +331,6 @@ export function TradingCockpit() {
         <span>QuantBridge · 트레이딩 코크핏</span>
         <span>실시간 = WebSocket + Zustand · 이 코크핏 = 폴링 스냅샷</span>
       </footer>
-    </main>
+    </div>
   );
 }

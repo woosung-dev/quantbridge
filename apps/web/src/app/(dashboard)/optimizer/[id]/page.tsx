@@ -34,7 +34,7 @@ export default async function OptimizerRunPage({ params }: { params: Promise<{ i
     });
   }
 
-  // OptimizerRunDetail 이 <main className="page"> 셸을 직접 렌더한다(C 이식). 여기서 감싸지 않는다.
+  // OptimizerRunDetail 이 <div className="page"> 셸을 직접 렌더한다(C 이식). 여기서 감싸지 않는다.
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
       <OptimizerRunDetail runId={id} />

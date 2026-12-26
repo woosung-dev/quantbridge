@@ -33,9 +33,9 @@ export function CodeWorkspace({ initialStrategyId }: { initialStrategyId?: strin
 
 function CodeWorkspaceLoading() {
   return (
-    <main className="page" role="status">
+    <div className="page" role="status">
       코드 전략을 불러오는 중…
-    </main>
+    </div>
   );
 }
 
@@ -44,7 +44,7 @@ function CodeWorkspaceContent({ initialStrategyId }: { initialStrategyId?: strin
   const { draft, period } = work;
   const error = work.save.error ?? work.backtest.error ?? work.demo.error;
   return (
-    <main className="page">
+    <div className="page">
       <section className="card" aria-labelledby="code-title">
         <div className="report">
           <div>
@@ -365,6 +365,6 @@ function CodeWorkspaceContent({ initialStrategyId }: { initialStrategyId?: strin
           ) : null}
         </div>
       </section>
-    </main>
+    </div>
   );
 }

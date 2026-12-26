@@ -99,7 +99,7 @@ export function BacktestForm() {
   const editHref = selectedStrategy ? `/strategies/${selectedStrategy}/edit?tab=parse` : null;
 
   return (
-    <main className="page">
+    <div className="page">
       {/* ===== 화면 헤더 ===== */}
       <section className="card" aria-label="새 백테스트 설정 개요">
         <div className="report">
@@ -548,6 +548,6 @@ export function BacktestForm() {
           </section>
         </aside>
       </div>
-    </main>
+    </div>
   );
 }

@@ -20,7 +20,7 @@ export default function StrategiesError({
   }, [error]);
 
   return (
-    <main className="page">
+    <div className="page">
       <section className="card">
         <div className="card-body">
           <StateBox
@@ -38,6 +38,6 @@ export default function StrategiesError({
           </StateBox>
         </div>
       </section>
-    </main>
+    </div>
   );
 }

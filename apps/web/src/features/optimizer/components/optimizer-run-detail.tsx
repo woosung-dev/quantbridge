@@ -69,20 +69,20 @@ export function OptimizerRunDetail({ runId }: { runId: string }) {
 
   if (isLoading) {
     return (
-      <main className="page">
+      <div className="page">
         <div className="card">
           <div className="card-body" aria-busy="true">
             <span className="sk sk-line" style={{ width: "40%" }} />
             <span className="sk sk-line" style={{ width: "72%" }} />
           </div>
         </div>
-      </main>
+      </div>
     );
   }
 
   if (error) {
     return (
-      <main className="page">
+      <div className="page">
         <div className="card">
           <div className="card-body">
             <StateBox
@@ -100,7 +100,7 @@ export function OptimizerRunDetail({ runId }: { runId: string }) {
             </StateBox>
           </div>
         </div>
-      </main>
+      </div>
     );
   }
 
@@ -114,7 +114,7 @@ export function OptimizerRunDetail({ runId }: { runId: string }) {
   const bestParams = data.status === "completed" ? extractBestParams(data.result) : null;
 
   return (
-    <main className="page">
+    <div className="page">
       {/* ===== 실행 헤더 ===== */}
       <section className="card" aria-label="최적화 실행 개요">
         <div className="report">
@@ -261,7 +261,7 @@ export function OptimizerRunDetail({ runId }: { runId: string }) {
           sectionNum={data.result?.kind === "grid_search" ? "04" : "03"}
         />
       ) : null}
-    </main>
+    </div>
   );
 }
 

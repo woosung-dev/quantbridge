@@ -7,7 +7,7 @@ const KPI_SKELETON_CARDS = ["return", "drawdown", "trades", "win-rate"] as const
 
 export function DetailSkeleton() {
   return (
-    <main className="page" aria-busy="true" data-testid="backtest-detail-skeleton">
+    <div className="page" aria-busy="true" data-testid="backtest-detail-skeleton">
       <section className="card" aria-hidden="true">
         <div className="report">
           <div>
@@ -38,6 +38,6 @@ export function DetailSkeleton() {
           ))}
         </div>
       </section>
-    </main>
+    </div>
   );
 }

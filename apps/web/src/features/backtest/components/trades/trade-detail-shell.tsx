@@ -56,7 +56,7 @@ export function TradeDetailShell({ id }: { id: string }) {
 
   if (detail.isError || !detail.data) {
     return (
-      <main className="page">
+      <div className="page">
         <section className="card">
           <div className="card-body">
             <StateBox
@@ -78,7 +78,7 @@ export function TradeDetailShell({ id }: { id: string }) {
             </StateBox>
           </div>
         </section>
-      </main>
+      </div>
     );
   }
 
@@ -88,7 +88,7 @@ export function TradeDetailShell({ id }: { id: string }) {
   const { label: statusLabel, tone: statusTone, showCheckIcon } = BACKTEST_STATUS_LABEL[bt.status];
 
   return (
-    <main className="page">
+    <div className="page">
       {/* ===== 리포트 헤더 ===== */}
       <section className="card" aria-label="거래 내역 개요">
         <div className="report">
@@ -160,14 +160,14 @@ export function TradeDetailShell({ id }: { id: string }) {
           filenamePrefix={`backtest-${id.slice(0, 8)}`}
         />
       </section>
-    </main>
+    </div>
   );
 }
 
 // 로딩 스켈레톤 — page.tsx Suspense fallback 과 shell isLoading 이 공유한다(중복 마크업 통합).
 export function TradeDetailSkeleton() {
   return (
-    <main className="page" aria-busy="true" data-testid="trade-detail-skeleton">
+    <div className="page" aria-busy="true" data-testid="trade-detail-skeleton">
       <section className="card" aria-hidden="true">
         <div className="report">
           <div>
@@ -218,6 +218,6 @@ export function TradeDetailSkeleton() {
           </div>
         </div>
       </section>
-    </main>
+    </div>
   );
 }

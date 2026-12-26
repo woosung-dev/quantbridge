@@ -6,7 +6,8 @@ const STRATEGY_CELL_KEYS = ["cell-1", "cell-2", "cell-3", "cell-4", "cell-5"];
 
 export default function StrategiesLoading() {
   return (
-    <main className="page" aria-busy="true" aria-label="전략 목록 불러오는 중">
+    <div className="page" aria-busy="true">
+      <p className="sr-only">전략 목록 불러오는 중</p>
       <section className="card" aria-label="전략 목록 개요">
         <div className="card-body">
           <span className="sk sk-line" style={{ width: "160px" }} aria-hidden="true" />
@@ -31,6 +32,6 @@ export default function StrategiesLoading() {
           </div>
         </div>
       </section>
-    </main>
+    </div>
   );
 }

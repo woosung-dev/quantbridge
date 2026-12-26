@@ -5,7 +5,8 @@ const DASHBOARD_KPI_KEYS = ["kpi-1", "kpi-2", "kpi-3", "kpi-4"];
 
 export default function DashboardLoading() {
   return (
-    <main className="page" aria-busy="true" aria-label="대시보드 불러오는 중">
+    <div className="page" aria-busy="true">
+      <p className="sr-only">대시보드 불러오는 중</p>
       <section className="card">
         <div className="card-body">
           <div className="sk sk-line" style={{ width: "40%", height: 28 }} />
@@ -33,6 +34,6 @@ export default function DashboardLoading() {
           <div className="sk sk-line" style={{ width: "58%", marginTop: 14 }} />
         </div>
       </div>
-    </main>
+    </div>
   );
 }

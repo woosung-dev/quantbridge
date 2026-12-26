@@ -34,7 +34,7 @@ import BacktestDetailLoading from "../loading";
 describe("BacktestDetailLoading — DetailSkeleton 재사용", () => {
   it("클라 DetailSkeleton(.page + C 어휘)을 그대로 그린다", () => {
     const { container } = render(<BacktestDetailLoading />);
-    expect(container.querySelector("main.page")).not.toBeNull();
+    expect(container.querySelector("div.page")).not.toBeNull();
     expect(container.querySelector('[data-testid="backtest-detail-skeleton"]')).not.toBeNull();
     // 헤더 칩 자리 5개 — 실헤더 칩 수(상태·Bybit·기간·엔진·ID)와 일치
     expect(container.querySelectorAll(".report-meta .sk").length).toBe(5);

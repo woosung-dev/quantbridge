@@ -10,9 +10,9 @@ import BacktestsLoading from "../loading";
 describe("BacktestsLoading — C 골격 스켈레톤", () => {
   it(".page 래퍼 + 헤더 카드(.report) + 표 골격(.sk-cell)을 그린다", () => {
     const { container } = render(<BacktestsLoading />);
-    const main = container.querySelector("main.page");
-    expect(main).not.toBeNull();
-    expect(main?.getAttribute("aria-busy")).toBe("true");
+    const page = container.querySelector("div.page");
+    expect(page).not.toBeNull();
+    expect(page?.getAttribute("aria-busy")).toBe("true");
     expect(container.querySelector(".card .report")).not.toBeNull();
     expect(container.querySelectorAll(".report-meta .sk").length).toBeGreaterThan(0);
     expect(container.querySelectorAll("table.runs-table td .sk-cell").length).toBeGreaterThan(0);

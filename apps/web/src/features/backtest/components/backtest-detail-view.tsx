@@ -48,7 +48,7 @@ export function BacktestDetailView({ id }: { id: string }) {
 
   if (detail.isError || !detail.data) {
     return (
-      <main className="page">
+      <div className="page">
         <section className="card">
           <div className="card-body">
             <StateBox
@@ -69,7 +69,7 @@ export function BacktestDetailView({ id }: { id: string }) {
             </StateBox>
           </div>
         </section>
-      </main>
+      </div>
     );
   }
 
@@ -88,7 +88,7 @@ export function BacktestDetailView({ id }: { id: string }) {
     effectiveStatus === "cancelling";
 
   return (
-    <main className="page">
+    <div className="page">
       {/* ===== 리포트 헤더 ===== */}
       <section className="card" aria-label="리포트 개요">
         <div className="report">
@@ -180,7 +180,7 @@ export function BacktestDetailView({ id }: { id: string }) {
       {effectiveStatus === "completed" && bt.metrics ? (
         <BacktestReportShell backtest={bt} currentId={id} />
       ) : null}
-    </main>
+    </div>
   );
 }
 

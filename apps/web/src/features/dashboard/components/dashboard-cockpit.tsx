@@ -76,7 +76,7 @@ export function DashboardCockpit() {
   const pnlIncomplete = agg.incompleteSessions > 0;
 
   return (
-    <main className="page">
+    <div className="page">
       {/* ===== 워크스페이스 헤더 ===== */}
       <section className="card rise d1" aria-label="워크스페이스 개요">
         <div className="report">
@@ -179,6 +179,6 @@ export function DashboardCockpit() {
         <span>QuantBridge · 워크스페이스 대시보드</span>
         <span>바 단위 이벤트 루프 엔진</span>
       </footer>
-    </main>
+    </div>
   );
 }

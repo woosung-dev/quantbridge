@@ -57,7 +57,7 @@ export function OptimizerPageView() {
   const { inputs } = useStrategyInputs(strategyId);
 
   return (
-    <main className="page">
+    <div className="page">
       {/* ===== 헤더 ===== */}
       <section className="card" aria-label="옵티마이저 개요">
         <div className="report">
@@ -200,6 +200,6 @@ export function OptimizerPageView() {
         </header>
         <OptimizerRunList limit={10} />
       </section>
-    </main>
+    </div>
   );
 }
