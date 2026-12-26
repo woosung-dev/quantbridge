@@ -14,6 +14,7 @@
 
 import { useMemo } from "react";
 
+import { TableScrollRegion } from "@/components/table-scroll-region";
 // BL-458 — 주문 블로터가 행 단위로 쓰는 출처 어휘 SSOT 를 그대로 재사용한다.
 // `live-sessions/labels.ts` 로 복사하면 블로터 칩과 이 칩이 다른 말을 하게 된다.
 import {
@@ -305,7 +306,7 @@ export function LiveSessionDetail({ session }: Props) {
             아직 평가된 signal 이 없습니다. 다음 bar 평가를 기다려주세요.
           </p>
         ) : (
-          <div className="overflow-x-auto">
+          <TableScrollRegion label="최근 이벤트 표">
             <table className="w-full min-w-[480px] text-sm">
               <thead>
                 <tr className="text-muted-foreground text-left">
@@ -361,7 +362,7 @@ export function LiveSessionDetail({ session }: Props) {
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScrollRegion>
         )}
       </div>
     </div>
