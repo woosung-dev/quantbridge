@@ -3,12 +3,17 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import replace as dc_replace
-from decimal import Decimal
-from typing import Protocol
+from decimal import Decimal, InvalidOperation
+from typing import Final, Protocol
 
 from src.backtest.engine.metrics import sharpe_is_unavailable
 from src.backtest.engine.types import BacktestConfig, BacktestMetrics
 from src.optimizer.exceptions import OptimizationObjectiveUnsupportedError
+
+# BacktestMetrics 화이트리스트 — 3엔진 공유.
+_SUPPORTED_OBJECTIVE_METRICS: Final[frozenset[str]] = frozenset(
+    {"sharpe_ratio", "total_return", "max_drawdown"}
+)
 
 
 def build_cell_config(
@@ -39,6 +44,29 @@ def reject_undeclared_inputs(requested: set[str], declared: set[str]) -> None:
             f"param_space var_names {sorted(unknown)} are not declared as pine input variables. "
             f"Declared inputs: {sorted(declared)}."
         )
+
+
+def reject_non_ordinal_categorical(var_name: str, values: Sequence[str], *, label: str) -> None:
+    """CategoricalField 값이 유한한 숫자가 아니면 `ValueError` (bayesian/genetic 공유 문구).
+
+    `label` = 문구 맨 앞의 엔진 이름. 허용 input_type 은 엔진마다 달라 caller 가 먼저 거른다.
+    """
+    for value in values:
+        try:
+            parsed_value = Decimal(value)
+        except InvalidOperation, TypeError, ValueError:
+            raise ValueError(
+                f"{label} CategoricalField (var_name={var_name!r}) values must be "
+                f"numeric (ordinal). Got non-numeric {value!r}. "
+                f"String-label sweep 미지원 (BL-364)."
+            ) from None
+        # codex P2: Decimal('NaN'/'Infinity') 은 parse 통과하나 후속 int(...) 런타임
+        # 크래시(500). finite 검사로 validation 단계에서 명확히 거부.
+        if not parsed_value.is_finite():
+            raise ValueError(
+                f"{label} CategoricalField (var_name={var_name!r}) values must be "
+                f"finite numeric (ordinal). Got {value!r}."
+            )
 
 
 def metric_value_for_objective(
@@ -88,6 +116,22 @@ def _objective_from_metrics(metrics: BacktestMetrics, *, objective_metric: str) 
         total_return=metrics.total_return,
         max_drawdown=metrics.max_drawdown,
     )
+
+
+def _update_best_so_far(
+    current_best: Decimal | None,
+    new_value: Decimal | None,
+    *,
+    direction: str,
+) -> Decimal | None:
+    """cumulative best_so_far 갱신 (direction 적용). degenerate (None) → 무시."""
+    if new_value is None:
+        return current_best
+    if current_best is None:
+        return new_value
+    if direction == "maximize":
+        return max(current_best, new_value)
+    return min(current_best, new_value)
 
 
 class _HasIdxObjective(Protocol):
