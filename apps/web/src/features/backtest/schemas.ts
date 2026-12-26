@@ -3,7 +3,7 @@
 // 따라서 응답 파싱 시 str → number transform + Number.isFinite 가드가 필수.
 // 요청은 BE가 Pydantic Decimal 파싱을 지원하므로 number 그대로 전송.
 
-import { z } from "zod/v4";
+import * as z from "@/lib/zod";
 
 import { OptimizationKindSchema } from "@/features/optimizer/schemas";
 import type { ParamSpace } from "@/features/optimizer/schemas";
@@ -12,20 +12,7 @@ import {
   CodeExecutionPolicySchema,
   ResearchExecutionSchema,
 } from "@/features/strategy/research-contract";
-
-// --- Decimal 문자열 → finite number 변환 ----------------------------------
-
-export const decimalString = z.string().transform((s, ctx) => {
-  const n = Number.parseFloat(s);
-  if (!Number.isFinite(n)) {
-    ctx.addIssue({
-      code: "custom",
-      message: `non-finite decimal string: ${s}`,
-    });
-    return z.NEVER;
-  }
-  return n;
-});
+import { decimalString } from "@/lib/decimal-string";
 
 // --- Enums ---------------------------------------------------------------
 

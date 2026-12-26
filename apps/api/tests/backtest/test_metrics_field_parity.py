@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import dataclasses
+import json
 import types
 import typing
 from datetime import UTC, datetime
@@ -18,6 +19,7 @@ from decimal import Decimal
 from typing import Any, cast
 from uuid import uuid4
 
+import pytest
 from pydantic import BaseModel, PlainSerializer
 
 from src.backtest.engine.types import (
@@ -34,7 +36,7 @@ from src.backtest.schemas import (
     PerSideMetricsOut,
     SideMetricsOut,
 )
-from src.backtest.serializers import metrics_from_jsonb, metrics_to_jsonb
+from src.backtest.serializers import _metric_to_jsonb, metrics_from_jsonb, metrics_to_jsonb
 from src.backtest.service import BacktestService
 
 # nested dataclass ↔ Pydantic sub-model parity 쌍 (tripwire ① 확장 대상).
@@ -202,6 +204,63 @@ def test_round_trip_tripwire_detects_dropped_key() -> None:
     jsonb.pop("sortino_ratio")  # serializer 누락 시뮬레이션
     restored = metrics_from_jsonb(jsonb)
     assert restored != m, "키 누락에도 round-trip 이 동일 — tripwire 무력 (합성기 결함)"
+
+
+# 저장 형식의 특성 고정 — 왕복 검사는 `Decimal(Decimal)` 도 통과시켜 str 변환 누락을 못 잡는다.
+# 필드를 추가하면 이 문자열에도 그 키를 더한다(새 저장 키를 눈으로 확인하는 자리다).
+_FULL_METRICS_JSON = (
+    '{"total_return": "0.25", "sharpe_ratio": "1.25", "max_drawdown": "2.25", '
+    '"win_rate": "3.25", "num_trades": 104, "sortino_ratio": "5.25", '
+    '"sharpe_convention": "synthetic-48", "liquidation_occurred": true, '
+    '"liquidation_count": 150, "calmar_ratio": "6.25", "profit_factor": "7.25", '
+    '"avg_win": "8.25", "avg_loss": "9.25", "long_count": 110, "short_count": 111, '
+    '"avg_holding_hours": "12.25", "consecutive_wins_max": 113, '
+    '"consecutive_losses_max": 114, "long_win_rate_pct": "15.25", '
+    '"short_win_rate_pct": "16.25", "monthly_returns": [["2024-01-09T00:00:00Z", "17.5"]], '
+    '"drawdown_duration": 118, "annual_return_pct": "19.25", "total_trades": 120, '
+    '"avg_trade_pct": "21.25", "best_trade_pct": "22.25", "worst_trade_pct": "23.25", '
+    '"drawdown_curve": [["2024-01-07T00:00:00Z", "24.5"]], "mdd_unit": "synthetic-25", '
+    '"mdd_exceeds_capital": true, "buy_and_hold_curve": [["2024-01-01T00:00:00Z", "27.5"]], '
+    '"total_fees": "28.25", "total_slippage": "29.25", "funding_data_incomplete": true, '
+    '"total_funding": "31.25", "net_profit_abs": "32.25", "gross_profit_abs": "33.25", '
+    '"gross_loss_abs": "34.25", "open_pnl": "35.25", "largest_win_abs": "36.25", '
+    '"largest_loss_abs": "37.25", "avg_trade_abs": "38.25", "avg_win_abs": "39.25", '
+    '"avg_loss_abs": "40.25", "ratio_avg_win_loss": "41.25", "avg_bars_in_trade": "43.25", '
+    '"avg_bars_in_winning_trades": "44.25", "avg_bars_in_losing_trades": "45.25", '
+    '"total_open_trades": 142, "per_side": {"long": {"net_profit_abs": "44206.25", '
+    '"gross_profit_abs": "44207.25", "gross_loss_abs": "44208.25", '
+    '"profit_factor": "44209.25", "avg_trade_abs": "44210.25"}, '
+    '"short": {"net_profit_abs": "44237.25", "gross_profit_abs": "44238.25", '
+    '"gross_loss_abs": "44239.25", "profit_factor": "44240.25", '
+    '"avg_trade_abs": "44241.25"}}, "excursion_stats": {"max_runup_abs": "1457.25", '
+    '"max_runup_pct": "1458.25", "avg_runup_abs": "1459.25", '
+    '"avg_runup_duration_bars": "1460.25", "avg_runup_duration_days": "1461.25", '
+    '"avg_drawdown_abs": "1462.25", "avg_drawdown_duration_bars": "1463.25", '
+    '"avg_drawdown_duration_days": "1464.25", "max_drawdown_abs": "1465.25", '
+    '"max_drawdown_recovery_bars": 1566, "max_drawdown_recovery_days": "1467.25", '
+    '"max_runup_intrabar_abs": "1468.25", "max_runup_intrabar_pct": "1469.25", '
+    '"max_drawdown_intrabar_abs": "1470.25", "max_drawdown_intrabar_pct": "1471.25"}}'
+)
+
+
+def test_full_metrics_json_is_byte_identical() -> None:
+    """완전-채움 지표의 저장 JSON 이 키 순서·값 문자열까지 그대로인지 고정한다."""
+    assert json.dumps(metrics_to_jsonb(_full_metrics())) == _FULL_METRICS_JSON
+
+
+def test_non_decimal_value_in_decimal_field_is_written_as_string() -> None:
+    """Decimal 로 선언된 필드는 값이 int·float 로 새어 들어와도 문자열로 저장된다."""
+    m = dataclasses.replace(
+        _full_metrics(), win_rate=cast(Any, 0), total_fees=cast(Any, 0), avg_win=cast(Any, 0.5)
+    )
+    data = metrics_to_jsonb(m)
+    assert (data["win_rate"], data["total_fees"], data["avg_win"]) == ("0", "0", "0.5")
+
+
+def test_unclassified_field_type_fails_loudly() -> None:
+    """저장 표현이 정해지지 않은 타입의 필드는 조용히 통과하지 않고 실패한다."""
+    with pytest.raises(TypeError, match="float"):
+        _metric_to_jsonb(float, 1.0)
 
 
 def _dbless_service() -> BacktestService:

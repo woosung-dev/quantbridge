@@ -135,13 +135,15 @@ function mockBacktests(
   });
 }
 
-function selectBacktestAndOpenForm() {
+// 폼은 next/dynamic 이라 모듈이 풀린 뒤에 나온다. 여기서 기다리지 않으면 「다른 폼은 없다」가 공허하게 통과한다.
+async function selectBacktestAndOpenForm() {
   fireEvent.click(screen.getByRole("button", { name: /BTC\/USDT/ }));
   fireEvent.click(
     screen.getByRole("button", {
       name: `${OPTIMIZATION_KIND_LABEL.grid_search} 새 실행`,
     }),
   );
+  await screen.findByTestId("form-grid");
 }
 
 beforeEach(() => {
@@ -186,19 +188,19 @@ describe("OptimizerPageView", () => {
     expect(screen.getByText("완료된 백테스트 없음")).toBeInTheDocument();
   });
 
-  it("기본 알고리즘은 grid_search이며 선택 후 GridSearchForm만 연다", () => {
+  it("기본 알고리즘은 grid_search이며 선택 후 GridSearchForm만 연다", async () => {
     render(<OptimizerPageView />);
 
     expect(screen.getByLabelText("최적화 알고리즘")).toHaveValue("grid_search");
-    selectBacktestAndOpenForm();
+    await selectBacktestAndOpenForm();
     expect(screen.getByTestId("form-grid")).toBeInTheDocument();
     expect(screen.queryByTestId("form-bayesian")).not.toBeInTheDocument();
     expect(screen.queryByTestId("form-genetic")).not.toBeInTheDocument();
   });
 
-  it("알고리즘을 bayesian·genetic으로 바꾸면 선택한 폼 하나만 연다", () => {
+  it("알고리즘을 bayesian·genetic으로 바꾸면 선택한 폼 하나만 연다", async () => {
     render(<OptimizerPageView />);
-    selectBacktestAndOpenForm();
+    await selectBacktestAndOpenForm();
 
     fireEvent.change(screen.getByLabelText("최적화 알고리즘"), {
       target: { value: "bayesian" },
@@ -209,7 +211,7 @@ describe("OptimizerPageView", () => {
         name: `${OPTIMIZATION_KIND_LABEL.bayesian} 새 실행`,
       }),
     );
-    expect(screen.getByTestId("form-bayesian")).toBeInTheDocument();
+    expect(await screen.findByTestId("form-bayesian")).toBeInTheDocument();
     expect(screen.queryByTestId("form-grid")).not.toBeInTheDocument();
     expect(screen.queryByTestId("form-genetic")).not.toBeInTheDocument();
 
@@ -222,7 +224,7 @@ describe("OptimizerPageView", () => {
         name: `${OPTIMIZATION_KIND_LABEL.genetic} 새 실행`,
       }),
     );
-    expect(screen.getByTestId("form-genetic")).toBeInTheDocument();
+    expect(await screen.findByTestId("form-genetic")).toBeInTheDocument();
     expect(screen.queryByTestId("form-grid")).not.toBeInTheDocument();
     expect(screen.queryByTestId("form-bayesian")).not.toBeInTheDocument();
   });
@@ -255,11 +257,11 @@ describe("OptimizerPageView", () => {
     );
   });
 
-  it("OptimizerRunList는 선택 및 알고리즘 상태와 무관하게 남아 있다", () => {
+  it("OptimizerRunList는 선택 및 알고리즘 상태와 무관하게 남아 있다", async () => {
     render(<OptimizerPageView />);
 
     expect(screen.getByTestId("optimizer-run-list")).toBeInTheDocument();
-    selectBacktestAndOpenForm();
+    await selectBacktestAndOpenForm();
     fireEvent.change(screen.getByLabelText("최적화 알고리즘"), {
       target: { value: "bayesian" },
     });
@@ -272,9 +274,9 @@ describe("OptimizerPageView", () => {
     expect(useBacktests.mock.calls[0]?.[0]).toEqual({ limit: 100, offset: 0 });
   });
 
-  it("선택한 Backtest의 strategy_id로 Pine input 선언을 조회한다", () => {
+  it("선택한 Backtest의 strategy_id로 Pine input 선언을 조회한다", async () => {
     render(<OptimizerPageView />);
-    selectBacktestAndOpenForm();
+    await selectBacktestAndOpenForm();
 
     expect(useStrategyInputs).toHaveBeenLastCalledWith(COMPLETED_BACKTEST.strategy_id);
   });

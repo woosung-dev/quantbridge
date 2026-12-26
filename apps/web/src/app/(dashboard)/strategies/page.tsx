@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   title: "전략",
 };
 
-// Sprint FE-02: queryFn을 모듈-level factory로 분리 (@tanstack/query/exhaustive-deps 우회).
+// Sprint FE-02: queryFn을 모듈-level factory로 분리.
 // token은 매 요청의 auth accessor 결과라 queryKey identity에 포함하지 않는다.
 function makePrefetchListFetcher(query: StrategyListQuery, token: string) {
   return () => listStrategies(query, token);
@@ -43,14 +43,11 @@ export default async function StrategiesPage({
   const uid = userId ?? "anon";
 
   if (token) {
-    try {
-      await queryClient.prefetchQuery({
-        queryKey: strategyKeys.list(uid, query),
-        queryFn: makePrefetchListFetcher(query, token),
-      });
-    } catch {
-      // prefetch 실패는 silent degrade — 클라이언트 측에서 재시도.
-    }
+    // prefetchQuery 는 실패를 삼킨다. 실패한 쿼리는 dehydrate 에서 빠지고 클라이언트가 다시 받는다.
+    await queryClient.prefetchQuery({
+      queryKey: strategyKeys.list(uid, query),
+      queryFn: makePrefetchListFetcher(query, token),
+    });
   }
 
   return (

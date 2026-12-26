@@ -1,10 +1,9 @@
 // 온보딩 일러스트 SVG 프레임 — Sprint 42-polish W2-fidelity + Sprint 44 W F2
-// 1세대 프로토타입 05-onboarding.html 의 풍부한 inline SVG 를 4 variant 로 1:1 모방.
+// 1세대 프로토타입 05-onboarding.html 의 풍부한 inline SVG 를 3 variant 로 1:1 모방.
 // 그 파일은 삭제됐고 근거 원본은 태그 prototypes-gen1 에 동결됐다 (현행 정본 = shotgun-2026-07/screen-12):
 //   git show prototypes-gen1:docs/reference/design/prototypes/05-onboarding.html
 // - code: Pine Script 코드 카드 + dashed 화살표 + bridge target + spark
 // - chart: 백테스트 equity curve + chart bars + 축 + active dot
-// - trade: BTC/USDT 가격 + uptrend line + BUY 라벨 + arrow
 // - complete: 큰 체크 원 + sparkle stars
 // prefers-reduced-motion 시 globals.css 가 일괄 disable. 추가 motion-safe wrapper 불필요.
 // Sprint 44 W F2: variant 변경 시 fadeInUp 200ms (key 로 re-mount 트리거).
@@ -15,7 +14,7 @@ import { BRAND_PALETTE } from "@/lib/brand-palette";
 
 import { LOOKBACK_DAYS } from "./step-3-backtest";
 
-export type IllustrationVariant = "code" | "chart" | "trade" | "complete";
+export type IllustrationVariant = "code" | "chart" | "complete";
 
 export interface IllustrationFrameProps {
   variant: IllustrationVariant;
@@ -65,7 +64,7 @@ export function IllustrationFrame({ variant }: IllustrationFrameProps) {
           </filter>
         </defs>
 
-        {/* 배경 sparkles — 4 variant 공통 */}
+        {/* 배경 sparkles — 3 variant 공통 */}
         <g opacity="0.8">
           <path d="M30 40 l3 7 l7 3 l-7 3 l-3 7 l-3-7 l-7-3 l7-3 z" fill="var(--primary-light)" />
           <path d="M250 70 l2 5 l5 2 l-5 2 l-2 5 l-2-5 l-5-2 l5-2 z" fill="var(--primary-light)" />
@@ -77,7 +76,6 @@ export function IllustrationFrame({ variant }: IllustrationFrameProps) {
 
         {variant === "code" && <CodeArt />}
         {variant === "chart" && <ChartArt />}
-        {variant === "trade" && <TradeArt />}
         {variant === "complete" && <CompleteArt />}
       </svg>
     </div>
@@ -377,107 +375,6 @@ function ChartArt() {
         </circle>
         <circle cx="224" cy="98" r="9" fill="var(--primary)" opacity="0.18">
           <animate attributeName="r" values="7;13;7" dur="1.6s" repeatCount="indefinite" />
-        </circle>
-      </g>
-    </>
-  );
-}
-
-/**
- * Trade variant — BTC/USDT live + BUY signal.
- */
-function TradeArt() {
-  return (
-    <>
-      {/* Card */}
-      <g filter="url(#onb-codeShadow)">
-        <rect
-          x="20"
-          y="50"
-          width="240"
-          height="220"
-          rx="14"
-          fill="url(#onb-codeBg)"
-          stroke="var(--border)"
-        />
-        {/* symbol */}
-        <text
-          x="36"
-          y="84"
-          fontFamily="var(--font-display)"
-          fontSize="13"
-          fontWeight="700"
-          fill="var(--text-primary)"
-        >
-          BTC/USDT
-        </text>
-        <text
-          x="36"
-          y="108"
-          fontFamily="var(--font-mono)"
-          fontSize="20"
-          fontWeight="700"
-          fill="var(--text-primary)"
-        >
-          68,420
-        </text>
-        <text
-          x="120"
-          y="108"
-          fontFamily="var(--font-mono)"
-          fontSize="13"
-          fontWeight="600"
-          fill="var(--bullish)"
-        >
-          +2.34%
-        </text>
-
-        {/* mini chart */}
-        <polyline
-          points="36,200 70,178 102,188 134,156 168,162 200,134 236,124"
-          fill="none"
-          stroke="url(#onb-chartLine)"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        {/* dashed grid */}
-        <line x1="36" y1="148" x2="244" y2="148" stroke="var(--border)" strokeDasharray="3 4" />
-        <line x1="36" y1="200" x2="244" y2="200" stroke="var(--border)" strokeDasharray="3 4" />
-
-        {/* BUY signal pill at last point */}
-        <g transform="translate(196 220)">
-          <rect width="56" height="28" rx="14" fill="var(--primary)" />
-          <g
-            transform="translate(10 14)"
-            stroke="var(--primary-foreground)"
-            strokeWidth="2"
-            fill="none"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <line x1="0" y1="0" x2="8" y2="0" />
-            <polyline points="4 -4 8 0 4 4" />
-          </g>
-          <text
-            x="38"
-            y="18"
-            fontFamily="var(--font-display)"
-            fontSize="10"
-            fontWeight="700"
-            fill="var(--primary-foreground)"
-            textAnchor="middle"
-          >
-            BUY
-          </text>
-        </g>
-
-        {/* heartbeat dot */}
-        <circle cx="236" cy="124" r="4" fill="var(--primary)">
-          <animate attributeName="r" values="3;5;3" dur="1.4s" repeatCount="indefinite" />
-        </circle>
-        <circle cx="236" cy="124" r="9" fill="var(--primary)" opacity="0.18">
-          <animate attributeName="r" values="6;12;6" dur="1.4s" repeatCount="indefinite" />
         </circle>
       </g>
     </>

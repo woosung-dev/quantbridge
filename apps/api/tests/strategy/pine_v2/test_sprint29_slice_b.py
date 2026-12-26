@@ -41,29 +41,19 @@ def test_drfx_unsupported_workaround_coverage():
 
 
 def test_pydantic_response_round_trip():
-    """analyze_coverage 결과 → Pydantic serialize → JSON deserialize 정합."""
-    from src.strategy.schemas import CoverageReportResponse, UnsupportedCallResponse
+    """analyze_coverage 의 unsupported_calls → Pydantic serialize → JSON deserialize 정합."""
+    from src.strategy.schemas import UnsupportedCallResponse
 
     src = (Path(__file__).resolve().parents[2] / "fixtures/pine_corpus_v2/i3_drfx.pine").read_text()
     rep = analyze_coverage(src)
 
-    response = CoverageReportResponse(
-        is_runnable=rep.is_runnable,
-        used_functions=list(rep.used_functions),
-        used_attributes=list(rep.used_attributes),
-        unsupported_functions=list(rep.unsupported_functions),
-        unsupported_attributes=list(rep.unsupported_attributes),
-        unsupported_calls=[UnsupportedCallResponse(**c) for c in rep.unsupported_calls],
-        dogfood_only_warning=getattr(rep, "dogfood_only_warning", None),
-    )
+    calls = [UnsupportedCallResponse(**c) for c in rep.unsupported_calls]
+    assert calls, "i3_drfx 에 미지원 호출이 없어 왕복 검증이 비었다"
 
     # Round-trip: serialize → deserialize
-    json_str = response.model_dump_json()
-    restored = CoverageReportResponse.model_validate_json(json_str)
-    assert restored.is_runnable == response.is_runnable
-    assert len(restored.unsupported_calls) == len(response.unsupported_calls)
     # 값 보존 equality 검증 (codex G0 P2 round-trip edge case)
-    for orig, rest in zip(response.unsupported_calls, restored.unsupported_calls):
+    for orig in calls:
+        rest = UnsupportedCallResponse.model_validate_json(orig.model_dump_json())
         assert orig.name == rest.name
         assert orig.line == rest.line
         assert orig.col == rest.col  # None 보존

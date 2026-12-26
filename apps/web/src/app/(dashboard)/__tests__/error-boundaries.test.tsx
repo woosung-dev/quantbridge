@@ -70,6 +70,42 @@ const ERROR_BOUNDARIES: ErrorBoundaryCase[] = [
   },
 ];
 
+const DEFAULT_FALLBACK =
+  "예상치 못한 오류가 발생했습니다. 다시 시도하거나 잠시 후 새로고침해 주세요.";
+
+/** 마크업이 같은 라우트 4개 — 서로 다른 것은 testId · title · 빈 message 일 때의 대체 문구뿐이다. */
+const CARD_ERROR_BOUNDARIES = [
+  {
+    name: "backtests",
+    ErrorBoundary: BacktestsError,
+    testId: "backtests-route-error",
+    title: "백테스트 목록을 표시하지 못했습니다.",
+    fallback: DEFAULT_FALLBACK,
+  },
+  {
+    name: "dashboard",
+    ErrorBoundary: DashboardRouteError,
+    testId: "dashboard-route-error",
+    title: "대시보드를 표시하지 못했습니다.",
+    fallback: DEFAULT_FALLBACK,
+  },
+  {
+    name: "orders",
+    ErrorBoundary: OrdersError,
+    testId: "orders-route-error",
+    title: "주문 원장을 표시하지 못했습니다.",
+    fallback: DEFAULT_FALLBACK,
+  },
+  {
+    name: "trading",
+    ErrorBoundary: TradingError,
+    testId: "trading-route-error",
+    title: "트레이딩 코크핏을 표시하지 못했습니다.",
+    fallback:
+      "예상치 못한 오류가 발생했습니다. 주문을 내기 전에 다시 시도하거나 잠시 후 새로고침해 주세요.",
+  },
+];
+
 let consoleErrorSpy: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
@@ -141,6 +177,21 @@ describe("dashboard route error boundaries", () => {
 
     expect(container.textContent).not.toContain("undefined");
   });
+
+  it.each(CARD_ERROR_BOUNDARIES)(
+    "$name shows its own title and falls back only when the message is empty",
+    ({ ErrorBoundary, testId, title, fallback }) => {
+      const { rerender } = render(<ErrorBoundary error={new Error("")} reset={vi.fn()} />);
+      const box = screen.getByTestId(testId);
+
+      expect(box.querySelector(".state-title")?.textContent).toBe(title);
+      expect(box.querySelector(".state-body")?.textContent).toBe(fallback);
+
+      rerender(<ErrorBoundary error={new Error("Network failed")} reset={vi.fn()} />);
+
+      expect(box.querySelector(".state-body")?.textContent).toBe("Network failed");
+    },
+  );
 
   it("keeps at least five distinct route error screens", () => {
     const contents = ERROR_BOUNDARIES.map(({ ErrorBoundary }) => {

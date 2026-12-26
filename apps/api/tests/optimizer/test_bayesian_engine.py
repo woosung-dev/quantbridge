@@ -27,10 +27,7 @@ from src.optimizer.engine.bayesian import (
     run_bayesian_search,
 )
 from src.optimizer.schemas import BayesianHyperparamsField, ParamSpace
-from src.optimizer.serializers import (
-    bayesian_search_result_from_jsonb,
-    bayesian_search_result_to_jsonb,
-)
+from src.optimizer.serializers import bayesian_search_result_to_jsonb
 
 PINE_WITH_INPUTS = """
 //@version=5
@@ -538,12 +535,12 @@ class TestRunBayesianSearchEndToEnd:
             _validate_bayesian_search_pre(pine, space)
 
 
-# === Section 4 — bayesian_search_result_to_jsonb / from_jsonb round-trip ===
+# === Section 4 — bayesian_search_result_to_jsonb ===
 
 
-class TestSerializerRoundTrip:
-    def test_to_jsonb_and_back_preserves_values(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """end-to-end + round-trip — JSONB shape Sprint 50/51/52 retro-incorrect 차단 4종 검증."""
+class TestSerializerToJsonb:
+    def test_to_jsonb_preserves_values(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """end-to-end — JSONB shape Sprint 50/51/52 retro-incorrect 차단 4종 검증."""
         call_count = {"n": 0}
 
         def fake(pine: str, ohlcv: pd.DataFrame, cfg: Any) -> SimpleNamespace:
@@ -586,15 +583,7 @@ class TestSerializerRoundTrip:
         # top-level kind echo (FE z.discriminatedUnion 의무).
         assert jsonb["kind"] == "bayesian"
         assert jsonb["schema_version"] == 2
-
-        # round-trip.
-        restored = bayesian_search_result_from_jsonb(jsonb)
-        assert restored.best_iteration_idx == result.best_iteration_idx
-        assert restored.best_objective_value == result.best_objective_value
-        assert restored.iterations[1].objective_value is None
-        assert restored.iterations[1].is_degenerate
-        assert restored.degenerate_count == result.degenerate_count
-        assert restored.bayesian_acquisition == "EI"
+        assert jsonb["bayesian_acquisition"] == "EI"
 
 
 # === Sprint 57 BL-234 — normal prior + one_hot transform ===

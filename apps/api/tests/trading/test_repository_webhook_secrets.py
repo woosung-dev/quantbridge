@@ -2,6 +2,7 @@
 
 CSO-1: secret_encrypted 바이트만 다룸. Encryption 래핑은 Service 레이어(T11) 담당.
 """
+
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
@@ -37,7 +38,7 @@ async def test_rotate_revokes_old_keeps_in_grace(db_session, strategy):
 
     # v1 revoke (현재 시각)
     now = datetime.now(UTC)
-    await repo.mark_revoked(old.id, at=now)
+    await repo.revoke_all_active(strategy.id, at=now)
 
     # v2 신규
     new = WebhookSecret(strategy_id=strategy.id, secret_encrypted=b"cipher-v2")
@@ -45,9 +46,7 @@ async def test_rotate_revokes_old_keeps_in_grace(db_session, strategy):
     await repo.commit()
 
     # grace 1h 내 → v1 + v2 둘 다 반환
-    valid = await repo.list_valid_secrets(
-        strategy.id, grace_cutoff=now - timedelta(hours=1)
-    )
+    valid = await repo.list_valid_secrets(strategy.id, grace_cutoff=now - timedelta(hours=1))
     secrets = {v.secret_encrypted for v in valid}
     assert secrets == {b"cipher-v1", b"cipher-v2"}
 

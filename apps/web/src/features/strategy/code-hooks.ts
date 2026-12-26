@@ -12,9 +12,8 @@ import { useMemo, useRef, useState, useTransition } from "react";
 import { useAuthCtx } from "@/hooks/use-auth-ctx";
 import { ResearchExecutionSchema } from "./research-contract";
 import { getCodeResultStrategy } from "./code-result-api";
-import { useExchangeAccounts } from "@/features/trading/hooks";
-import { listExchangeAccounts } from "@/features/trading/api";
-import { tradingKeys } from "@/features/trading/query-keys";
+import { isBybitDemoAccount } from "@/features/trading/account-policy";
+import { exchangeAccountsQuery, useExchangeAccounts } from "@/features/trading/hooks";
 import { liveSessionKeys } from "@/features/live-sessions/query-keys";
 
 import {
@@ -102,11 +101,7 @@ export function useCodeWorkspace(initialStrategyId?: string) {
   const router = useRouter();
   const client = useQueryClient();
   // 목록 Suspense가 계정 조회를 가로막지 않도록 동일 캐시 키로 먼저 시작한다.
-  usePrefetchQuery({
-    queryKey: tradingKeys.exchangeAccounts(uid),
-    queryFn: async () => listExchangeAccounts(await getToken()),
-    retry: 1,
-  });
+  usePrefetchQuery(exchangeAccountsQuery(uid, getToken));
   const [offset, setOffset] = useState(0);
   // 페이지 이동은 transition 으로 — 새 페이지가 suspend 해도 작업 공간을 폴백으로 가리지 않는다.
   const [isPaging, startPaging] = useTransition();
@@ -160,8 +155,7 @@ export function useCodeWorkspace(initialStrategyId?: string) {
   };
   const accounts = useExchangeAccounts();
   const demoAccounts = (accounts.data ?? []).filter(
-    (account) =>
-      account.exchange === "bybit" && account.mode === "demo" && account.read_only === false,
+    (account) => isBybitDemoAccount(account) && account.read_only === false,
   );
   const [accountId, setAccountId] = useState("");
   const [period, setPeriod] = useState(defaultPeriod);

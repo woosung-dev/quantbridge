@@ -35,7 +35,7 @@ def _metrics(value: str, convention: str | None) -> dict[str, Any]:
     """metrics JSONB 한 벌.
 
     ★`convention is None` 이면 **키를 넣지 않는다.** `{"sharpe_convention": None}` 과
-    키 부재는 JSONB 에서 다른 것이고, `serializers.metrics_to_jsonb:160` 이 None 필드의
+    키 부재는 JSONB 에서 다른 것이고, `serializers.metrics_to_jsonb` 이 None 필드의
     키를 생략하므로 구 행에는 키 자체가 없다 — 그게 등급 1 의 실제 모습이다.
     """
     metrics: dict[str, Any] = {

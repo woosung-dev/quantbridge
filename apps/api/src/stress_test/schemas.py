@@ -345,12 +345,3 @@ class StressTestDetail(BaseModel):
     created_at: AwareDatetime
     started_at: AwareDatetime | None = None
     completed_at: AwareDatetime | None = None
-
-
-# Literal for router path kind (just for type narrowing).
-StressKindLiteral = Literal[
-    "monte_carlo",
-    "walk_forward",
-    "cost_assumption_sensitivity",
-    "param_stability",
-]

@@ -27,6 +27,8 @@ from sqlalchemy.dialects import postgresql
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import Column, Field, Index, LargeBinary, SQLModel
 
+import src.auth.models as _auth_models  # noqa: F401 — FK 대상 등록 (users)
+import src.strategy.models as _strategy_models  # noqa: F401 — FK 대상 등록 (strategies · strategy_versions)
 from src.common.datetime_types import AwareDateTime
 from src.trading.order_fill_evidence import has_recorded_order_fill
 

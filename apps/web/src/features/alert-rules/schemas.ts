@@ -1,5 +1,5 @@
 // 세션 알림 규칙 API 계약을 Zod v4로 미러한다.
-import { z } from "zod/v4";
+import * as z from "@/lib/zod";
 
 export const AlertRuleTypeSchema = z.enum(["loss_limit", "watchdog"]);
 export type AlertRuleType = z.infer<typeof AlertRuleTypeSchema>;
