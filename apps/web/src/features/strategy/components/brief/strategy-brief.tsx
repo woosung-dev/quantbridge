@@ -181,8 +181,7 @@ function BriefBody({ brief, editHref }: { brief: StrategyBrief; editHref?: strin
           <ul className="brief-list" data-testid="brief-indicators">
             {parse.functions_used.map((fn) => {
               // ★해설은 오프라인 결정적 사전이 먼저다 — LLM 은 사전이 못 덮는 것만 맡는다.
-              //   `describeFunction` 은 미등록 이름에도 안내 문구를 돌려주므로 그것을 그리면
-              //   「해설이 등록되지 않았습니다」가 지표 설명 자리에 앉는다. 사전에 있을 때만 그린다.
+              //   미등록 이름에 안내 문구를 채우면 그것이 지표 설명 자리에 앉는다. 사전에 있을 때만 그린다.
               const known = PINE_FUNCTION_LEXICON[fn];
               return (
                 <li key={fn}>
