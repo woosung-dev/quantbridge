@@ -14,7 +14,7 @@ from src.strategy.code_schemas import (
 from src.strategy.exceptions import CodeStrategyPolicyError, StrategyNotFoundError
 from src.strategy.models import ParseStatus, Strategy, StrategyVersion
 from src.strategy.repository import StrategyRepository
-from src.strategy.schemas import StrategySettings
+from src.strategy.schemas import validate_strategy_settings
 
 
 class CodeStrategyService:
@@ -31,9 +31,7 @@ class CodeStrategyService:
             symbol=strategy.symbol,
             timeframe=strategy.timeframe,
             is_archived=strategy.is_archived,
-            settings=StrategySettings.model_validate(strategy.settings)
-            if strategy.settings is not None
-            else None,
+            settings=validate_strategy_settings(strategy.settings),
             version=CodeVersionResponse(
                 **code.model_dump(),
                 id=version.id,
