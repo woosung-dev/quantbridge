@@ -33,6 +33,7 @@ from src.backtest.engine.metrics import sharpe_is_unavailable
 from src.backtest.engine.types import BacktestConfig
 from src.common.grid_sweep import GridSweepCellError, run_grid_sweep
 from src.optimizer.engine._common import (
+    _SUPPORTED_OBJECTIVE_METRICS,
     build_cell_config,
     metric_value_for_objective,
     pick_best_index,
@@ -52,11 +53,6 @@ from src.optimizer.schemas import (
 from src.strategy.pine_preflight import require_runnable_pine
 
 _MAX_GRID_CELLS: Final[int] = 9  # Sprint 50/51/52 pattern mirror — soft_time_limit 부재 시 보호.
-
-# Sprint 54 MVP — BacktestMetrics 화이트리스트 (Sprint 55+ 확장).
-_SUPPORTED_OBJECTIVE_METRICS: Final[frozenset[str]] = frozenset(
-    {"sharpe_ratio", "total_return", "max_drawdown"}
-)
 
 
 @dataclass(frozen=True, slots=True)
