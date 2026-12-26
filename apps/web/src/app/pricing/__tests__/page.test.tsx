@@ -47,6 +47,16 @@ describe("PricingPage", () => {
     expect(screen.getByLabelText("이메일 주소")).toBeInTheDocument();
   });
 
+  it.each(["plans", "compare", "faq", "waitlist"])(
+    "#%s 앵커로 이동해도 제목이 sticky 헤더에 가리지 않게 위쪽 여백을 예약한다",
+    (id) => {
+      const { container } = render(<PricingPage />);
+      expect(container.querySelector(`#${id}`)).toHaveClass(
+        "scroll-mt-[calc(var(--topbar-h)+16px)]",
+      );
+    },
+  );
+
   it("가격 미정 — 세 구성 모두 무데이터 셀 + 금액 미인쇄", () => {
     const { container } = render(<PricingPage />);
     const amts = container.querySelectorAll(".plan-price .amt");

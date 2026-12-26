@@ -236,7 +236,11 @@ export function PricingPage() {
           </section>
 
           {/* 02 계획 중인 구성 */}
-          <section className="section rise d3" id="plans" aria-label="계획 중인 구성">
+          <section
+            className="section rise d3 scroll-mt-[calc(var(--topbar-h)+16px)]"
+            id="plans"
+            aria-label="계획 중인 구성"
+          >
             <header className="section-head">
               <p className="eyebrow">
                 <span className="num">02</span> 계획 중인 구성
@@ -422,7 +426,11 @@ export function PricingPage() {
           </section>
 
           {/* 03 항목별 비교 */}
-          <section className="section rise d4" id="compare" aria-label="항목별 비교">
+          <section
+            className="section rise d4 scroll-mt-[calc(var(--topbar-h)+16px)]"
+            id="compare"
+            aria-label="항목별 비교"
+          >
             <header className="section-head">
               <p className="eyebrow">
                 <span className="num">03</span> 항목별 비교
@@ -528,7 +536,11 @@ export function PricingPage() {
           </section>
 
           {/* 04 FAQ */}
-          <section className="section rise d5" id="faq" aria-label="자주 묻는 질문">
+          <section
+            className="section rise d5 scroll-mt-[calc(var(--topbar-h)+16px)]"
+            id="faq"
+            aria-label="자주 묻는 질문"
+          >
             <header className="section-head">
               <p className="eyebrow">
                 <span className="num">04</span> 자주 묻는 질문
@@ -550,7 +562,11 @@ export function PricingPage() {
           </section>
 
           {/* 05 웨이트리스트 */}
-          <section className="section rise d6" id="waitlist" aria-label="웨이트리스트 등록">
+          <section
+            className="section rise d6 scroll-mt-[calc(var(--topbar-h)+16px)]"
+            id="waitlist"
+            aria-label="웨이트리스트 등록"
+          >
             <header className="section-head">
               <p className="eyebrow">
                 <span className="num">05</span> 웨이트리스트

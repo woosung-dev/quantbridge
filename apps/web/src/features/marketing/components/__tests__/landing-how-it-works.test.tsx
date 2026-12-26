@@ -16,6 +16,11 @@ describe("LandingHowItWorks", () => {
     expect(container.querySelector(".eyebrow")?.textContent).toBe("작동 방식");
   });
 
+  it("앵커로 이동해도 제목이 sticky 헤더에 가리지 않게 위쪽 여백을 예약한다", () => {
+    const { container } = render(<LandingHowItWorks />);
+    expect(container.querySelector("#how")).toHaveClass("scroll-mt-[calc(var(--topbar-h)+16px)]");
+  });
+
   it("4 단계 카드(.lp-step) — STEP 라벨 없음 (BL-810)", () => {
     const { container } = render(<LandingHowItWorks />);
     expect(container.querySelectorAll(".lp-step").length).toBe(4);

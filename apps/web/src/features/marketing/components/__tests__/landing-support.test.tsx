@@ -23,6 +23,13 @@ describe("LandingSupport", () => {
     expect(rows.length).toBe(EXCHANGE_SUPPORT.length);
   });
 
+  it("앵커로 이동해도 제목이 sticky 헤더에 가리지 않게 위쪽 여백을 예약한다", () => {
+    const { container } = render(<LandingSupport />);
+    expect(container.querySelector("#support")).toHaveClass(
+      "scroll-mt-[calc(var(--topbar-h)+16px)]",
+    );
+  });
+
   it("SSOT 지원·미지원 상태와 무데이터 셀 title", () => {
     const { container } = render(<LandingSupport />);
     const done = container.querySelectorAll("table.trades .chip.done");

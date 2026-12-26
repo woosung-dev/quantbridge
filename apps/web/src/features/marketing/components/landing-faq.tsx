@@ -50,7 +50,11 @@ const FAQ_ITEMS: FaqItem[] = [
 
 export function LandingFaq() {
   return (
-    <section className="section rise d6" id="faq" aria-label="자주 묻는 질문">
+    <section
+      className="section rise d6 scroll-mt-[calc(var(--topbar-h)+16px)]"
+      id="faq"
+      aria-label="자주 묻는 질문"
+    >
       <header className="section-head">
         <p className="eyebrow">FAQ</p>
         <h2 className="section-title">먼저 물어볼 만한 것들</h2>

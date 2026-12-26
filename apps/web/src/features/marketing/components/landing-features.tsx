@@ -79,7 +79,11 @@ const FEATURES: Feature[] = [
 
 export function LandingFeatures() {
   return (
-    <section className="section rise d2" id="features" aria-label="기능">
+    <section
+      className="section rise d2 scroll-mt-[calc(var(--topbar-h)+16px)]"
+      id="features"
+      aria-label="기능"
+    >
       <header className="section-head">
         <p className="eyebrow">기능</p>
         <h2 className="section-title">전략 하나를 끝까지 확인하는 데 필요한 것들</h2>
