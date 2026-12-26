@@ -74,14 +74,12 @@ describe("EquityChartV2 — Sprint 43 W10 prototype 02 controls", () => {
   it("Buy & Hold 체크박스는 buyAndHoldCurve 가 있을 때만 표시된다", () => {
     const { rerender } = render(<EquityChartV2 equityCurve={EQUITY} initialCapital={10000} />);
 
-    expect(
-      screen.queryByRole("checkbox", { name: "Buy and Hold 비교 표시" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: "Buy & Hold 비교" })).not.toBeInTheDocument();
 
     rerender(<EquityChartV2 equityCurve={EQUITY} initialCapital={10000} buyAndHoldCurve={BH} />);
 
     const bhCheckbox = screen.getByRole("checkbox", {
-      name: "Buy and Hold 비교 표시",
+      name: "Buy & Hold 비교",
     });
     expect(bhCheckbox).toBeInTheDocument();
     expect((bhCheckbox as HTMLInputElement).checked).toBe(true);
@@ -105,7 +103,7 @@ describe("EquityChartV2 — Sprint 43 W10 prototype 02 controls", () => {
 
     expect(screen.getByText("Buy & Hold (단순보유)")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("checkbox", { name: "Buy and Hold 비교 표시" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Buy & Hold 비교" }));
 
     expect(screen.queryByText("Buy & Hold (단순보유)")).not.toBeInTheDocument();
   });

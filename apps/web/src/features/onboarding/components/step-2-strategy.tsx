@@ -165,7 +165,6 @@ export function Step2Strategy({
           }}
           disabled={isBusy}
           aria-busy={isBusy || undefined}
-          aria-label="샘플 전략 등록 및 다음 단계"
         >
           {isBusy ? (
             <span className="inline-flex motion-safe:animate-spin" aria-hidden="true">

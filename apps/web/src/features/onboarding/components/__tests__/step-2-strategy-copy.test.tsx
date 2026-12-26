@@ -47,7 +47,9 @@ describe("Step2Strategy 샘플 전략 설명", () => {
       vi.fn().mockResolvedValue({ ok: true, status: 200, text: async () => "//@version=5" }),
     );
     render(<Step2Strategy onStrategyReady={vi.fn()} onBack={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "샘플 전략 등록 및 다음 단계" }));
+    fireEvent.click(screen.getByRole("button", { name: "샘플로 시작하기" }));
+    // 진행 중에는 화면 글자처럼 이름도 「등록 중」이 된다.
+    expect(screen.getByRole("button", { name: "등록 중" })).toBeDisabled();
 
     await waitFor(() => expect(mutate).toHaveBeenCalledTimes(1));
     const body = mutate.mock.calls[0]![0] as { name: string; description: string };

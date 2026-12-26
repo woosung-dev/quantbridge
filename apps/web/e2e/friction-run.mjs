@@ -134,12 +134,12 @@ async function journeyA() {
   ev({ kind: "step", step: await panel.getAttribute("data-step") });
 
   const wallStart = t(); // T_wall 시작 — 위저드를 실제로 시작한 순간
-  await page.locator('button[aria-label="다음 단계로 진행"]').click();
+  await panel.getByRole("button", { name: "시작하기", exact: true }).click();
   await page.waitForTimeout(700);
   ev({ kind: "step", step: await panel.getAttribute("data-step") });
   await shot("a2-strategy");
 
-  await page.locator('button[aria-label="샘플 전략 등록 및 다음 단계"]').click();
+  await panel.getByRole("button", { name: "샘플로 시작하기", exact: true }).click();
   try {
     await page.locator('[data-testid="onboarding-step-panel"][data-step="backtest"]').waitFor({
       state: "visible",

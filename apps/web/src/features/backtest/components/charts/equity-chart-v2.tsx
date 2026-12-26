@@ -296,7 +296,6 @@ export function EquityChartV2({
                 checked={showBuyAndHold}
                 onChange={(e) => setShowBuyAndHold(e.target.checked)}
                 className="h-4 w-4 cursor-pointer accent-[color:var(--primary)]"
-                aria-label="Buy and Hold 비교 표시"
               />
               Buy &amp; Hold 비교
             </label>
