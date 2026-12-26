@@ -27,14 +27,11 @@ export default async function OptimizerRunPage({ params }: { params: Promise<{ i
   // 키는 클라이언트 useOptimizationRun 의 optimizerKeys.detail(uid, id) 와 같다. hydrate 된 데이터로
   // refetchInterval 이 계산돼 비종결 상태면 폴링이 종전대로 이어진다. 종속 쿼리(전략명)는 prefetch 하지 않는다.
   if (token) {
-    try {
-      await queryClient.prefetchQuery({
-        queryKey: optimizerKeys.detail(uid, id),
-        queryFn: makePrefetchRunFetcher(id, token),
-      });
-    } catch {
-      // silent degrade — 클라이언트 측 재시도.
-    }
+    // prefetchQuery 는 실패를 삼킨다. 실패한 쿼리는 dehydrate 에서 빠지고 클라이언트가 다시 받는다.
+    await queryClient.prefetchQuery({
+      queryKey: optimizerKeys.detail(uid, id),
+      queryFn: makePrefetchRunFetcher(id, token),
+    });
   }
 
   // OptimizerRunDetail 이 <main className="page"> 셸을 직접 렌더한다(C 이식). 여기서 감싸지 않는다.
