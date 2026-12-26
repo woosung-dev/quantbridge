@@ -4,6 +4,7 @@ RedisLock+body_hash idempotency 가 신규 필드 포함 payload 에도 정상 �
 
 신규 빌드 X — Task 1~5 의 cross-layer 정합만 검증.
 """
+
 from __future__ import annotations
 
 from decimal import Decimal
@@ -77,10 +78,14 @@ def _exit_request(exchange_account, strategy) -> OrderRequest:
     )
 
 
+@pytest.mark.parametrize("keyed", [False, True], ids=["no_key", "with_key"])
 async def test_exit_primitive_fields_persist_through_execute(
-    db_session: AsyncSession, strategy, exchange_account: ExchangeAccount
+    db_session: AsyncSession, strategy, exchange_account: ExchangeAccount, keyed: bool
 ):
-    """execute 전 구간을 통과해 Order 에 exit-primitive 필드가 저장된다 (Task 1+3+4 정합)."""
+    """execute 전 구간을 통과해 Order 에 exit-primitive 필드가 저장된다 (Task 1+3+4 정합).
+
+    INSERT 분기는 멱등 키 유무로 갈린다 — 두 분기가 같은 필드를 저장해야 한다.
+    """
     from src.trading.repositories.order_repository import OrderRepository
     from src.trading.services.order_service import OrderService
 
@@ -91,9 +96,17 @@ async def test_exit_primitive_fields_persist_through_execute(
         dispatcher=_FakeDispatcher(),
         kill_switch=_NoopKillSwitch(),
     )
-    resp, replayed = await svc.execute(
-        _exit_request(exchange_account, strategy), idempotency_key=None
+    key = f"exit-persist-{uuid4().hex}" if keyed else None
+    body_hash = b"hash-persist" if keyed else None
+    req = _exit_request(exchange_account, strategy).model_copy(
+        update={
+            "realized_pnl": Decimal("-12.5"),
+            "trigger_direction": 2,
+            "oco_group_id": "oco-1",
+            "trailing_stop": Decimal("150"),
+        }
     )
+    resp, replayed = await svc.execute(req, idempotency_key=key, body_hash=body_hash)
     assert not replayed
 
     stored = await repo.get_by_id(resp.id)
@@ -103,6 +116,12 @@ async def test_exit_primitive_fields_persist_through_execute(
     assert stored.trigger_by == "MarkPrice"
     assert stored.take_profit == Decimal("52000")
     assert stored.stop_loss == Decimal("46000")
+    assert stored.realized_pnl == Decimal("-12.5")
+    assert stored.trigger_direction == 2
+    assert stored.oco_group_id == "oco-1"
+    assert stored.trailing_stop == Decimal("150")
+    assert stored.idempotency_key == key
+    assert stored.idempotency_payload_hash == body_hash
     # OrderResponse 도 신규 필드를 노출
     assert resp.reduce_only is True
     assert resp.trigger_price == Decimal("47000")
