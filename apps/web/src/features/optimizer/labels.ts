@@ -139,15 +139,6 @@ export const OPTIMIZER_EMPTY_REASON = {
   noProgressMeter: "최적화는 서버가 진행률을 보고하지 않아 미터를 그리지 않습니다.",
 } as const;
 
-/**
- * 빈 상태. screen-09 가 실제로 그리는 빈 상태는 "실행 이력 없음" 이 아니라
- * "보관함 비어 있음" 하나뿐이다. screen-09-optimizer-list.html:1484-1485
- */
-export const OPTIMIZER_ARCHIVE_EMPTY_STATE = {
-  headline: "보관한 실행이 없습니다.",
-  description: "끝난 실행을 보관해 두면 목록에서 빠지고, 결과는 그대로 남습니다.",
-} as const;
-
 /** 목록 로드 실패. screen-09-optimizer-list.html:1460-1461 */
 export const OPTIMIZER_LIST_ERROR_STATE = {
   headline: "목록을 다시 불러오지 못했습니다.",
