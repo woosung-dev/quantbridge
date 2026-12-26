@@ -209,6 +209,7 @@ export function GeneticSearchForm({ backtestId, inputs, onSuccess }: Props) {
           <span className="field-label">돌연변이율 (mutation)</span>
           <input
             type="text"
+            inputMode="decimal"
             placeholder="0.2"
             className={INPUT_CLS}
             aria-invalid={mutationRateError ? "true" : "false"}
@@ -223,6 +224,7 @@ export function GeneticSearchForm({ backtestId, inputs, onSuccess }: Props) {
           <span className="field-label">교차율 (crossover)</span>
           <input
             type="text"
+            inputMode="decimal"
             placeholder="0.8"
             className={INPUT_CLS}
             aria-invalid={crossoverRateError ? "true" : "false"}

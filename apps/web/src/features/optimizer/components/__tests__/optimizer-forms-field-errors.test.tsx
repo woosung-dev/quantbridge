@@ -159,3 +159,10 @@ describe("OptimizerSearchForm 파라미터 행 이름", () => {
     }
   });
 });
+
+describe("GeneticSearchForm 비율 입력", () => {
+  it.each([/돌연변이율/, /교차율/])("%s 는 모바일에서 소수 키패드를 띄운다", (label) => {
+    render(<GeneticSearchForm backtestId={BACKTEST_ID} />);
+    expect(screen.getByRole("textbox", { name: label })).toHaveAttribute("inputmode", "decimal");
+  });
+});
