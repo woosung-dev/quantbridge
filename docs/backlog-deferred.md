@@ -193,11 +193,11 @@ rewrites 를 안 넘김, 2026-08-07 실측 · ★★) · FastAPI/OIDC 로 인증
 **Priority:** P2
 **Trigger:** 다음 parity 손질 시
 **Est:** XS
-**상태:** ⏳ 대기 (트리거 미도래) — \_sum_decimals 사본이 여전히 2벌이고 리포지토리 호출부 4곳(92·159·169·174)은 localcontext(PARITY_DECIMAL_CONTEXT) 밖 그대로다. (2026-08-09 status-triage-mass 확인)
+**상태:** ⏳ 대기 (트리거 미도래) — \_sum_decimals 사본이 여전히 2벌이고 리포지토리 호출부 4곳(93·160·170·175)은 localcontext(PARITY_DECIMAL_CONTEXT) 밖 그대로다. (2026-08-09 status-triage-mass 확인)
 **트리거 판정:** 미도래 — 동승 조건. 단독 착수 시 값이 0이라 인접 작업 회차에 붙인다 (2026-08-10 bl-trigger-triage)
 **출처:** 2026-07-29 PR #496 코드리뷰 (Standards 축, 평가자 재현 확인)
 
-**원인 / 영향:** `_sum_decimals` 가 `outcome_parity.py:130` 과 `parity_repository.py:59` 에 **2벌** 있고, 후자의 호출부(`:92, 159, 169, 174`)는 `localcontext(PARITY_DECIMAL_CONTEXT)` **밖**이다. 전자는 모든 산술을 `prec=50` 으로 감싼다.
+**원인 / 영향:** `_sum_decimals` 가 `outcome_parity.py:130` 과 `parity_repository.py:60` 에 **2벌** 있고, 후자의 호출부(`:93, 160, 170, 175`)는 `localcontext(PARITY_DECIMAL_CONTEXT)` **밖**이다. 전자는 모든 산술을 `prec=50` 으로 감싼다.
 
 ★**PR #496 이 `gates-and-traps.md` 에 직접 추가한 규칙**("금융 파생 모듈은 `localcontext(Context(prec=50))` 로 감싸라")과 그 PR 자신이 어긋난다. `Numeric(18,8)` 값의 단순 합산이라 실무 위험은 낮지만, 규칙을 세운 PR 이 그 규칙을 안 지키면 다음 사람이 규칙을 안 믿는다.
 
@@ -208,21 +208,22 @@ rewrites 를 안 넘김, 2026-08-07 실측 · ★★) · FastAPI/OIDC 로 인증
 
 ### BL-557
 
-**Title:** (P3) `qb_active_orders` 게이지가 **음수(-2.0)** 로 표류 — inc 1곳 / dec 약 18곳
+**Title:** (P3) `qb_active_orders` 게이지가 **음수(-2.0)** 로 표류 — inc 1곳 / dec 21곳
 **Category:** Backend / 계측
 **Priority:** P3
 **Trigger:** 그 게이지로 무언가를 판단하기 전
 **Est:** S
-**상태:** ⏳ 대기 (트리거 미도래) — Gauge 그대로이고 inc 1곳(order_service:457) vs dec 17곳 비대칭 유지 — created/terminal Counter도 terminal 단일 훅도 없다. (2026-08-09 status-triage-mass 확인)
+**상태:** ⏳ 대기 (트리거 미도래) — Gauge 그대로이고 inc 1곳(order_service:527) vs dec 21곳 비대칭 유지 — created/terminal Counter도 terminal 단일 훅도 없다. (2026-08-09 status-triage-mass 확인 · 2026-12-26 호출 수 재집계)
 **트리거 판정:** 미도래 — 동승 조건. 단독 착수 시 값이 0이라 인접 작업 회차에 붙인다 (2026-08-10 bl-trigger-triage)
 **출처:** 2026-07-30 live-entry-completeness (기존 BL 의 새 증거)
 
 **원인 / 영향:** 이미 등재된 "inc/dec 계약이 multiprocess 에서 절대값을 보장하지 못한다" 의
 **새 증거 2건**이다. (a) 직전 회차는 "0 인데 실제 1"(양의 편향)이었는데 이번엔 **음수 -2.0** —
-편향이 양방향이다. (b) ★**구조적 비대칭** — `inc` 지점은 **1 곳**(`order_service.py:432`),
-`dec` 지점은 **약 17 곳**(`tasks/trading.py` 8 · `tasks/live_signal.py` 3 ·
-`conditional_entry_janitor.py` 2 · `websocket/{reconciliation,state_handler}.py` 2 · `router.py` 1 …).
-1:17 이면 어느 dec 하나가 중복 발화해도 음수로 샌다.
+편향이 양방향이다. (b) ★**구조적 비대칭** — `inc` 지점은 **1 곳**(`order_service.py:527`),
+`dec` 지점은 **21 곳**(`tasks/trading.py` 13 · `tasks/live_signal.py` 3 ·
+`tasks/conditional_entry_janitor.py` 2 · `trading/services/websocket_{order_event,reconciliation}_service.py` 2 ·
+`trading/router.py` 1). 재집계 = `git grep -n 'qb_active_orders\.dec' apps/api/src`(docstring 2줄은 뺀다).
+1:21 이면 어느 dec 하나가 중복 발화해도 음수로 샌다.
 
 **권장 접근:** dec 를 단일 지점(terminal 전이 훅)으로 모으거나, Gauge 를 버리고
 `created - terminal` 두 Counter 의 차분으로 렌더한다. **음수는 그 자체로 계약 위반 신호다.**
@@ -355,7 +356,7 @@ BL-562 는 "증명하지 못하면 버킷에 넣지 않는다" 를 원칙으로 
 까지 온 뒤 `created_at < submitted_at - 2s` 면 여기로 떨어진다.
 
 **[가정] anchor 가 구조적으로 뒤진다는 후보 1.** `position.created_at` 은
-`_parse_position_created_at`(`apps/api/src/trading/providers.py:271-278`)이 Bybit raw
+`_parse_position_created_at`(`apps/api/src/trading/providers.py:338-345`)이 Bybit raw
 `info.createdTime` 에서 채우고, 그 주석이 **「최초 포지션 생성 시각 (ADD 시 불변)」** 이라고
 못박는다. 포지션이 flat 을 거치지 않고 살아 있는 한 `created_at` 은 계속 최초 개시 시각이므로,
 **나중에 등재된 조건부 주문의 `submitted_at` 보다 항상 앞선다.** 조건부 주문은 등재 후
@@ -895,14 +896,14 @@ runbook → [BL-005] 실자본 dogfood → [BL-070~072] Beta`** 였다.
 
 ### BL-831
 
-**Title:** `POST /api/v1/strategies/parse` 에 rate limit 도 소스 길이 상한도 없다
+**Title:** `POST /api/v1/strategies/parse` 에 전용 rate limit 이 없다
 **Category:** Backend / Strategy router
 **출처:** 2026-08-25 n13 preflight
 **Priority:** P3
 
-**증상 (확인된 사실, 2026-08-25):** `apps/api/src/strategy/router.py:38-44` 의 파스 엔드포인트는 인증은 요구하지만(`get_current_user`) **rate limit 이 없다** — 바로 아래 `:48` 의 `create_strategy` 가 `@limiter.limit("30/minute")` 를 건 것이 대조군이다. `pine_source` 에 **길이 상한도 없다**(`schemas.py` `Field(min_length=1)`).
+**증상 (확인된 사실, 2026-08-25):** `apps/api/src/strategy/router.py:87-93` 의 파스 엔드포인트는 인증은 요구하지만(`get_current_user`) **전용 rate limit 이 없다** — 바로 아래 `:97` 의 `create_strategy` 가 `@limiter.limit("30/minute")` 를 건 것이 대조군이다. 등재 때 함께 적은 `pine_source` 길이 상한은 `340ea828`(`MAX_PINE_SOURCE_CHARS` = 100,000자)이 닫았다.
 **영향:** 파스는 CPU 를 실제로 잡는 연산이다 — 격리 실측상 39KB 소스(`i3_drfx`)의 콜드 파스가 **52.37초**다. 인증된 사용자 하나가 큰 소스를 반복 던지면 CPU 를 점유한다. ★n13 Lane 2 가 스레드풀 이관으로 **이벤트 루프 블로킹**은 없앴지만 **CPU 점유 자체**는 남는다. 또한 n13 Lane 1 이 `parse_to_ast` 에 `lru_cache(maxsize=N)` 를 걸었으므로 **임의 입력으로 채워지는 캐시 표면**이 생겼다(그래서 `maxsize=None` 을 금지했다).
-**권장 접근:** `create_strategy` 와 같은 `@limiter.limit(...)` + `pine_source` 에 `max_length`. 상한 값은 실사용 전략 크기 분포를 보고 정한다(레포 corpus 최대 = `i3_drfx` 38,954B).
+**권장 접근:** `create_strategy` 와 같은 `@limiter.limit(...)`.
 
 **상태:** ⏳ **대기 (트리거 미도래)** — 2026-08-25 등재. n13 은 범위 밖으로 명시 제외(회차 범위 = 블로킹 하나)
 **트리거:** strategy router 의 인증·제한 축을 손대는 회차, 또는 외부 공개(Beta) 판단이 열릴 때
