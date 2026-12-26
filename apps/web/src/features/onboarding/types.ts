@@ -23,3 +23,7 @@ export const ONBOARDING_VERSION = 1;
 
 // 5분 TTL — 이후 localStorage 복원 시 welcome 으로 reset (새 유저 경험 일관성).
 export const ONBOARDING_TTL_MS = 5 * 60 * 1000;
+
+// 3단계 백테스트 실행 기간(일). 3단계 일러스트(`illustration-frame.tsx`)도 이 값을 기간 라벨로 쓴다.
+// 일러스트는 초기 청크라, 이 값이 `step-3-backtest.tsx` 에 있으면 3단계 dynamic 분할이 풀린다.
+export const LOOKBACK_DAYS = 30;
