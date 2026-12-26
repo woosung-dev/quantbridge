@@ -17,7 +17,7 @@ describe("LandingCta", () => {
 
   it("기본 상태 — 이메일 입력 + 알림 신청 버튼, 에러 미노출", () => {
     render(<LandingCta />);
-    expect(screen.getByLabelText("알림 받을 이메일")).toBeInTheDocument();
+    expect(screen.getByLabelText("알림 받을 이메일")).toHaveAttribute("autocomplete", "email");
     expect(screen.getByRole("button", { name: "알림 신청" })).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
