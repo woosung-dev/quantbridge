@@ -163,6 +163,26 @@ def test_invalid_token_falls_back_to_ip_and_does_not_reject(
     assert r.json()["key_scope"] == "ip"
 
 
+def test_claims_without_sub_fall_back_to_ip_bucket(
+    app_with_identity: FastAPI, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """★검증된 claims 에 `sub` 가 없으면 IP 버킷이다 — 키가 "user:None" 이 되면 전원 한 버킷이다.
+
+    두 번째 요청은 **토큰 없이** 보낸다. 같은 IP 버킷이면 429 이고, "user:None" 으로 갈렸다면 200 이다.
+    """
+    monkeypatch.setattr(
+        "src.realtime.auth.verified_claims_or_none", lambda _r: {"email": "x@example.com"}
+    )
+
+    with TestClient(app_with_identity) as client:
+        no_sub = client.get("/guarded", headers={"authorization": "Bearer tok-no-sub"})
+        anonymous = client.get("/guarded")
+
+    assert no_sub.status_code == 200
+    assert no_sub.json()["key_scope"] == "ip"
+    assert anonymous.status_code == 429, "sub 없는 claims 가 IP 가 아닌 버킷을 썼다"
+
+
 # ─────────────────────────────────────────────────────
 # ② 신원 추출 자체 — 위 테스트들은 stub 을 쓰므로 여기서 실물을 잰다
 # ─────────────────────────────────────────────────────
