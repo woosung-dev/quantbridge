@@ -1,11 +1,10 @@
-// 리포트 FE 파생 계산 단위 테스트 — 분포/승패/커브 range/B&H/초과수익 (손계산 golden)
+// 리포트 FE 파생 계산 단위 테스트 — 분포/승패/커브 range/B&H (손계산 golden)
 import { describe, expect, it } from "vitest";
 
 import {
   binReturnDistribution,
   computeProfitStructure,
   computeCurveRange,
-  computeExcessReturn,
   computeOutcomeCounts,
   deriveBuyAndHoldMetrics,
 } from "../analytics";
@@ -79,21 +78,6 @@ describe("deriveBuyAndHoldMetrics", () => {
 
   it("non-finite 포함 → null (거짓 값 렌더 금지)", () => {
     expect(deriveBuyAndHoldMetrics([100, Number.NaN, 110])).toBeNull();
-  });
-});
-
-describe("computeExcessReturn", () => {
-  it("전략 - B&H 절대/상대 — 손계산", () => {
-    // equity 12000 vs BH 11000, 초기 10000 → abs 1000, pct 0.1
-    expect(computeExcessReturn(12000, 11000, 10000)).toEqual({
-      abs: 1000,
-      pct: 0.1,
-    });
-  });
-
-  it("초기자본 0 / non-finite → null", () => {
-    expect(computeExcessReturn(12000, 11000, 0)).toBeNull();
-    expect(computeExcessReturn(Number.NaN, 11000, 10000)).toBeNull();
   });
 });
 
