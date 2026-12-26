@@ -442,25 +442,17 @@ class BacktestService:
             strategy_id=bt.strategy_id,
         )
         if bt.strategy_version_id is not None and strategy_version is None:
-            fail_rows = await self.repo.fail(
-                backtest_id,
-                error="Strategy version not found at execute time",
-                where_status=BacktestStatus.QUEUED,
+            return await self._fail_queued(
+                backtest_id, "Strategy version not found at execute time"
             )
-            await self.repo.commit()
-            return BacktestStatus.FAILED if fail_rows else None
         if (bt.engine_version in CODE_EXECUTION_POLICIES and strategy_version is None) or (
             strategy_version is not None
             and strategy_version.execution_policy
             != (bt.engine_version if bt.engine_version in CODE_EXECUTION_POLICIES else None)
         ):
-            fail_rows = await self.repo.fail(
-                backtest_id,
-                error="Strategy version execution policy mismatch",
-                where_status=BacktestStatus.QUEUED,
+            return await self._fail_queued(
+                backtest_id, "Strategy version execution policy mismatch"
             )
-            await self.repo.commit()
-            return BacktestStatus.FAILED if fail_rows else None
         if strategy_version is None:
             logger.warning(
                 "backtest_run_without_pinned_strategy_version",
@@ -471,13 +463,7 @@ class BacktestService:
             )
             strategy = await self.strategy_repo.find_by_id_and_owner(bt.strategy_id, bt.user_id)
             if strategy is None:
-                fail_rows = await self.repo.fail(
-                    backtest_id,
-                    error="Strategy not found at execute time",
-                    where_status=BacktestStatus.QUEUED,
-                )
-                await self.repo.commit()
-                return BacktestStatus.FAILED if fail_rows else None
+                return await self._fail_queued(backtest_id, "Strategy not found at execute time")
             pine_source = legacy_pine_source(strategy)
         else:
             pine_source = ""
@@ -499,13 +485,7 @@ class BacktestService:
                 )
         except Exception as exc:
             logger.exception("ohlcv_fetch_failed")
-            fail_rows = await self.repo.fail(
-                backtest_id,
-                error=f"OHLCV fetch failed: {exc}",
-                where_status=BacktestStatus.QUEUED,
-            )
-            await self.repo.commit()
-            return BacktestStatus.FAILED if fail_rows else None
+            return await self._fail_queued(backtest_id, f"OHLCV fetch failed: {exc}")
 
         # Transition queued → running (조건부)
         rows = await self.repo.transition_to_running(backtest_id, started_at=datetime.now(UTC))
@@ -643,6 +623,14 @@ class BacktestService:
 
         await self.repo.commit()
         return finished
+
+    async def _fail_queued(self, backtest_id: UUID, error: str) -> BacktestStatus | None:
+        """실행 전 실패를 확정한다. 그 사이 QUEUED 를 벗어났으면(취소 등) 기록 없이 None."""
+        fail_rows = await self.repo.fail(
+            backtest_id, error=error, where_status=BacktestStatus.QUEUED
+        )
+        await self.repo.commit()
+        return BacktestStatus.FAILED if fail_rows else None
 
     async def _ensure_current_strategy_version(self, strategy: Strategy) -> StrategyVersion:
         """정상 생성/수정 경로의 latest snapshot을 쓰고, legacy fixture만 보완한다."""
