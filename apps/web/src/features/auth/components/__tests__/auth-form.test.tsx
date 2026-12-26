@@ -54,6 +54,19 @@ describe("AuthForm", () => {
     expect(errorBox!.classList.contains("field-error")).toBe(false);
   });
 
+  it.each([
+    ["sign-in", "current-password"],
+    ["sign-up", "new-password"],
+  ] as const)("%s — 이메일은 계정 식별자로, 비밀번호는 %s 로 알린다", (mode, passwordToken) => {
+    render(<AuthForm mode={mode} redirectTo="/strategies" />);
+
+    const email = screen.getByLabelText("이메일 주소");
+    expect(email).toHaveAttribute("type", "email");
+    expect(email).toHaveAttribute("autocomplete", "username");
+    expect(email).toHaveAttribute("spellcheck", "false");
+    expect(screen.getByLabelText("비밀번호")).toHaveAttribute("autocomplete", passwordToken);
+  });
+
   it("비밀번호 표시 토글 — 클릭마다 input type 이 password ↔ text 로 바뀌고 aria 가 따라간다", () => {
     render(<AuthForm mode="sign-in" redirectTo="/strategies" />);
 
