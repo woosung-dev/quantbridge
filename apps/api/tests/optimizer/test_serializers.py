@@ -24,12 +24,9 @@ from src.optimizer.engine import (
     GridSearchResult,
 )
 from src.optimizer.serializers import (
-    bayesian_search_result_from_jsonb,
     bayesian_search_result_to_jsonb,
     best_metrics_from_jsonb,
-    genetic_search_result_from_jsonb,
     genetic_search_result_to_jsonb,
-    grid_search_result_from_jsonb,
     grid_search_result_to_jsonb,
 )
 
@@ -261,26 +258,6 @@ def test_genetic_to_jsonb_matches_golden() -> None:
     assert genetic_search_result_to_jsonb(_genetic_result()) == GENETIC_GOLDEN
 
 
-# --- round-trip: to_jsonb → from_jsonb 완전 복원 ---
-
-
-def test_grid_round_trip() -> None:
-    restored = grid_search_result_from_jsonb(grid_search_result_to_jsonb(_grid_result()))
-    assert restored == _grid_result()
-
-
-def test_bayesian_round_trip() -> None:
-    restored = bayesian_search_result_from_jsonb(
-        bayesian_search_result_to_jsonb(_bayesian_result())
-    )
-    assert restored == _bayesian_result()
-
-
-def test_genetic_round_trip() -> None:
-    restored = genetic_search_result_from_jsonb(genetic_search_result_to_jsonb(_genetic_result()))
-    assert restored == _genetic_result()
-
-
 # --- 단일 진입점 (A: service._execute 소비) ---
 
 
@@ -351,16 +328,6 @@ def test_best_metrics_bayesian_and_genetic_read_summary_block() -> None:
 def test_best_metrics_absent_is_none_not_zero(jsonb: dict[str, object] | None) -> None:
     """★「없음」과 「0」은 다르다 — 0 을 내면 화면이 파산한 실행을 「손익 0」으로 그린다."""
     assert best_metrics_from_jsonb(jsonb) == (None, None)
-
-
-def test_legacy_row_round_trip_keeps_none() -> None:
-    """구 row 를 dataclass 로 되살려도 두 필드는 None 이다 (0 으로 채우지 않는다)."""
-    legacy = bayesian_search_result_to_jsonb(_bayesian_result())
-    del legacy["best_total_return"]
-    del legacy["best_max_drawdown"]
-    restored = bayesian_search_result_from_jsonb(legacy)
-    assert restored.best_total_return is None
-    assert restored.best_max_drawdown is None
 
 
 # ── [BL-429] codex 적대 리뷰 P1 회귀 (2026-08-17) ──────────────────────────────

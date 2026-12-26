@@ -1,4 +1,5 @@
 """KillSwitchEventRepository — spec §2.2 trigger_type별 매칭 규칙."""
+
 from __future__ import annotations
 
 from datetime import UTC, datetime
@@ -11,6 +12,7 @@ from src.trading.models import KillSwitchEvent, KillSwitchTriggerType
 
 async def test_get_active_returns_none_when_no_events(db_session, strategy):
     from src.trading.repositories.kill_switch_event_repository import KillSwitchEventRepository
+
     repo = KillSwitchEventRepository(db_session)
     assert await repo.get_active(strategy_id=strategy.id, account_id=uuid4()) is None
 
@@ -39,8 +41,11 @@ async def test_get_active_matches_daily_loss_by_account(db_session, user):
     from src.trading.repositories.kill_switch_event_repository import KillSwitchEventRepository
 
     account = ExchangeAccount(
-        user_id=user.id, exchange=ExchangeName.bybit, mode=ExchangeMode.demo,
-        api_key_encrypted=b"k", api_secret_encrypted=b"s",
+        user_id=user.id,
+        exchange=ExchangeName.bybit,
+        mode=ExchangeMode.demo,
+        api_key_encrypted=b"k",
+        api_secret_encrypted=b"s",
     )
     db_session.add(account)
     await db_session.flush()
@@ -67,7 +72,8 @@ async def test_get_active_skips_resolved(db_session, strategy):
     event = KillSwitchEvent(
         trigger_type=KillSwitchTriggerType.cumulative_loss,
         strategy_id=strategy.id,
-        trigger_value=Decimal("15"), threshold=Decimal("10"),
+        trigger_value=Decimal("15"),
+        threshold=Decimal("10"),
         resolved_at=datetime.now(UTC),
     )
     await repo.save(event)
@@ -84,7 +90,8 @@ async def test_resolve_event_sets_resolved_at(db_session, strategy):
     event = KillSwitchEvent(
         trigger_type=KillSwitchTriggerType.cumulative_loss,
         strategy_id=strategy.id,
-        trigger_value=Decimal("15"), threshold=Decimal("10"),
+        trigger_value=Decimal("15"),
+        threshold=Decimal("10"),
     )
     saved = await repo.save(event)
     await repo.commit()
@@ -99,19 +106,22 @@ async def test_resolve_event_sets_resolved_at(db_session, strategy):
     assert fetched.resolution_note == "manual unlock"
 
 
-async def test_list_recent_returns_ordered(db_session, strategy):
+async def test_list_recent_by_user_returns_ordered(db_session, strategy):
     from src.trading.repositories.kill_switch_event_repository import KillSwitchEventRepository
 
     repo = KillSwitchEventRepository(db_session)
     for threshold in [Decimal("10"), Decimal("20"), Decimal("30")]:
-        await repo.save(KillSwitchEvent(
-            trigger_type=KillSwitchTriggerType.cumulative_loss,
-            strategy_id=strategy.id,
-            trigger_value=threshold + 1, threshold=threshold,
-        ))
+        await repo.save(
+            KillSwitchEvent(
+                trigger_type=KillSwitchTriggerType.cumulative_loss,
+                strategy_id=strategy.id,
+                trigger_value=threshold + 1,
+                threshold=threshold,
+            )
+        )
     await repo.commit()
 
-    recent = await repo.list_recent(limit=10, offset=0)
+    recent = await repo.list_recent_by_user(user_id=strategy.user_id, limit=10, offset=0)
     assert len(recent) >= 3
     # 최신이 먼저
     for a, b in pairwise(recent):
@@ -126,7 +136,8 @@ async def test_resolve_truncates_long_note(db_session, strategy):
     event = KillSwitchEvent(
         trigger_type=KillSwitchTriggerType.cumulative_loss,
         strategy_id=strategy.id,
-        trigger_value=Decimal("15"), threshold=Decimal("10"),
+        trigger_value=Decimal("15"),
+        threshold=Decimal("10"),
     )
     saved = await repo.save(event)
     await repo.commit()

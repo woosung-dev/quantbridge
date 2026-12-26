@@ -31,14 +31,11 @@ export default async function BacktestDetailPage({ params }: PageProps) {
   // 직접 받아 폴링한다. id 형식 검증은 하지 않는다 — 404/422 는 종전대로 BE 가 소유하고,
   // 실패한 prefetch 는 dehydrate 되지 않아 클라이언트가 다시 받아 같은 오류 UI 를 그린다.
   if (token) {
-    try {
-      await queryClient.prefetchQuery({
-        queryKey: backtestKeys.detail(uid, id),
-        queryFn: makePrefetchDetailFetcher(id, token),
-      });
-    } catch {
-      // silent degrade — 클라이언트 측 재시도.
-    }
+    // prefetchQuery 는 실패를 삼킨다. 실패한 쿼리는 dehydrate 에서 빠지고 클라이언트가 다시 받는다.
+    await queryClient.prefetchQuery({
+      queryKey: backtestKeys.detail(uid, id),
+      queryFn: makePrefetchDetailFetcher(id, token),
+    });
   }
 
   // BacktestDetailView 가 <main className="page"> 로 C 디자인 언어 최대폭·패딩을 소유한다.

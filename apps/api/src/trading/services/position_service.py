@@ -205,11 +205,7 @@ class PositionService:
         position_schemas = []
         for position in positions:
             reducing_side = (
-                "sell"
-                if position.side == "long"
-                else "buy"
-                if position.side == "short"
-                else None
+                "sell" if position.side == "long" else "buy" if position.side == "short" else None
             )
             belonging_orders = [
                 order
@@ -414,7 +410,9 @@ class PositionService:
         if state is None or not isinstance(state.last_strategy_state_report, dict):
             return [], "none"
         open_trades = state.last_strategy_state_report.get("open_trades")
-        if not isinstance(open_trades, list) or not all(isinstance(trade, dict) for trade in open_trades):
+        if not isinstance(open_trades, list) or not all(
+            isinstance(trade, dict) for trade in open_trades
+        ):
             return [], "none"
         return [dict(trade) for trade in open_trades], "strategy_state_report"
 
@@ -505,7 +503,9 @@ class PositionService:
             ]
             return positions, conditional_orders, fetched_at
         except Exception as exc:
-            logger.warning("position_snapshot_cache_read_failed", extra={"error": type(exc).__name__})
+            logger.warning(
+                "position_snapshot_cache_read_failed", extra={"error": type(exc).__name__}
+            )
             return None
 
     async def _write_cache(
@@ -523,9 +523,9 @@ class PositionService:
                     "order_id": order.order_id,
                     "side": order.side,
                     "kind": order.kind,
-                    "price": self._decimal_string(order.price),
-                    "trigger_price": self._decimal_string(order.trigger_price),
-                    "qty": self._decimal_string(order.qty),
+                    "price": _decimal_string(order.price),
+                    "trigger_price": _decimal_string(order.trigger_price),
+                    "qty": _decimal_string(order.qty),
                     "reduce_only": order.reduce_only,
                     "position_idx": order.position_idx,
                 }
@@ -537,11 +537,9 @@ class PositionService:
                 cache_key, json.dumps(payload), ex=_CACHE_TTL_SECONDS
             )
         except Exception as exc:  # 캐시 장애는 거래소 read-only 대조를 막지 않는다.
-            logger.warning("position_snapshot_cache_write_failed", extra={"error": type(exc).__name__})
-
-    @staticmethod
-    def _decimal_string(value: Decimal | None) -> str | None:
-        return str(value) if value is not None else None
+            logger.warning(
+                "position_snapshot_cache_write_failed", extra={"error": type(exc).__name__}
+            )
 
     @staticmethod
     def _verdict(
@@ -557,17 +555,17 @@ class PositionService:
                 side = trade["direction"]
                 if side not in ("long", "short"):
                     return "unknown"
-                local_sizes[side] = local_sizes.get(side, Decimal("0")) + Decimal(
-                    str(trade["qty"])
-                )
-        except (InvalidOperation, KeyError, TypeError, ValueError):
+                local_sizes[side] = local_sizes.get(side, Decimal("0")) + Decimal(str(trade["qty"]))
+        except InvalidOperation, KeyError, TypeError, ValueError:
             return "unknown"
 
         exchange_sizes: dict[str, Decimal] = {}
         for position in positions:
             if position.side not in ("long", "short"):
                 return "unknown"
-            exchange_sizes[position.side] = exchange_sizes.get(position.side, Decimal("0")) + position.size
+            exchange_sizes[position.side] = (
+                exchange_sizes.get(position.side, Decimal("0")) + position.size
+            )
 
         if not local_sizes and not exchange_sizes:
             return "match"

@@ -1,21 +1,9 @@
 // Optimizer 도메인 Zod schemas (Sprint 55 schema_version=2 + Bayesian discriminated union).
-// BE Decimal → str 직렬화 (json_encoders={Decimal: str}) → FE decimalString helper 변환.
+// BE Decimal → str 직렬화 (json_encoders={Decimal: str}) → FE `lib/decimal-string.ts` 의 decimalString 으로 변환.
 
-import { z } from "zod/v4";
+import * as z from "@/lib/zod";
 
-// --- Decimal 문자열 → finite number 변환 (backtest schemas.ts 패턴 mirror) -----
-
-const decimalString = z.string().transform((s, ctx) => {
-  const n = Number.parseFloat(s);
-  if (!Number.isFinite(n)) {
-    ctx.addIssue({
-      code: "custom",
-      message: `non-finite decimal string: ${s}`,
-    });
-    return z.NEVER;
-  }
-  return n;
-});
+import { decimalString } from "@/lib/decimal-string";
 
 // --- StrictDecimalInput parity (BL-226 / BL-229) ----------------------------
 // BE _STRICT_DECIMAL_RE = ^-?\d+(\.\d+)?$ + Number.isFinite(Number(s)).

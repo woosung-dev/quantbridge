@@ -1,6 +1,6 @@
 // 테스트 주문 폼 zod 스키마 — sizing 택일(수량 ↔ risk%) + bracket TP/SL + reduce-only 검증.
 
-import { z } from "zod/v4";
+import * as z from "@/lib/zod";
 
 // 양수 Decimal 문자열 판정 — 수량/TP/SL/risk%/청산가 미리보기 공용.
 export function isPositiveDecimalString(v: string): boolean {

@@ -1,31 +1,17 @@
 // 활성 라이브 세션별 거래소 포지션 대조 표를 렌더한다.
 "use client";
 
-import { useState } from "react";
 import { useIsMutating } from "@tanstack/react-query";
 import { AlertTriangleIcon, RefreshCwIcon } from "lucide-react";
 
 import { StateBox } from "@/components/state-box";
 import { TableScrollRegion } from "@/components/table-scroll-region";
-import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  isAccepted,
-  outcomeFromError,
-  outcomeFromResponse,
-  type CloseOutcome,
-} from "@/features/live-sessions/close-outcome";
-import { CloseOutcomePanel } from "@/features/live-sessions/components/close-outcome-panel";
+  ClosePositionDialog,
+  useClosePositionDialog,
+} from "@/features/live-sessions/components/close-position-dialog";
 import {
   closePositionMutationKey,
-  useClosePosition,
   useLiveSessionsPositions,
   type LiveSessionPositionRow,
 } from "@/features/live-sessions/hooks";
@@ -210,26 +196,7 @@ export function OpenPositionsTable({
   resolveStrategyName?: (sessionId: string, fallback: string) => string;
 }) {
   const positions = useLiveSessionsPositions(sessions);
-  const [closeTarget, setCloseTarget] = useState<LiveSessionPositionRow | null>(null);
-  const closePosition = useClosePosition(
-    closeTarget ? { sessionId: closeTarget.sessionId, symbol: closeTarget.symbol } : undefined,
-  );
-  const [closeOutcome, setCloseOutcome] = useState<CloseOutcome | null>(null);
-
-  const handleClose = async () => {
-    if (!closeTarget) return;
-    try {
-      const outcome = outcomeFromResponse(await closePosition.mutateAsync());
-      // 잔량도 없고 조회도 성공했으면 더 말할 것이 없다. 그때만 조용히 닫는다.
-      if (outcome.kind === "clean") {
-        setCloseTarget(null);
-        return;
-      }
-      setCloseOutcome(outcome);
-    } catch (error) {
-      setCloseOutcome(outcomeFromError(error));
-    }
-  };
+  const { target: closeTarget, request: requestClose, dialogProps } = useClosePositionDialog();
 
   if (sessions.length === 0) {
     return (
@@ -328,10 +295,7 @@ export function OpenPositionsTable({
                   row={row}
                   resolveStrategyName={resolveStrategyName}
                   canClose={demoSessionIds.has(row.sessionId)}
-                  onClose={(target) => {
-                    setCloseOutcome(null);
-                    setCloseTarget(target);
-                  }}
+                  onClose={({ sessionId, symbol }) => requestClose({ sessionId, symbol })}
                 />
               ))}
               {divergences.map((item) => (
@@ -377,58 +341,16 @@ export function OpenPositionsTable({
         </TableScrollRegion>
         <PositionFootnote hasTrailingStop={hasTrailingStop} />
       </div>
-      <Dialog
-        open={closeTarget !== null}
-        onOpenChange={(open) => {
-          if (!open) {
-            setCloseOutcome(null);
-            setCloseTarget(null);
-          }
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>포지션 청산</DialogTitle>
-            <DialogDescription>
-              이 작업은 {closeTarget?.symbol}의 거래소 계정 단위 순 포지션을 평탄화하는 감소전용
-              시장가 주문을 냅니다. 세션이 활성 상태면 다음 평가에서 다시 진입할 수 있으며, 수동
-              청산은 봇을 중단하지 않습니다.
-            </DialogDescription>
-          </DialogHeader>
-          <CloseOutcomePanel outcome={closeOutcome} />
-          <DialogFooter className="gap-2">
-            {closeOutcome !== null && isAccepted(closeOutcome) ? (
-              // 주문은 이미 나갔다. 남은 동작은 「읽었다」뿐이고 재제출은 오답이다.
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setCloseOutcome(null);
-                  setCloseTarget(null);
-                }}
-              >
-                확인
-              </Button>
-            ) : (
-              <>
-                <Button
-                  variant="outline"
-                  onClick={() => setCloseTarget(null)}
-                  disabled={closePosition.isPending}
-                >
-                  취소
-                </Button>
-                <Button
-                  variant="destructive"
-                  onClick={() => void handleClose()}
-                  disabled={closePosition.isPending}
-                >
-                  청산 실행
-                </Button>
-              </>
-            )}
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ClosePositionDialog
+        {...dialogProps}
+        description={
+          <>
+            이 작업은 {closeTarget?.symbol}의 거래소 계정 단위 순 포지션을 평탄화하는 감소전용
+            시장가 주문을 냅니다. 세션이 활성 상태면 다음 평가에서 다시 진입할 수 있으며, 수동
+            청산은 봇을 중단하지 않습니다.
+          </>
+        }
+      />
     </>
   );
 }
