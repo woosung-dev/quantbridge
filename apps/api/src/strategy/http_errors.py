@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass
 from uuid import uuid4
 
 from fastapi import HTTPException
@@ -34,3 +35,24 @@ def is_provider_timeout(exc: Exception) -> bool:
     마지막이 `unavailable` 이면 503 이다.
     """
     return isinstance(exc, ProviderCallError) and exc.category == "timeout"
+
+
+@dataclass(frozen=True)
+class LlmErrorBodies:
+    """LLM 엔드포인트 하나의 오류별 `(code, 문구)`."""
+
+    timeout: tuple[str, str]
+    unavailable: tuple[str, str]
+    failed: tuple[str, str]
+
+
+def llm_http_error(logger: logging.Logger, bodies: LlmErrorBodies, exc: Exception) -> HTTPException:
+    """LLM 왕복 예외 → 504(늦음) · 503(쓸 수 없음 = 그 밖의 `RuntimeError`) · 502(나머지).
+
+    ★`logger.exception` 이 활성 예외를 읽으므로 `except` 블록 안에서 부른다.
+    """
+    if is_provider_timeout(exc):
+        return opaque_http_error(logger, 504, *bodies.timeout, exc)
+    if isinstance(exc, RuntimeError):
+        return opaque_http_error(logger, 503, *bodies.unavailable, exc)
+    return opaque_http_error(logger, 502, *bodies.failed, exc)

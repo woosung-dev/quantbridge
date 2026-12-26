@@ -197,7 +197,7 @@ def _open_db() -> Any:
 def _build_session_service(db: AsyncSession) -> Any:
     """`live_session_admin._cmd_stop` 과 같은 조립.
 
-    `balance_service` / `user_repo` 는 **등재 경로 전용**이라 `deactivate` 에는 필요 없다.
+    `balance_service` / `exclusivity_service` 는 **등재 경로 전용**이라 `deactivate` 에는 필요 없다.
     안 쓰는 의존성을 억지로 만들지 않는다.
     """
     from src.strategy.repository import StrategyRepository

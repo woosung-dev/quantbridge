@@ -52,15 +52,6 @@ class WebhookSecretRepository:
         )
         return result.scalars().all()
 
-    async def mark_revoked(self, secret_id: UUID, *, at: datetime) -> int:
-        result = await self.session.execute(
-            update(WebhookSecret)
-            .where(col(WebhookSecret.id) == secret_id)
-            .where(col(WebhookSecret.revoked_at).is_(None))
-            .values(revoked_at=at)
-        )
-        return result.rowcount or 0  # type: ignore[attr-defined]
-
     async def revoke_all_active(self, strategy_id: UUID, *, at: datetime) -> int:
         """rotate 시점에 해당 strategy의 모든 active secret을 일괄 revoke."""
         result = await self.session.execute(
@@ -87,8 +78,8 @@ class WebhookSecretRepository:
         """
         # ★서브쿼리로 **한 문장**에 닫는다 — 전략 목록을 먼저 읽고 루프를 돌면 그 사이에
         #   추가된 전략을 놓친다. 탈퇴는 「하나도 남으면 안 되는」 경계다.
-        #   `type: ignore` 두 개는 SQLModel 이 컬럼 속성을 파이썬 타입(UUID)으로 노출해
-        #   mypy 가 `select` overload 와 `.in_` 를 못 보는 것이라, 런타임 의미와 무관하다.
+        #   `type: ignore` 는 SQLModel 이 컬럼 속성을 파이썬 타입(UUID)으로 노출해
+        #   mypy 가 `select` overload 를 못 보는 것이라, 런타임 의미와 무관하다.
         owned = select(Strategy.id).where(Strategy.user_id == user_id)  # type: ignore[call-overload]
         result = await self.session.execute(
             update(WebhookSecret)

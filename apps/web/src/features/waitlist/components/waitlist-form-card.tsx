@@ -11,7 +11,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { z } from "zod/v4";
+import * as z from "@/lib/zod";
 
 import { StateBox } from "@/components/state-box";
 import { useCreateWaitlist } from "@/features/waitlist/hooks";

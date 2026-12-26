@@ -17,12 +17,11 @@ ADR-011 §6/§8 정합: run_backtest = pine_v2 v2_adapter alias.
 Sprint 53 BL-220 lift-up: 2D nested loop 을 `src.common.grid_sweep.run_grid_sweep`
 generic engine 으로 위임. BL-225 input_type validation + var_name cross-check +
 analyze_coverage pre-flight 는 wrapper 안 `pre_validate` lambda 로 유지 (도메인 책임).
-_build_config (BL-222 보존) 도 wrapper 안 cell_runner lambda 안에서 호출.
+build_cell_config (BL-222 보존) 도 wrapper 안 cell_runner lambda 안에서 호출.
 """
 
 from __future__ import annotations
 
-from dataclasses import replace as dc_replace
 from decimal import Decimal
 from typing import Final, cast
 
@@ -34,6 +33,7 @@ from src.common.grid_sweep import (
     GridSweepCellError,
     run_grid_sweep,
 )
+from src.optimizer.engine._common import build_cell_config
 from src.strategy.pine_preflight import require_runnable_pine
 from src.strategy.pine_v2.ast_extractor import extract_content
 from src.stress_test.engine.grid_result import (
@@ -51,25 +51,6 @@ from src.stress_test.engine.grid_result import (
 # input.bool / input.string / input.source / input.price / input.session / input.symbol /
 # input.timeframe / input.color / input.time / generic = MVP unsupported, reject.
 _SUPPORTED_INPUT_TYPES: Final[frozenset[str]] = frozenset({"int", "float"})
-
-
-def _build_config(
-    base: BacktestConfig | None,
-    *,
-    overrides: dict[str, Decimal],
-) -> BacktestConfig:
-    """BacktestConfig override — base 의 기존 input_overrides 보존 + sweep key 갱신.
-
-    codex Slice 3 review P2#1 fix: base 가 sweep 외 다른 override (e.g. useLongs)
-    를 갖고 있으면 cell 마다 보존. dict(...) merge → sweep key 덮어쓰기.
-    """
-    merged: dict[str, Decimal | int | bool | str] = {}
-    if base is not None and base.input_overrides is not None:
-        merged.update(base.input_overrides)
-    merged.update(overrides)
-    if base is None:
-        return BacktestConfig(input_overrides=merged)
-    return dc_replace(base, input_overrides=merged)
 
 
 def _validate_param_grid_for_pine(
@@ -151,7 +132,7 @@ def run_param_stability(
     )
 
     def _cell_runner(values: dict[str, Decimal]) -> GridSweepMetricsCell:
-        cfg = _build_config(backtest_config, overrides=dict(values))
+        cfg = build_cell_config(backtest_config, overrides=dict(values))
         outcome = run_backtest(pine_source, ohlcv, cfg)
         if outcome.status != "ok" or outcome.result is None:
             raise ValueError(f"backtest failed at cell ({values}): status={outcome.status}")

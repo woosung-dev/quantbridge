@@ -69,9 +69,7 @@ if TYPE_CHECKING:
 
 
 def _status_with_coverage(
-    status: ParseStatus,
-    source: str,
-    parse_errors: list[dict[str, object]] | None,
+    parsed: ParseResult, source: str
 ) -> tuple[ParseStatus, list[dict[str, object]] | None]:
     """파싱에 성공한 소스가 **실행 가능한지**까지 판정해 저장 값에 싣는다.
 
@@ -90,6 +88,8 @@ def _status_with_coverage(
     합계 8.6ms · 최악 단건 5.71ms 다(2026-09-06 실측). 이 경로는 이미 `parse_to_ast` 를
     부르므로 한계비용이 그 아래다.
     """
+    status = parsed.status
+    parse_errors = [e.model_dump() for e in parsed.errors] if parsed.errors else None
     if status is not ParseStatus.ok:
         return status, parse_errors
 
@@ -358,8 +358,7 @@ class StrategyService:
         plaintext 응답 X (둘 다 rollback).
         """
         parsed = await _parse(data.pine_source)
-        parse_errors = [e.model_dump() for e in parsed.errors] if parsed.errors else None
-        status, parse_errors = _status_with_coverage(parsed.status, data.pine_source, parse_errors)
+        status, parse_errors = _status_with_coverage(parsed, data.pine_source)
         strategy = Strategy(
             user_id=owner_id,
             name=data.name,
@@ -472,9 +471,7 @@ class StrategyService:
         )
 
     async def get(self, *, strategy_id: UUID, owner_id: UUID) -> StrategyResponse:
-        strategy = await self.repo.find_by_id_and_owner(strategy_id, owner_id)
-        if strategy is None:
-            raise StrategyNotFoundError()
+        strategy = await self._load_owned(strategy_id, owner_id)
         legacy_pine_source(strategy)
         return await _to_response(strategy)
 
@@ -486,9 +483,7 @@ class StrategyService:
         ★분석 대상은 `Strategy.pine_source` — 백테스트 제출 시 그 소스가 스냅샷으로 고정되므로
         (`_ensure_current_strategy_version`) 「지금 제출하면 무엇이 도는가」와 일치한다.
         """
-        strategy = await self.repo.find_by_id_and_owner(strategy_id, owner_id)
-        if strategy is None:
-            raise StrategyNotFoundError()
+        strategy = await self._load_owned(strategy_id, owner_id)
 
         source = legacy_pine_source(strategy)
         parse = await self.parse_preview(source)
@@ -519,9 +514,7 @@ class StrategyService:
         실패할 수 있는데, 화면은 그것을 기다리지 않고 이미 완결돼 있어야 한다([ADR-040] 결정 4).
         ★같은 `source_hash` 를 실어 화면이 두 응답이 같은 소스를 말하는지 대조할 수 있게 한다.
         """
-        strategy = await self.repo.find_by_id_and_owner(strategy_id, owner_id)
-        if strategy is None:
-            raise StrategyNotFoundError()
+        strategy = await self._load_owned(strategy_id, owner_id)
         if self._narrative_svc is None:
             raise RuntimeError("해설 provider 가 설정되지 않았습니다")
 
@@ -554,9 +547,7 @@ class StrategyService:
         owner_id: UUID,
         data: UpdateStrategyRequest,
     ) -> StrategyResponse:
-        strategy = await self.repo.find_by_id_and_owner(strategy_id, owner_id)
-        if strategy is None:
-            raise StrategyNotFoundError()
+        strategy = await self._load_owned(strategy_id, owner_id)
 
         legacy_pine_source(strategy)
         if data.name is not None:
@@ -575,10 +566,7 @@ class StrategyService:
             strategy.is_archived = data.is_archived
         if data.pine_source is not None:
             parsed = await _parse(data.pine_source)
-            parse_errors = [e.model_dump() for e in parsed.errors] if parsed.errors else None
-            status, parse_errors = _status_with_coverage(
-                parsed.status, data.pine_source, parse_errors
-            )
+            status, parse_errors = _status_with_coverage(parsed, data.pine_source)
             strategy.pine_source = data.pine_source
             strategy.pine_version = parsed.version
             strategy.parse_status = status
@@ -606,9 +594,7 @@ class StrategyService:
         StrategySettings.model_validate 가 router 단에서 통과 → service 는 dump 후 저장만.
         LESSON-019 commit-spy 의무 — repo.commit() 호출.
         """
-        strategy = await self.repo.find_by_id_and_owner(strategy_id, owner_id)
-        if strategy is None:
-            raise StrategyNotFoundError()
+        strategy = await self._load_owned(strategy_id, owner_id)
 
         legacy_pine_source(strategy)
         strategy.settings = settings.model_dump()
@@ -617,9 +603,7 @@ class StrategyService:
         return await _to_response(updated)
 
     async def delete(self, *, strategy_id: UUID, owner_id: UUID) -> None:
-        strategy = await self.repo.find_by_id_and_owner(strategy_id, owner_id)
-        if strategy is None:
-            raise StrategyNotFoundError()
+        strategy = await self._load_owned(strategy_id, owner_id)
 
         # 선조회 — Sprint 4부터 backtest_repo 주입됨
         if self.backtest_repo is not None and await self.backtest_repo.exists_for_strategy(
@@ -647,3 +631,9 @@ class StrategyService:
             if is_fk_violation:
                 raise StrategyHasBacktests() from exc
             raise
+
+    async def _load_owned(self, strategy_id: UUID, owner_id: UUID) -> Strategy:
+        strategy = await self.repo.find_by_id_and_owner(strategy_id, owner_id)
+        if strategy is None:
+            raise StrategyNotFoundError()
+        return strategy

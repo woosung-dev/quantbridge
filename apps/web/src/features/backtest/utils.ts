@@ -1,34 +1,11 @@
-// Sprint FE-04: Backtest utilities — equity curve downsampling, formatters.
+// Sprint FE-04: Backtest utilities — formatters.
 // Sprint X1+X3 W4: 방향(long/short)별 승률·평균 PnL breakdown 추가.
 // Sprint 30-β (W2): computeBuyAndHold 추가 (lightweight-charts equity-chart-v2 보조).
 
 import { neutralizeCsvFormula } from "@/lib/csv";
 
-import type { EquityPoint, TradeItem } from "./schemas";
+import type { TradeItem } from "./schemas";
 import { isOpenTrade, viewTradePnl } from "./trade-pnl-view";
-
-/**
- * 등간격 샘플링으로 equity curve 포인트를 `max` 이하로 축소.
- * - n <= max → 원본 그대로
- * - else → index = round(i * (n - 1) / (max - 1)) 로 첫/끝 포인트 보존
- *
- * MVP: recharts LineChart 성능 보호 (너무 많은 포인트 = 느린 hover/tooltip).
- */
-export function downsampleEquity(points: readonly EquityPoint[], max = 1000): EquityPoint[] {
-  if (max <= 1) throw new Error("max must be > 1");
-  const n = points.length;
-  if (n <= max) return [...points];
-  const out: EquityPoint[] = [];
-  const seen = new Set<number>();
-  for (let i = 0; i < max; i += 1) {
-    const idx = Math.round((i * (n - 1)) / (max - 1));
-    if (seen.has(idx)) continue;
-    seen.add(idx);
-    const pt = points[idx];
-    if (pt !== undefined) out.push(pt);
-  }
-  return out;
-}
 
 // `Number#toLocaleString(locale, options)` 은 호출마다 Intl.NumberFormat 을 새로 만든다.
 // 거래 표(50행 × 4~5칸)·CSV 미리보기·KPI 가 한 렌더에 수백 번 부르므로 자릿수별로 하나만

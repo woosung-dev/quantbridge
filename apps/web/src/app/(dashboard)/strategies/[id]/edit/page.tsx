@@ -34,14 +34,11 @@ export default async function StrategyEditPage({ params }: { params: Promise<{ i
   const uid = userId ?? "anon";
 
   if (token) {
-    try {
-      await queryClient.prefetchQuery({
-        queryKey: strategyKeys.detail(uid, id),
-        queryFn: makePrefetchDetailFetcher(id, token),
-      });
-    } catch {
-      // silent degrade — 클라이언트 측 재시도.
-    }
+    // prefetchQuery 는 실패를 삼킨다. 실패한 쿼리는 dehydrate 에서 빠지고 클라이언트가 다시 받는다.
+    await queryClient.prefetchQuery({
+      queryKey: strategyKeys.detail(uid, id),
+      queryFn: makePrefetchDetailFetcher(id, token),
+    });
   }
 
   return (
