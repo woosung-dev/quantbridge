@@ -5,6 +5,7 @@ mock 테스트(test_provider_exit_params)는 "우리가 ccxt 에 넘기는 param
 그걸 tpOrderType=Limit + tpslMode=Partial + tpSize 로 변환하는지는 못 본다. 이 테스트가 그
 seam 을 ccxt 4.5.49 소스로 직접 확인 (네트워크 없음 — create_order_request 는 market stub 후 순수).
 """
+
 from __future__ import annotations
 
 import ccxt
@@ -45,7 +46,7 @@ def _bybit_with_linear_market() -> ccxt.bybit:
 
 
 def test_bybit_maker_tp_bracket_becomes_limit_with_partial_size() -> None:
-    # _merge_exit_params(partial_size=True) 가 만드는 params (Bybit demo/futures).
+    # _merge_exit_params 가 만드는 params (Bybit demo/futures).
     ex = _bybit_with_linear_market()
     params = {
         "reduceOnly": False,
