@@ -29,7 +29,7 @@ from src.backtest.engine.types import (
 )
 from src.backtest.schemas import BacktestMetricsSummary
 
-# TV parity 팩 flat Decimal 필드 (None 키 생략 규약 공유).
+# TV parity 팩 flat Decimal 필드 — `metrics_from_jsonb` 의 복원 전용 목록이다.
 # 추가/누락 drift 는 test_metrics_field_parity round-trip tripwire 가 차단.
 _TV_FLAT_DECIMAL_FIELDS: tuple[str, ...] = (
     "net_profit_abs",
@@ -115,7 +115,7 @@ def metrics_summary_from_jsonb(
             return None
         try:
             value = Decimal(str(raw))
-        except (InvalidOperation, ValueError, TypeError):
+        except InvalidOperation, ValueError, TypeError:
             return None
         return value if value.is_finite() else None
 
@@ -125,7 +125,7 @@ def metrics_summary_from_jsonb(
             return None
         try:
             return int(raw)
-        except (ValueError, TypeError):
+        except ValueError, TypeError:
             return None
 
     def _opt_str(key: str) -> str | None:
@@ -143,103 +143,51 @@ def metrics_summary_from_jsonb(
     )
 
 
+# 선언 순서와 다른 자리에 저장돼 온 키 (필드, 바로 앞 필드). 새 필드는 선언 순서를 따르므로 늘리지 않는다.
+_KEY_ORDER_EXCEPTIONS: tuple[tuple[str, str], ...] = (
+    ("sharpe_convention", "sortino_ratio"),
+    ("liquidation_occurred", "sharpe_convention"),
+    ("liquidation_count", "liquidation_occurred"),
+    ("total_open_trades", "avg_bars_in_losing_trades"),
+)
+
+
+def _metric_to_jsonb(tp: Any, v: Any) -> Any:
+    """지표 값 하나 → JSONB 표현. 값이 아니라 필드의 선언 타입으로 가른다."""
+    if tp is Decimal:
+        return str(v)
+    if tp in (int, bool, str):
+        return v
+    if tp == list[tuple[str, Decimal]]:
+        return [[k, str(x)] for k, x in v]
+    if tp is PerSideMetrics:
+        # 거래가 없는 방향은 키를 생략하지 않고 명시적 null 로 남긴다.
+        return {
+            "long": _flat_dataclass_to_jsonb(v.long) if v.long else None,
+            "short": _flat_dataclass_to_jsonb(v.short) if v.short else None,
+        }
+    if tp is ExcursionStats:
+        return _flat_dataclass_to_jsonb(v)
+    raise TypeError(f"JSONB 표현이 정해지지 않은 지표 타입: {tp!r}")
+
+
 def metrics_to_jsonb(m: BacktestMetrics) -> dict[str, Any]:
     """BacktestMetrics → JSONB dict (Decimal → str, None 필드는 키 생략).
 
-    필드 수의 SSOT 는 dataclass + `tests/backtest/test_metrics_field_parity.py`
-    tripwire 이다.
+    필드 이름이 곧 저장 키다 — 개명하면 구 행의 값을 못 읽는다. None 키 생략은 그 필드가
+    생기기 전 행과의 하위 호환 규약이다. `funding_data_incomplete` 의 키 부재는
+    미검증/미계산이고, 계산 여부는 total_funding/config 으로 구분한다.
     """
-    d: dict[str, Any] = {
-        "total_return": str(m.total_return),
-        "sharpe_ratio": str(m.sharpe_ratio),
-        "max_drawdown": str(m.max_drawdown),
-        "win_rate": str(m.win_rate),
-        "num_trades": m.num_trades,
+    hints = typing.get_type_hints(BacktestMetrics)
+    names = [f.name for f in dataclasses.fields(m)]
+    for name, previous in _KEY_ORDER_EXCEPTIONS:
+        names.remove(name)
+        names.insert(names.index(previous) + 1, name)
+    return {
+        name: _metric_to_jsonb(_strip_optional(hints[name]), v)
+        for name in names
+        if (v := getattr(m, name)) is not None
     }
-    if m.sortino_ratio is not None:
-        d["sortino_ratio"] = str(m.sortino_ratio)
-    if m.sharpe_convention is not None:
-        d["sharpe_convention"] = m.sharpe_convention
-    if m.liquidation_occurred is not None:
-        d["liquidation_occurred"] = m.liquidation_occurred
-    if m.liquidation_count is not None:
-        d["liquidation_count"] = m.liquidation_count
-    if m.calmar_ratio is not None:
-        d["calmar_ratio"] = str(m.calmar_ratio)
-    if m.profit_factor is not None:
-        d["profit_factor"] = str(m.profit_factor)
-    if m.avg_win is not None:
-        d["avg_win"] = str(m.avg_win)
-    if m.avg_loss is not None:
-        d["avg_loss"] = str(m.avg_loss)
-    if m.long_count is not None:
-        d["long_count"] = m.long_count
-    if m.short_count is not None:
-        d["short_count"] = m.short_count
-
-    # --- Sprint 30 gamma-BE 신규 12 필드 (None 키 생략 → backward-compat) ---
-    if m.avg_holding_hours is not None:
-        d["avg_holding_hours"] = str(m.avg_holding_hours)
-    if m.consecutive_wins_max is not None:
-        d["consecutive_wins_max"] = m.consecutive_wins_max
-    if m.consecutive_losses_max is not None:
-        d["consecutive_losses_max"] = m.consecutive_losses_max
-    if m.long_win_rate_pct is not None:
-        d["long_win_rate_pct"] = str(m.long_win_rate_pct)
-    if m.short_win_rate_pct is not None:
-        d["short_win_rate_pct"] = str(m.short_win_rate_pct)
-    if m.monthly_returns is not None:
-        # list[(str, Decimal)] → list[[str, str]]
-        d["monthly_returns"] = [[k, str(v)] for k, v in m.monthly_returns]
-    if m.drawdown_duration is not None:
-        d["drawdown_duration"] = m.drawdown_duration
-    if m.annual_return_pct is not None:
-        d["annual_return_pct"] = str(m.annual_return_pct)
-    if m.total_trades is not None:
-        d["total_trades"] = m.total_trades
-    if m.avg_trade_pct is not None:
-        d["avg_trade_pct"] = str(m.avg_trade_pct)
-    if m.best_trade_pct is not None:
-        d["best_trade_pct"] = str(m.best_trade_pct)
-    if m.worst_trade_pct is not None:
-        d["worst_trade_pct"] = str(m.worst_trade_pct)
-    if m.drawdown_curve is not None:
-        d["drawdown_curve"] = [[ts, str(v)] for ts, v in m.drawdown_curve]
-    # Sprint 32-D BL-156: MDD 수학 정합 메타. None 키 생략 → backward-compat
-    # (Sprint 31 이전 backtest round-trip 안전).
-    if m.mdd_unit is not None:
-        d["mdd_unit"] = m.mdd_unit
-    if m.mdd_exceeds_capital is not None:
-        d["mdd_exceeds_capital"] = m.mdd_exceeds_capital
-    # Sprint 34 BL-175: Buy & Hold curve. None 키 생략 → backward-compat
-    # (Sprint 33 이전 backtest round-trip 안전).
-    if m.buy_and_hold_curve is not None:
-        d["buy_and_hold_curve"] = [[ts, str(v)] for ts, v in m.buy_and_hold_curve]
-    # C14 (정직성): total_fees / total_slippage. None 키 생략 → backward-compat.
-    if m.total_fees is not None:
-        d["total_fees"] = str(m.total_fees)
-    if m.total_slippage is not None:
-        d["total_slippage"] = str(m.total_slippage)
-    # 미검증/미계산(None)은 키 생략한다. total_funding/config으로 계산 여부를 구분한다.
-    if m.funding_data_incomplete is not None:
-        d["funding_data_incomplete"] = m.funding_data_incomplete
-    if m.total_funding is not None:
-        d["total_funding"] = str(m.total_funding)
-    # --- TV parity 팩 (None 키 생략 → backward-compat) ---
-    for name in _TV_FLAT_DECIMAL_FIELDS:
-        v = getattr(m, name)
-        if v is not None:
-            d[name] = str(v)
-    if m.total_open_trades is not None:
-        d["total_open_trades"] = m.total_open_trades
-    if m.per_side is not None:
-        d["per_side"] = {
-            "long": _flat_dataclass_to_jsonb(m.per_side.long) if m.per_side.long else None,
-            "short": _flat_dataclass_to_jsonb(m.per_side.short) if m.per_side.short else None,
-        }
-    if m.excursion_stats is not None:
-        d["excursion_stats"] = _flat_dataclass_to_jsonb(m.excursion_stats)
-    return d
 
 
 def metrics_from_jsonb(data: dict[str, Any]) -> BacktestMetrics:

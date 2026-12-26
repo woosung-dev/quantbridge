@@ -19,6 +19,7 @@ from decimal import Decimal
 from typing import Any, cast
 from uuid import uuid4
 
+import pytest
 from pydantic import BaseModel, PlainSerializer
 
 from src.backtest.engine.types import (
@@ -35,7 +36,7 @@ from src.backtest.schemas import (
     PerSideMetricsOut,
     SideMetricsOut,
 )
-from src.backtest.serializers import metrics_from_jsonb, metrics_to_jsonb
+from src.backtest.serializers import _metric_to_jsonb, metrics_from_jsonb, metrics_to_jsonb
 from src.backtest.service import BacktestService
 
 # nested dataclass ↔ Pydantic sub-model parity 쌍 (tripwire ① 확장 대상).
@@ -254,6 +255,12 @@ def test_non_decimal_value_in_decimal_field_is_written_as_string() -> None:
     )
     data = metrics_to_jsonb(m)
     assert (data["win_rate"], data["total_fees"], data["avg_win"]) == ("0", "0", "0.5")
+
+
+def test_unclassified_field_type_fails_loudly() -> None:
+    """저장 표현이 정해지지 않은 타입의 필드는 조용히 통과하지 않고 실패한다."""
+    with pytest.raises(TypeError, match="float"):
+        _metric_to_jsonb(float, 1.0)
 
 
 def _dbless_service() -> BacktestService:
