@@ -78,10 +78,10 @@ _EXCHANGE_EXIT_PNL_SUM = (
     .scalar_subquery()
 )
 
-# ★`src.trading.services.*` 를 모듈 수준에서 import 하지 마라 — 순환이다.
-#   `services/__init__` 이 `order_service` 를 물고, 그게 `kill_switch` 를 거쳐 이 파일로
-#   되돌아온다(`ImportError: partially initialized module`). 그래서 이 파일의 기존
-#   `list_orphan_conditional_entries` 도 함수 안에서 지연 import 한다. 같은 관용구를 따른다.
+# ★이 파일로 되돌아오는 service 를 모듈 수준에서 import 하지 마라 — 순환이다.
+#   예: `services/order_service` 는 `kill_switch` 를 거쳐 이 파일을 다시 문다
+#   (`ImportError: partially initialized module`). `conditional_entry_planner` 는 그렇지
+#   않지만, 이 파일의 기존 두 곳은 함수 안 지연 import 를 그대로 둔다.
 
 # 세션 스코프 창을 어느 시각 축에 걸 것인가. `terminal` 이 기존 동작이다.
 ScopeWindow = Literal["terminal", "created"]

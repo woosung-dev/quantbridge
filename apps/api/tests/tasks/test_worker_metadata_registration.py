@@ -39,6 +39,8 @@ print({_MARKER!r} + json.dumps([sorted(tables), sorted(targets)]))
     "modules",
     [
         pytest.param(tuple(celery_app.conf.include), id="celery-worker"),
+        pytest.param(("src.trading.models",), id="trading-models"),
+        pytest.param(("src.strategy.pine_v2.exit_order_mapping",), id="exit-order-mapping"),
         pytest.param(("src.trading.services.code_evaluation_service",), id="code-evaluation"),
         pytest.param(("scripts.entry_completeness_report",), id="entry-completeness-cli"),
     ],
