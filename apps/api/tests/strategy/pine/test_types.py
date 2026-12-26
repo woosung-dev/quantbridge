@@ -1,29 +1,13 @@
-"""SourceSpan, SignalResult, ParseOutcome 타입 테스트."""
+"""SignalResult, ParseOutcome 타입 테스트."""
+
 from __future__ import annotations
 
 import pandas as pd
-import pytest
 
-from src.strategy.pine.types import ParseOutcome, SignalResult, SourceSpan
-
-# ── SourceSpan ────────────────────────────────────────────────────────────────
-
-def test_source_span_fields() -> None:
-    """SourceSpan이 line/column/length 필드를 올바르게 저장한다."""
-    span = SourceSpan(line=3, column=7, length=5)
-    assert span.line == 3
-    assert span.column == 7
-    assert span.length == 5
-
-
-def test_source_span_is_frozen() -> None:
-    """SourceSpan은 frozen dataclass여야 한다."""
-    span = SourceSpan(line=1, column=0, length=10)
-    with pytest.raises(Exception):
-        span.line = 99  # type: ignore[misc]
-
+from src.strategy.pine.types import ParseOutcome, SignalResult
 
 # ── SignalResult ──────────────────────────────────────────────────────────────
+
 
 def test_signal_result_required_fields() -> None:
     """SignalResult은 entries/exits pd.Series를 받는다."""
@@ -53,6 +37,7 @@ def test_signal_result_optional_fields_default_none() -> None:
 
 # ── ParseOutcome ──────────────────────────────────────────────────────────────
 
+
 def test_parse_outcome_ok() -> None:
     """status='ok'일 때 result가 채워지고 error는 None이다."""
     idx = pd.date_range("2024-01-01", periods=2, freq="D")
@@ -74,13 +59,9 @@ def test_parse_outcome_ok() -> None:
 
 def test_parse_outcome_unsupported() -> None:
     """status='unsupported'일 때 signals는 None이고 error가 설정된다."""
-    from src.strategy.pine.errors import PineUnsupportedError
+    from src.strategy.pine.errors import PineError
 
-    err = PineUnsupportedError(
-        "barssince() is not supported",
-        feature="barssince",
-        category="function",
-    )
+    err = PineError("barssince() is not supported")
     outcome = ParseOutcome(
         status="unsupported",
         source_version="v4",
