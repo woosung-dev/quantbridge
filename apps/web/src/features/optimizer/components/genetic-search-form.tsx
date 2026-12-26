@@ -4,7 +4,7 @@
 "use no memo";
 
 import { useForm } from "react-hook-form";
-import { z } from "zod/v4";
+import * as z from "@/lib/zod";
 
 import {
   INPUT_CLS,
