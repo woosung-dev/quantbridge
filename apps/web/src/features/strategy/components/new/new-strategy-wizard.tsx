@@ -60,7 +60,13 @@ export function NewStrategyWizard() {
     const sourceSection = pineSourceSectionRef.current;
     const revealed = pineEditorRef.current?.revealLine1(line) ?? false;
     if (!revealed) sourceSection?.focus({ preventScroll: true });
-    sourceSection?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const prefersReducedMotion =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    sourceSection?.scrollIntoView({
+      behavior: prefersReducedMotion ? "auto" : "smooth",
+      block: "start",
+    });
   }, []);
 
   const handleChoosePine = () => {
