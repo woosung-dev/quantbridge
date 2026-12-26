@@ -246,18 +246,8 @@ def validate_strategy_settings(
     return StrategySettings.model_validate(raw)
 
 
-class UpdateStrategySettingsRequest(BaseModel):
+class UpdateStrategySettingsRequest(StrategySettings):
     """PUT /strategies/{id}/settings request body. StrategySettings 와 동일 schema."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    schema_version: int = 1
-    leverage: int = Field(ge=1, le=125)
-    margin_mode: Literal["cross", "isolated"]
-    position_size_pct: float = Field(gt=0, le=100)
-    max_trigger_breach_pct: float | None = Field(default=None, gt=0)
-    max_reversal_overshoot_ratio: float | None = Field(default=None, gt=0)
-    fill_timing: Literal["bar_close", "next_bar_open"] = "bar_close"
 
 
 class LatestBacktestSummary(BaseModel):
