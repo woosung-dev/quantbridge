@@ -937,7 +937,7 @@ native SL은 별도 terminal-WS 전용이다. 통합 슬롯의 관련 검사 305
 
 **증상:** `BybitFuturesProvider.fetch_min_notional`(`apps/api/src/trading/providers.py`)은 `exchange.market(symbol)` 에 심볼을 그대로 넘긴다. 같은 클래스의 다른 조회가 거치는 `_to_bybit_linear_symbol` 이 없다. 세션·웹훅 심볼은 `BTC/USDT` 로 정규화돼 있고 `OrderService._execute_inner`(`trading/services/order_service.py`)는 `req.symbol` 을 그대로 준다 ⇒ ccxt 가 **현물** 시장을 돌려주고 선물 주문이 현물 최소 금액(`minOrderAmt`)으로 판정된다. 기존 테스트(`tests/trading/test_min_notional_guard.py`)는 `BTC/USDT:USDT` 만 써서 이 차이를 못 본다.
 **영향:** 거래소가 받을 주문을 막거나, 거절할 주문을 통과시킬 수 있다. 두 한도의 실제 차이와 발생 빈도는 미측정 `[확인 필요]`.
-**착수 조건:** 심볼만 고치면 가드가 **꺼진다** — ccxt 4.5.49 의 선물 시장은 `limits.cost.min` 이 항상 `None` 이고, 이 가드는 `None` 이면 건너뛴다. 선물 한도를 거래소 원본(`lotSizeFilter`)의 어느 값에서 읽을지 확인하는 것이 먼저다.
+**권장 접근:** 심볼만 고치면 가드가 **꺼진다** — ccxt 4.5.49 의 선물 시장은 `limits.cost.min` 이 항상 `None` 이고, 이 가드는 `None` 이면 건너뛴다. 선물 한도를 거래소 원본(`lotSizeFilter`)의 어느 값에서 읽을지 확인하는 것이 먼저다.
 
 **상태:** 🔵 ACTIVE — 2026-12-26 등재, 미수리
 **트리거 판정:** 도래
@@ -953,7 +953,7 @@ native SL은 별도 terminal-WS 전용이다. 통합 슬롯의 관련 검사 305
 
 **증상:** 두 포지션 표가 함께 쓰는 `apps/web/src/features/live-sessions/components/close-position-dialog.tsx` 에 둘이 있다. ⑴ 「취소」는 `isPending` 이면 막히지만 `Dialog` 의 `onOpenChange`(Esc · 바깥 클릭)는 막히지 않는다. 요청 중에 닫으면 `target` 이 비어 `useClosePosition` 의 `mutationKey` 가 사라지고, 행의 `useIsMutating` 잠금이 응답 전에 풀릴 수 있다. `handleSubmit` 은 응답 뒤에 지금 대상이 요청한 대상인지 보지 않으므로, 그 사이 다른 행의 창을 열면 앞 요청의 결과가 그 창에 뜨거나 그 창이 닫힌다. ⑵ `open-positions-table.tsx`·`account-positions-table.tsx` 의 빈 상태 조기 return 에는 창이 없다 — 마지막 포지션이 사라지면 결과창이 「확인」 전에 없어진다. `close-outcome-panel.tsx` 머리말의 「`확인` 을 누를 때까지 남는다」와 어긋난다.
 **영향:** 청산 주문은 멱등 키 없이 나간다(`close_service.py` 의 `idempotency_key=None`) — 잠금이 풀리면 같은 포지션에 청산을 두 번 낼 수 있다. 감소전용이라 반대 포지션은 생기지 않지만, 어느 포지션의 결과인지와 남은 미체결 진입 안내를 놓칠 수 있다.
-**착수 조건:** 없음(FE 단독). 두 증상을 재현하는 테스트가 먼저다. 접수 뒤 포지션 재조회는 [BL-890] 이 다룬다.
+**권장 접근:** 두 증상을 재현하는 테스트를 먼저 쓴다. FE 단독으로 착수할 수 있다. 접수 뒤 포지션 재조회는 [BL-890] 이 다룬다.
 
 **상태:** 🔵 ACTIVE — 2026-12-26 등재, 미수리
 **트리거 판정:** 도래
@@ -969,7 +969,7 @@ native SL은 별도 terminal-WS 전용이다. 통합 슬롯의 관련 검사 305
 
 **증상:** `apps/web/src/features/onboarding/components/step-3-backtest.tsx` 의 `Step3Backtest` 에서 생성 요청의 `onError` 는 `submitError` 만 세운다. `backtestId` 가 `null` 이라 진행 상태가 없고, 「다시 시도」 버튼의 조건인 `isFailed` 가 거짓이다. `hasTriggeredRef` 는 `true` 로 남아 effect 도 다시 요청하지 않는다. 동시에 `isIdle` 이 참이 되어 오류 옆에 「전략이 준비되면 자동으로 실행됩니다.」가 함께 뜬다.
 **영향:** 첫 사용자가 일시 오류 한 번에 막힌다. 벗어나는 길은 「← 이전」이나 새로고침뿐이다.
-**착수 조건:** 없음(FE 한 파일). [BL-889] ⑶ 이 고친 것은 **실행된** 백테스트의 실패 문구라 이 경로와 겹치지 않는다.
+**권장 접근:** 생성 요청 실패에도 「다시 시도」를 보인다. FE 한 파일로 착수할 수 있다. [BL-889] ⑶ 이 고친 것은 **실행된** 백테스트의 실패 문구라 이 경로와 겹치지 않는다.
 
 **상태:** 🔵 ACTIVE — 2026-12-26 등재, 미수리
 **트리거 판정:** 도래
@@ -985,7 +985,7 @@ native SL은 별도 terminal-WS 전용이다. 통합 슬롯의 관련 검사 305
 
 **증상:** `apps/api/src/core/config.py` 의 `kill_switch_api_error_streak`(「연속 API error N회 도달 시 … 발동」)를 읽는 코드가 없다. `trading/kill_switch.py` 의 `build_loss_evaluators` 는 누적 손실·일일 손실 평가기만 만들고, `api_error` 결과를 내는 곳도 없다. 그런데 `.env.example`·`.env.prod.example`(「API 오류를 빠르게 차단」)·알림 문구(`notifications/dispatcher.py`)·화면 라벨(`features/trading/labels.ts`)·`docs/domain/domain-overview.md` 는 이 스위치가 있는 것처럼 적는다.
 **영향:** 운영자가 없는 보호를 있다고 믿는다([BL-840] 과 같은 모양).
-**착수 조건:** 구현할지 걷어낼지 사용자 결정이 먼저다. 걷어낸다면 `tests/common/test_env_example_contract.py` 가 설정과 `.env.example` 을 대조하므로 같은 PR 에서 함께 지운다.
+**권장 접근:** 구현할지 걷어낼지 사용자 결정이 먼저다. 걷어낸다면 `tests/common/test_env_example_contract.py` 가 설정과 `.env.example` 을 대조하므로 같은 PR 에서 함께 지운다.
 
 **상태:** 🔵 ACTIVE — 2026-12-26 등재, 미수리
 **트리거 판정:** 도래 — 구현/제거 결정이 먼저다
@@ -1001,7 +1001,7 @@ native SL은 별도 terminal-WS 전용이다. 통합 슬롯의 관련 검사 305
 
 **증상:** `apps/api/tests/tasks/test_live_signal_import_blast_radius.py` 의 `_runtime_import_closure` 는 import 문에 적힌 모듈만 따라가고, Python 이 함께 실행하는 부모 패키지의 `__init__.py` 는 세지 않는다. `strategy/pine_v2/__init__.py` 가 `compat`·`virtual_strategy` 를 top-level 로 올리므로, 새 프로세스에서 `src.tasks.live_signal` 을 import 하면 금지 목록의 `event_loop`·`interpreter`·`stdlib` 셋이 모두 적재된다. 테스트는 그대로 초록이다. 같은 파일이 재는 `conditional_entry_planner`·`entry_completeness` 는 부모까지 세도 0건이다.
 **영향:** 이 가드가 막으려는 사고 — 인터프리터 편집 중간 상태가 celery 태스크를 **미등록**으로 만드는 것 — 이 지금도 가능하다.
-**착수 조건:** 폐포가 부모를 세게 고치면 곧바로 red 다. 원인 쪽(`pine_v2/__init__.py`)은 연구가 소스 해시를 고정한 경로라 [BL-892] 와 같은 조건에 묶인다 — 그 전에 가드를 고친다면 현재 상태를 어떻게 허용할지부터 정한다.
+**권장 접근:** 폐포가 부모를 세게 고치면 곧바로 red 다. 원인 쪽(`pine_v2/__init__.py`)은 연구가 소스 해시를 고정한 경로라 [BL-892] 와 같은 조건에 묶인다 — 그 전에 가드를 고친다면 현재 상태를 어떻게 허용할지부터 정한다.
 
 **상태:** 🔵 ACTIVE — 2026-12-26 등재, 미수리
 **트리거 판정:** 도래 — 가드 수리는 단독 착수 가능
