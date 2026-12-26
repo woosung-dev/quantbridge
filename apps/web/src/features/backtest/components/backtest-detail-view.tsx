@@ -122,6 +122,13 @@ export function BacktestDetailView({ id }: { id: string }) {
         </div>
       </section>
 
+      {/* 포커스 이동 없이 결과로 바뀌는 순간을 알린다. 항상 떠 있어야 읽히고, 결과가 그려질 때만 채운다. */}
+      <p className="sr-only" role="status" data-testid="backtest-finish-status">
+        {effectiveStatus === "completed" && bt.metrics
+          ? "백테스트가 완료됐습니다. 결과를 확인할 수 있습니다."
+          : ""}
+      </p>
+
       {/* ===== 상태 분기 ===== */}
       {isInProgress ? <InProgressCard status={effectiveStatus} /> : null}
 
