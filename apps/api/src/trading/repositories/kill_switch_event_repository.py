@@ -81,15 +81,6 @@ class KillSwitchEventRepository:
         )
         return result.rowcount or 0  # type: ignore[attr-defined]
 
-    async def list_recent(self, *, limit: int, offset: int) -> Sequence[KillSwitchEvent]:
-        result = await self.session.execute(
-            select(KillSwitchEvent)
-            .order_by(col(KillSwitchEvent.triggered_at).desc())
-            .limit(limit)
-            .offset(offset)
-        )
-        return result.scalars().all()
-
     async def list_recent_by_user(
         self, *, user_id: UUID, limit: int, offset: int
     ) -> Sequence[KillSwitchEvent]:
