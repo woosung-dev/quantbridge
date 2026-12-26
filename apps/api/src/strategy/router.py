@@ -29,7 +29,7 @@ from src.strategy.dependencies import (
     get_code_generate_service,
 )
 from src.strategy.exceptions import StrategyNotFoundError
-from src.strategy.http_errors import is_provider_timeout, opaque_http_error
+from src.strategy.http_errors import LlmErrorBodies, llm_http_error
 from src.strategy.models import ParseStatus
 from src.strategy.narrative.catalog import ModelNotAvailableError, resolve_override
 from src.strategy.narrative.dependencies import get_generate_service
@@ -59,6 +59,29 @@ from src.trading.services.webhook_secret_service import WebhookSecretService
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/strategies", tags=["strategies"])
+
+_GENERATE_ERRORS = LlmErrorBodies(
+    timeout=(
+        "generate_provider_timeout",
+        "전략 생성 provider 응답 시간이 초과됐습니다. 잠시 후 다시 시도해 주세요.",
+    ),
+    unavailable=(
+        "generate_provider_unavailable",
+        "전략 생성 provider 를 사용할 수 없습니다. 잠시 후 다시 시도해 주세요.",
+    ),
+    failed=("generate_failed", "전략 생성에 실패했습니다. 잠시 후 다시 시도해 주세요."),
+)
+_NARRATIVE_ERRORS = LlmErrorBodies(
+    timeout=(
+        "narrative_provider_timeout",
+        "전략 해설 provider 응답 시간이 초과됐습니다. 잠시 후 다시 시도해 주세요.",
+    ),
+    unavailable=(
+        "narrative_provider_unavailable",
+        "전략 해설을 만들 수 없습니다. 잠시 후 다시 시도해 주세요.",
+    ),
+    failed=("narrative_failed", "전략 해설 생성에 실패했습니다. 잠시 후 다시 시도해 주세요."),
+)
 
 
 @router.post("/parse")
@@ -149,30 +172,8 @@ async def generate_strategy(
         ) from exc
     try:
         return await asyncio.to_thread(svc.generate, req, settings_override=effective)
-    except RuntimeError as exc:
-        if is_provider_timeout(exc):
-            raise opaque_http_error(
-                logger,
-                504,
-                "generate_provider_timeout",
-                "전략 생성 provider 응답 시간이 초과됐습니다. 잠시 후 다시 시도해 주세요.",
-                exc,
-            ) from exc
-        raise opaque_http_error(
-            logger,
-            503,
-            "generate_provider_unavailable",
-            "전략 생성 provider 를 사용할 수 없습니다. 잠시 후 다시 시도해 주세요.",
-            exc,
-        ) from exc
     except Exception as exc:
-        raise opaque_http_error(
-            logger,
-            502,
-            "generate_failed",
-            "전략 생성에 실패했습니다. 잠시 후 다시 시도해 주세요.",
-            exc,
-        ) from exc
+        raise llm_http_error(logger, _GENERATE_ERRORS, exc) from exc
 
 
 @router.post("/code/generate")
@@ -288,31 +289,9 @@ async def get_strategy_brief_narrative(
         )
     except StrategyNotFoundError:
         raise
-    except RuntimeError as exc:
-        # ★[BL-772] 계약 — SDK 예외 문자열을 응답에 싣지 않고 상관 ID 만 남긴다.
-        if is_provider_timeout(exc):
-            raise opaque_http_error(
-                logger,
-                504,
-                "narrative_provider_timeout",
-                "전략 해설 provider 응답 시간이 초과됐습니다. 잠시 후 다시 시도해 주세요.",
-                exc,
-            ) from exc
-        raise opaque_http_error(
-            logger,
-            503,
-            "narrative_provider_unavailable",
-            "전략 해설을 만들 수 없습니다. 잠시 후 다시 시도해 주세요.",
-            exc,
-        ) from exc
     except Exception as exc:
-        raise opaque_http_error(
-            logger,
-            502,
-            "narrative_failed",
-            "전략 해설 생성에 실패했습니다. 잠시 후 다시 시도해 주세요.",
-            exc,
-        ) from exc
+        # ★[BL-772] 계약 — SDK 예외 문자열을 응답에 싣지 않고 상관 ID 만 남긴다.
+        raise llm_http_error(logger, _NARRATIVE_ERRORS, exc) from exc
 
 
 @router.put("/{strategy_id}")
