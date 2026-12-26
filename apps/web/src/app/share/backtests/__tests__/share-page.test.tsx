@@ -125,6 +125,15 @@ describe("SharedBacktestPage (server component)", () => {
     expect(screen.getByText(/QuantBridge 시작하기/)).toBeInTheDocument();
   });
 
+  it.each([
+    ["410", mockStatus(410)],
+    ["404", mockStatus(404)],
+  ])("%s — 최소 높이가 모바일 주소창을 뺀 보이는 높이(dvh)를 따른다", async (_name, response) => {
+    (global.fetch as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(response);
+    render(await SharedBacktestPage({ params: Promise.resolve({ token: "tkn-dvh" }) }));
+    expect(screen.getByRole("main")).toHaveClass("min-h-[80dvh]");
+  });
+
   it("네트워크 에러 — 고정 안내만 렌더하고 내부 오류 원문은 노출하지 않는다", async () => {
     const internalDetail = "http://internal.example:8100/private?token=secret-value";
     (global.fetch as unknown as ReturnType<typeof vi.fn>).mockRejectedValue(

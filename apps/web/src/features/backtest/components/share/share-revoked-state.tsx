@@ -14,7 +14,7 @@ export function ShareRevokedState() {
   return (
     <main
       id="main-content"
-      className="relative mx-auto flex min-h-[80vh] max-w-md flex-col items-center justify-center overflow-hidden px-6 py-20 text-center"
+      className="relative mx-auto flex min-h-[80dvh] max-w-md flex-col items-center justify-center overflow-hidden px-6 py-20 text-center"
     >
       {/* section radial background */}
       <div
