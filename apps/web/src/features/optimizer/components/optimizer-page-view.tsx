@@ -3,6 +3,7 @@
 // 페이지명은 "옵티마이저"(OPTIMIZER_DOMAIN_LABEL.page, terminology B8), 실행 유형은 "최적화"(action).
 "use client";
 
+import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import { PlusIcon } from "lucide-react";
 
@@ -18,10 +19,21 @@ import {
 import { OPTIMIZER_EVALUATION_CAP, type OptimizationKind } from "@/features/optimizer/schemas";
 import { useStrategyInputs } from "@/features/optimizer/use-strategy-inputs";
 
-import { BayesianSearchForm } from "./bayesian-search-form";
-import { GeneticSearchForm } from "./genetic-search-form";
-import { GridSearchForm } from "./grid-search-form";
 import { OptimizerRunList } from "./optimizer-run-list";
+
+// 폼은 열 때만 불러온다 — react-hook-form 을 초기 번들에서 뺀다.
+// `loading` 이 있어야 Suspense 경계가 폼 자리에 생긴다. 없으면 라우트 loading.tsx 까지 번진다.
+const BayesianSearchForm = dynamic(
+  () => import("./bayesian-search-form").then((m) => m.BayesianSearchForm),
+  { loading: () => null },
+);
+const GeneticSearchForm = dynamic(
+  () => import("./genetic-search-form").then((m) => m.GeneticSearchForm),
+  { loading: () => null },
+);
+const GridSearchForm = dynamic(() => import("./grid-search-form").then((m) => m.GridSearchForm), {
+  loading: () => null,
+});
 
 const PICKER_LIMIT = 100;
 
