@@ -118,6 +118,7 @@ export function ParamRowsFieldset<TValues extends FieldValues>({
                 </select>
               ) : (
                 <input
+                  aria-label={`파라미터 ${idx + 1} 변수 이름`}
                   placeholder="변수 이름 (예: length)"
                   className="input"
                   aria-invalid={errorMessage("var_name") ? "true" : "false"}
@@ -130,7 +131,7 @@ export function ParamRowsFieldset<TValues extends FieldValues>({
                 <button
                   type="button"
                   onClick={() => fields.remove(idx)}
-                  aria-label="파라미터 삭제"
+                  aria-label={`파라미터 ${idx + 1} 삭제`}
                   className="icon-btn"
                 >
                   <XIcon aria-hidden="true" />

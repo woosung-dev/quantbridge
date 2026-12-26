@@ -165,6 +165,7 @@ export function BayesianSearchForm({ backtestId, inputs, onSuccess }: Props) {
           return (
             <>
               <input
+                aria-label={`파라미터 ${idx + 1} 최소`}
                 placeholder="최소"
                 className="input"
                 aria-invalid={errors.min ? "true" : "false"}
@@ -172,13 +173,18 @@ export function BayesianSearchForm({ backtestId, inputs, onSuccess }: Props) {
                 {...form.register(`parameters.${idx}.min`)}
               />
               <input
+                aria-label={`파라미터 ${idx + 1} 최대`}
                 placeholder="최대"
                 className="input"
                 aria-invalid={errors.max ? "true" : "false"}
                 aria-describedby={errors.max ? errorId("max") : undefined}
                 {...form.register(`parameters.${idx}.max`)}
               />
-              <select className="select" {...form.register(`parameters.${idx}.prior`)}>
+              <select
+                aria-label={`파라미터 ${idx + 1} 사전분포`}
+                className="select"
+                {...form.register(`parameters.${idx}.prior`)}
+              >
                 <option value="uniform">균등 (uniform)</option>
                 <option value="log_uniform">로그균등 (min &gt; 0)</option>
                 <option value="normal">정규분포 (중앙 집중)</option>
