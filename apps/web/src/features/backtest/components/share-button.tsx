@@ -41,12 +41,12 @@ export function ShareButton({ backtestId, isEnabled = true }: ShareButtonProps) 
             });
           })
           .catch(() => {
-            toast.success("공유 링크가 생성되었습니다", {
+            toast.success("공유 링크가 생성되었지만 복사되지 않았습니다", {
               description: fullUrl,
             });
           });
       } else {
-        toast.success("공유 링크가 생성되었습니다", { description: fullUrl });
+        toast.success("공유 링크가 생성되었지만 복사되지 않았습니다", { description: fullUrl });
       }
     },
     onError: (err) => {

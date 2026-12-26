@@ -105,6 +105,22 @@ describe("ShareButton", () => {
     expect(mockToastSuccess).toHaveBeenCalled();
   });
 
+  it.each([
+    ["복사가 거부되면", { writeText: () => Promise.reject(new Error("denied")) }],
+    ["clipboard 를 쓸 수 없으면", undefined],
+  ])("%s 링크는 만들어졌지만 복사되지 않았다고 알린다", async (_case, clipboard) => {
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: clipboard });
+    render(<ShareButton backtestId="bt-1" />);
+    fireEvent.click(screen.getByRole("button", { name: /공유/ }));
+
+    await waitFor(() => {
+      expect(mockToastSuccess).toHaveBeenCalledWith(
+        "공유 링크가 생성되었지만 복사되지 않았습니다",
+        { description: "https://quantbridge.app/share/backtests/tkn-abc" },
+      );
+    });
+  });
+
   it("성공 후 '공유 취소' 버튼으로 변환 + 클릭 시 revoke", async () => {
     render(<ShareButton backtestId="bt-1" />);
     fireEvent.click(screen.getByRole("button", { name: /공유/ }));
