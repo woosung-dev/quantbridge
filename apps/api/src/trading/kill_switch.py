@@ -100,7 +100,7 @@ class CumulativeLossEvaluator:
         #   `rejected` + `reduce_only=true` + `realized_pnl` 채움 46건 / **+55.32 USDT** 가
         #   있어 「값이 채워졌다(=청산으로 봤다)」와 「rejected(=발주 실패)」가 모순으로
         #   보이지만, 코드 대조하면 모순이 아니다:
-        #     ⑴ `Order.realized_pnl` 은 **생성 시점**에 쓰인다 — `order_service.py:393,427` 이
+        #     ⑴ `Order.realized_pnl` 은 **생성 시점**에 쓰인다 — `order_service.py` `_pending_order` 가
         #        `state=OrderState.pending` 인 `Order(...)` 에 `realized_pnl=req.realized_pnl`
         #        을 싣는다. 생산자는 둘이고 **둘 다 추정치**다: 라이브 시그널 경로가
         #        `live_signal.py:4406`(MP-1) 의 `realized_pnl=event.realized_pnl`
