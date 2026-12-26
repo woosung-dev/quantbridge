@@ -46,21 +46,18 @@ export default async function BacktestsPage({
   const uid = userId ?? "anon";
 
   if (token) {
-    try {
-      // 목록과 전략 이름 맵은 서로 독립이라 함께 기다린다(async-parallel).
-      await Promise.all([
-        queryClient.prefetchQuery({
-          queryKey: backtestKeys.list(uid, query),
-          queryFn: makePrefetchListFetcher(query, token),
-        }),
-        queryClient.prefetchQuery({
-          queryKey: strategyKeys.list(uid, BACKTEST_STRATEGY_NAME_QUERY),
-          queryFn: makePrefetchStrategyNamesFetcher(token),
-        }),
-      ]);
-    } catch {
-      // silent degrade — 클라이언트 측 재시도.
-    }
+    // prefetchQuery 는 실패를 삼킨다. 실패한 쿼리는 dehydrate 에서 빠지고 클라이언트가 다시 받는다.
+    // 목록과 전략 이름 맵은 서로 독립이라 함께 기다린다(async-parallel).
+    await Promise.all([
+      queryClient.prefetchQuery({
+        queryKey: backtestKeys.list(uid, query),
+        queryFn: makePrefetchListFetcher(query, token),
+      }),
+      queryClient.prefetchQuery({
+        queryKey: strategyKeys.list(uid, BACKTEST_STRATEGY_NAME_QUERY),
+        queryFn: makePrefetchStrategyNamesFetcher(token),
+      }),
+    ]);
   }
 
   return (
