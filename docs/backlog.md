@@ -235,7 +235,7 @@
 ⇒ 「계정 행을 지우면 자연 소멸」은 **「지금 누르면 500」**이다. **2026-08-11 사용자 결정 = 삭제하지 않는다.**
 그러므로 남은 처방은 **⑴ 등록 시 uid 중복 경고 · ⑵ 귀속을 `(exchange, exchange_order_id)` 기준으로 재조회**이고,
 그 앞에 `delete_exchange_account` 가 **409** 를 내게 하는 것이 선행이다(현재 500 은 「왜 안 되는지」를 안 알려 준다).
-★손익 이중 계상은 **없다** — `aggregate_closed_pnl`(`exchange_exit_repository.py:43-59`)이 계정 스코프이고
+★손익 이중 계상은 **없다** — `aggregate_closed_pnl`(`exchange_exit_repository.py:44-68`)이 계정 스코프이고
 세션 손익은 `orders.realized_pnl` 을 센다. 아픈 곳은 **귀속·알림 표면**(`unattributed_count` 부풀림)이다.
 **출처:** 2026-07-28 live-outcome-parity 실측
 
