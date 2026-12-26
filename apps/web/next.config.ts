@@ -34,6 +34,12 @@ const securityHeaders = [
     key: "Permissions-Policy",
     value: "geolocation=(), camera=(), microphone=(), payment=()",
   },
+  {
+    // 다른 출처의 opener 와 창 참조를 끊는다. 이 앱은 opener 에게서 열리는 흐름(OAuth 제공자·결제창)이
+    // 없다. `same-origin` 이 아닌 이유: 나중에 이 앱이 여는 팝업(소셜 로그인 등)까지 끊지 않기 위해서다.
+    key: "Cross-Origin-Opener-Policy",
+    value: "same-origin-allow-popups",
+  },
 ];
 
 const nextConfig: NextConfig = {
