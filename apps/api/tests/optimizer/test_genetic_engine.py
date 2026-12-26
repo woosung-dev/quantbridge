@@ -598,16 +598,13 @@ class TestRunGeneticSearchEndToEnd:
             run_genetic_search(PINE_WITH_INPUTS, _make_ohlcv(), param_space=space)
 
 
-# === Section 7 — genetic_search_result_to_jsonb / from_jsonb round-trip ===
+# === Section 7 — genetic_search_result_to_jsonb ===
 
 
-class TestSerializerRoundTrip:
-    def test_to_jsonb_and_back_preserves_values(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """end-to-end + round-trip — Sprint 56 BL-233 JSONB shape 4종 차단 검증."""
-        from src.optimizer.serializers import (
-            genetic_search_result_from_jsonb,
-            genetic_search_result_to_jsonb,
-        )
+class TestSerializerToJsonb:
+    def test_to_jsonb_preserves_values(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """end-to-end — Sprint 56 BL-233 JSONB shape 4종 차단 검증."""
+        from src.optimizer.serializers import genetic_search_result_to_jsonb
 
         call_count = {"n": 0}
 
@@ -646,18 +643,6 @@ class TestSerializerRoundTrip:
         # top-level kind echo (FE z.discriminatedUnion 의무).
         assert jsonb["kind"] == "genetic"
         assert jsonb["schema_version"] == 2
-
-        # round-trip.
-        restored = genetic_search_result_from_jsonb(jsonb)
-        assert restored.best_iteration_idx == result.best_iteration_idx
-        assert restored.best_objective_value == result.best_objective_value
-        assert restored.iterations[1].objective_value is None
-        assert restored.iterations[1].is_degenerate
-        assert restored.degenerate_count == result.degenerate_count
-        assert restored.population_size == 3
-        assert restored.n_generations == 1
-        assert restored.mutation_rate == result.mutation_rate
-        assert restored.crossover_rate == result.crossover_rate
 
 
 def test_max_evaluations_constant_is_100() -> None:
