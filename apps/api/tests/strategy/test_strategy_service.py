@@ -86,6 +86,16 @@ async def test_get_by_id_not_owned_raises_not_found(service, repo_mock):
 
 
 @pytest.mark.asyncio
+async def test_brief_narrative_not_owned_raises_before_missing_provider(service, repo_mock):
+    """해설 서비스가 없어도(`narrative_svc=None`) 남의 전략이면 404 가 먼저 난다."""
+    repo_mock.find_by_id_and_owner.return_value = None
+    strategy_id, owner_id = uuid4(), uuid4()
+    with pytest.raises(StrategyNotFoundError):
+        await service.brief_narrative(strategy_id=strategy_id, owner_id=owner_id)
+    repo_mock.find_by_id_and_owner.assert_awaited_once_with(strategy_id, owner_id)
+
+
+@pytest.mark.asyncio
 async def test_list_adds_completed_backtest_counts(repo_mock):
     owner_id = uuid4()
     counted = Strategy(
