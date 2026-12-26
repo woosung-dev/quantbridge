@@ -74,7 +74,7 @@ def _decode(token: str) -> dict[str, Any]:
         audience=issuer,
         options={"require": ["exp", "sub", "iss", "aud"]},
     )
-    # 검증에 성공한 kid 만 기억한다 — `verified_subject_or_none` 이 이걸 보고
+    # 검증에 성공한 kid 만 기억한다 — `verified_claims_or_none` 이 이걸 보고
     # **네트워크를 타지 않아도 되는지** 판단한다(아래 그 함수 머리말 참조).
     kid = _unverified_kid(token)
     if kid and len(_KNOWN_KIDS) < _KNOWN_KID_CAP:
@@ -131,20 +131,6 @@ def verified_claims_or_none(request: Requestish) -> dict[str, Any] | None:
         return _decode(token)
     except Exception:
         return None
-
-
-def verified_subject_or_none(request: Requestish) -> str | None:
-    """검증된 JWT `sub` 만 돌려준다. `verified_claims_or_none` 의 얇은 래퍼다.
-
-    ★검증 경로를 새로 만들지 않는다 — payload 가 필요한 호출부(rate limit 완화 판정)와
-    `sub` 만 필요한 호출부가 **같은 한 번의 검증**을 나눠 쓴다. 토큰 하나에 crypto 를
-    두 번 돌리지 않기 위해서다.
-    """
-    payload = verified_claims_or_none(request)
-    if payload is None:
-        return None
-    subject = payload.get("sub")
-    return str(subject) if subject else None
 
 
 def _bearer_token(request: Requestish) -> str:
