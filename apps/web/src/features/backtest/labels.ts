@@ -1,4 +1,4 @@
-// 백테스트 도메인 화면 표기 SSOT — 실행 상태·거래 방향·지표 이름·표 헤더.
+// 백테스트 도메인 화면 표기 SSOT — 실행 상태·거래 방향·지표 축약형·표 헤더.
 // 프로토타입 원장은 screen-03-backtests-list.html(실행 원장) 과 screen-04-trade-detail.html(거래) 이다.
 
 import type { StatusLabelWithIcon } from "@/lib/labels";
@@ -70,33 +70,7 @@ export function exitReasonLabel(exitKind: string | null | undefined): string {
   return (exitKind != null ? EXIT_REASON_LABEL[exitKind] : undefined) ?? "시그널 청산";
 }
 
-/**
- * 성과 지표 이름. 완전형만 화면 텍스트로 쓰고 축약은 th 의 abbr 속성에만 넣는다.
- * total_return 계열 3종은 서로 다른 enum 이므로 합치지 않는다.
- */
-export const METRIC_LABEL = {
-  totalReturn: "총 수익률",
-  maxDrawdown: "최대 낙폭",
-  sharpeRatio: "샤프 지수",
-  sortinoRatio: "소르티노 지수", // 프로토타입 미측정 · 확장분 (17벌 0건)
-  calmarRatio: "칼마 지수", // 프로토타입 미측정 · 확장분 (17벌 0건)
-  winRate: "승률", // screen-04-trade-detail.html · screen-12-onboarding.html
-  profitLossRatio: "손익비", // screen-04-trade-detail.html
-  profitFactor: "수익 팩터", // screen-04-trade-detail.html
-  // ★BL-822 — 「거래 수」는 **미청산 포함** 전체를 뜻한다. 승률 등 성과 지표의 분모로 쓸
-  //   수를 인쇄할 자리라면 이 라벨이 아니라 「완료 거래」다(`deriveTradeCounts`).
-  numTrades: "거래 수",
-  avgHoldingTime: "평균 보유", // screen-04-trade-detail.html
-  /** 미결제 포지션의 진입가 대비 등락률. screen-01-trading-cockpit.html:1228 */
-  positionUnrealizedReturn: "수익률",
-  /** 거래 1건의 비용 차감 후 수익률. screen-04-trade-detail.html:1407 · 검산 :1411 */
-  tradeRealizedReturn: "실현 수익률",
-  /** 거래 1건의 비용 제외 총변동률. screen-04-trade-detail.html:1258 */
-  tradeGrossReturn: "변동률",
-  /** 전략의 가장 최근 완료 백테스트 1건 기준 수익률. screen-06-strategies-list.html:1246 */
-  strategyLastRunReturn: "최근 수익률",
-} as const;
-
+/** 성과 지표 축약형. 스트레스 테스트 이력의 대표 지표 이름을 만들 때 쓴다. */
 export const METRIC_ABBR = {
   totalReturn: "수익률",
   maxDrawdown: "MDD",
@@ -138,15 +112,6 @@ export const BACKTEST_LIST_SORT_LABEL = {
   sharpeRatio: "샤프 지수 기준 정렬",
   numTrades: "완료 거래 기준 정렬",
   startedAt: "실행 시각 기준 정렬, 현재 내림차순으로 최근 실행이 위에 옵니다",
-} as const;
-
-/** 무데이터 사유. screen-03-backtests-list.html:1350 / :1357 / :1369 / :1417 / :1424 */
-export const BACKTEST_EMPTY_REASON = {
-  queuedNotStarted: "아직 실행이 시작되지 않았습니다.",
-  queuedNoQueuePosition: "시작 시각이 아직 없습니다. 대기열 순번은 서버가 보고하지 않습니다.",
-  runningNotFinished: "실행이 끝나야 계산됩니다.",
-  failedDataCollection: "Bybit OHLCV 수집이 중단되어 실행이 완료되지 않았습니다.",
-  failedStageNote: "데이터 수집 단계에서 중단",
 } as const;
 
 /** 신규 실행 화면명. 진입 버튼 라벨이 정본이고 h1 만 동사형을 유지한다. */
