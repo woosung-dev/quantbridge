@@ -56,6 +56,12 @@ export function AccountButton({
     // ★캐시를 먼저 비운다 — 이 순서가 뒤집히면 로그아웃 직후 남은 JWT 로 API 호출이 한 번 더 나간다.
     clearAuthTokenCache();
     await signOut();
+    // 이 탭에 남은 webhook secret 캐시를 지운다. 접두사의 정본은
+    // `features/strategy/webhook-secret-storage.ts` 다 — 공유층은 features 를 import 할 수 없어
+    // (biome.jsonc) 글자를 옮겨 적었고, 둘이 어긋나면 account-button.test.tsx 가 실패한다.
+    for (const key of Object.keys(sessionStorage)) {
+      if (key.startsWith("qb-webhook-secret-")) sessionStorage.removeItem(key);
+    }
     router.replace("/sign-in");
     router.refresh();
   };

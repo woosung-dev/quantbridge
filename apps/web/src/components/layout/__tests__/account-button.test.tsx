@@ -21,6 +21,7 @@ import {
   signOut,
 } from "@/lib/__mocks__/auth-client";
 
+import { cacheWebhookSecret, readWebhookSecret } from "@/features/strategy/webhook-secret-storage";
 import { setBeforeSignOut } from "@/lib/before-sign-out";
 
 import { AccountButton } from "../account-button";
@@ -29,6 +30,7 @@ afterEach(() => {
   cleanup();
   resetAuthMock();
   setBeforeSignOut(null);
+  sessionStorage.clear();
   replace.mockClear();
   refresh.mockClear();
 });
@@ -58,6 +60,22 @@ describe("AccountButton", () => {
     await waitFor(() => expect(signOut).toHaveBeenCalledTimes(1));
     expect(clearAuthTokenCache).toHaveBeenCalled();
     expect(replace).toHaveBeenCalledWith("/sign-in");
+  });
+
+  it("로그아웃 — 이 탭의 webhook secret 캐시만 지우고 다른 sessionStorage 키는 남긴다", async () => {
+    // ★실제 저장 함수로 심는다 — 접두사가 `webhook-secret-storage.ts` 와 어긋나면 여기서 실패한다.
+    //   둘을 심는 이유: 순회하며 지우다 하나를 건너뛰는 구현은 하나만 심으면 통과한다.
+    cacheWebhookSecret("strategy-a", "plain-a");
+    cacheWebhookSecret("strategy-b", "plain-b");
+    sessionStorage.setItem("unrelated-key", "keep");
+    render(<AccountButton />);
+
+    fireEvent.click(screen.getByRole("button", { name: /로그아웃/ }));
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/sign-in"));
+    expect(readWebhookSecret("strategy-a")).toBeNull();
+    expect(readWebhookSecret("strategy-b")).toBeNull();
+    expect(Object.keys(sessionStorage)).toEqual(["unrelated-key"]);
   });
 
   it("트리거 라벨이 거래소 계정 삭제와 겹치지 않는다 (e2e strict-mode 충돌 방지)", () => {
