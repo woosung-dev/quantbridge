@@ -129,7 +129,17 @@ jobs:
           key: pnpm-${{ runner.os }}-${{ hashFiles('apps/web/pnpm-lock.yaml') }}
           restore-keys: pnpm-${{ runner.os }}-
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build
+      # ★`next/font/google` 이 빌드 때마다 Google Fonts 에서 글꼴을 받는데, 그 응답이 흔들리면 빌드가 죽고
+      #   deploy 잡이 건너뛰어진다(2026-12-27 `21767938`: BE 전용 변경의 배포가 Archivo 조회 실패로 멈췄고
+      #   재실행 한 번에 통과). 코드가 틀린 빌드는 PR CI(`ci.yml`)가 먼저 잡으므로 여기서는 원인을 가리지 않고 다시 돈다.
+      - name: pnpm build (재시도 3회)
+        run: |
+          for i in 1 2 3; do
+            pnpm build && break
+            [ "$i" = 3 ] && { echo "✗ pnpm build 실패(3회)"; exit 1; }
+            echo "pnpm build 실패(${i}회차) — $((i * 30))초 뒤 다시 돈다"
+            sleep $((i * 30))
+          done
         env:
           NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
           NEXT_PUBLIC_WS_URL: ${{ vars.NEXT_PUBLIC_WS_URL }}
