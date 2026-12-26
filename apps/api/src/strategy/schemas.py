@@ -81,21 +81,6 @@ class UnsupportedCallResponse(BaseModel):
     category: Literal["drawing", "data", "syntax", "math", "other"]
 
 
-# Sprint 29 Slice B: CoverageReport 전체 응답 schema (parse-preview API 확장 대상)
-class CoverageReportResponse(BaseModel):
-    """coverage analyzer 결과 전체 응답 — backward-compat + Slice B 확장 필드."""
-
-    is_runnable: bool
-    used_functions: list[str]
-    used_attributes: list[str]
-    unsupported_functions: list[str]  # 기존 backward-compat
-    unsupported_attributes: list[str]  # 기존 backward-compat
-    unsupported_calls: list[UnsupportedCallResponse] = Field(
-        default_factory=list
-    )  # Sprint 29 Slice B
-    dogfood_only_warning: str | None = None  # Sprint 29 Slice A
-
-
 # [ADR-040] Stage 1 — 파라미터 표의 데이터. `ast_extractor.extract_content()` 가
 # 뽑아 두고 있었으나 응답에 실리지 않아 FE 가 표를 못 그렸다
 # (`diagnostics-strip.tsx` 의 「파라미터」 탭이 빈 슬롯으로 대기 중이었다).
