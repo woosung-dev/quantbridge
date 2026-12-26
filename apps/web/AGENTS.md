@@ -112,7 +112,7 @@ FastAPI BE + Next.js FE 구조라 Server Actions 와 Drizzle 패턴은 쓰지 �
 
 ## 8. Zod v4
 
-- `import { z } from "zod/v4"` 로 통일한다. 생성물(`generated/`)은 예외다([ADR-031]).
+- `import * as z from "@/lib/zod"` 로 통일한다. `{ z }`·`zod`·`zod/v4` 직접 import 는 쓰지 않는 로케일 46개를 번들에 싣는다(근거 = `src/lib/zod.ts` 머리말). 생성물(`generated/`)은 예외다([ADR-031]).
 - **Schema First** — 타입을 따로 선언하지 않고 `z.infer<typeof schema>`(필요하면 `z.input`)로 뽑아 쓴다.
 - Form 입력(String) ↔ API 요청(Number) 변환을 `onSubmit` 안에서 하지 않는다. 스키마에서 `z.coerce.number()` 로 한다.
 
@@ -165,7 +165,7 @@ KITPORT 의 `max-width:1024`(포함)와 어긋난다. 셸 정합은 `min-[769px]
 | §3 H-1 빠진 dep · hook 호출 위치 | `biome` `useExhaustiveDependencies` · `useHookAtTopLevel` | 불안정 참조 자체는 보지 못한다 |
 | §4 `@/app/*` import · 공유층 → `features/` import | `biome` `noRestrictedImports` | 정적·동적 import. 템플릿 리터럴과 역방향은 보지 못한다 |
 | §4 route 는 metadata/params + 단일 feature 위임 | `app/(dashboard)/__tests__/thin-routes.test.tsx` · `app/__tests__/public-thin-routes.test.ts` | dashboard route 와 pricing·invite·share. 그 밖의 배치는 사람이 본다 |
-| §8 `zod/v4` · §9 Radix 직접 import | `biome` `noRestrictedImports` | lint 대상 전체(`components/ui`·`generated` 제외) |
+| §8 `@/lib/zod` · §9 Radix 직접 import | `biome` `noRestrictedImports` | lint 대상 전체(`components/ui`·`generated` 제외). `z.z` 는 보지 못한다(로케일이 돌아오는 것을 빌드로 쟀다) |
 | §10 KITPORT 구간 무수정 | `src/__tests__/design-canon-kit-port.test.ts` | `globals.css` 의 KITPORT 구간 |
 | §10 셸 경계 정합 | `features/dashboard/components/__tests__/dashboard-shell.test.tsx` | 앱 셸 |
 | §11 strict · `any` | CI `tsc --noEmit` · `biome` `noExplicitAny` | lint 대상 전체 |

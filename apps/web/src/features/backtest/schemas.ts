@@ -3,7 +3,7 @@
 // 따라서 응답 파싱 시 str → number transform + Number.isFinite 가드가 필수.
 // 요청은 BE가 Pydantic Decimal 파싱을 지원하므로 number 그대로 전송.
 
-import { z } from "zod/v4";
+import * as z from "@/lib/zod";
 
 import { OptimizationKindSchema } from "@/features/optimizer/schemas";
 import type { ParamSpace } from "@/features/optimizer/schemas";

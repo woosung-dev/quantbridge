@@ -1,6 +1,6 @@
 // Sprint 11 Phase C: Waitlist domain Zod v4 schemas — BE API 응답/요청 런타임 검증.
 
-import { z } from "zod/v4";
+import * as z from "@/lib/zod";
 
 // Literal 값은 BE schemas.py 와 동일.
 export const TVSubscriptionSchema = z.enum(["pro", "pro_plus", "premium"]);

@@ -11,7 +11,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 import { useForm } from "react-hook-form";
-import { z } from "zod/v4";
+import * as z from "@/lib/zod";
 
 import { clearAuthTokenCache, signIn, signUp } from "@/lib/auth-client";
 import { zodV4Resolver } from "@/lib/zod-v4-resolver";

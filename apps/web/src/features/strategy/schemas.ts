@@ -1,7 +1,7 @@
 // Sprint 7c: Strategy domain Zod 스키마 — Backend API 응답/요청 런타임 검증.
 // 타입은 z.infer로 단일 소스화 (schema-first 원칙).
 
-import { z } from "zod/v4";
+import * as z from "@/lib/zod";
 
 import { BacktestMetricsSummarySchema } from "@/features/backtest/schemas";
 

@@ -1,7 +1,7 @@
 // Optimizer 제출 폼(grid/bayesian/genetic) 공용 form-level zod 조각 + row→wire 매핑.
 // wire-shape SSOT 는 schemas.ts — 여기는 입력 단계(string 위주) 스키마만 둔다.
 
-import { z } from "zod/v4";
+import * as z from "@/lib/zod";
 
 import {
   BayesianPriorSchema,

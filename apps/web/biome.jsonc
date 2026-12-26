@@ -90,10 +90,19 @@
           "level": "error",
           "options": {
             "paths": {
-              "zod": "zod 는 `zod/v4` 에서 import 한다 (apps/web/AGENTS.md §8).",
+              "zod": "zod 는 `@/lib/zod` 를 네임스페이스로 import 한다 — `import * as z from \"@/lib/zod\"` (이유 = src/lib/zod.ts 머리말).",
               "radix-ui": "Radix 를 직접 import 하지 않는다 (ADR-009). `pnpm dlx shadcn@latest add <component>` 로 components/ui/ 에 들이고 그것을 래핑해라."
             },
             "patterns": [
+              {
+                "group": ["zod/**"],
+                "message": "zod 는 `@/lib/zod` 를 네임스페이스로 import 한다 — `import * as z from \"@/lib/zod\"` (이유 = src/lib/zod.ts 머리말)."
+              },
+              {
+                "group": ["**/lib/zod"],
+                "importNamePattern": "z",
+                "message": "`{ z }` 로 가져오면 zod 로케일이 번들에 돌아온다 — `import * as z from \"@/lib/zod\"` 로 쓴다 (이유 = src/lib/zod.ts 머리말)."
+              },
               {
                 "group": ["@radix-ui/*", "@radix-ui/**"],
                 "message": "Radix 를 직접 import 하지 않는다 (ADR-009). `pnpm dlx shadcn@latest add <component>` 로 components/ui/ 에 들이고 그것을 래핑해라."
@@ -194,10 +203,20 @@
               "level": "error",
               "options": {
                 "paths": {
-                  "zod": "zod 는 `zod/v4` 에서 import 한다 (apps/web/AGENTS.md §8).",
+                  "zod": "zod 는 `@/lib/zod` 를 네임스페이스로 import 한다 — `import * as z from \"@/lib/zod\"` (이유 = src/lib/zod.ts 머리말).",
                   "radix-ui": "Radix 를 직접 import 하지 않는다 (ADR-009). `pnpm dlx shadcn@latest add <component>` 로 components/ui/ 에 들이고 그것을 래핑해라."
                 },
                 "patterns": [
+                  {
+                    "group": ["zod/**"],
+                    "message": "zod 는 `@/lib/zod` 를 네임스페이스로 import 한다 — `import * as z from \"@/lib/zod\"` (이유 = src/lib/zod.ts 머리말)."
+                  },
+                  {
+                    // `./zod`·`../zod` 는 src/lib 안(테스트 포함)에서만 그 파일을 가리킨다.
+                    "group": ["**/lib/zod", "./zod", "../zod"],
+                    "importNamePattern": "z",
+                    "message": "`{ z }` 로 가져오면 zod 로케일이 번들에 돌아온다 — `import * as z from \"@/lib/zod\"` 로 쓴다 (이유 = src/lib/zod.ts 머리말)."
+                  },
                   {
                     "group": ["@radix-ui/*", "@radix-ui/**"],
                     "message": "Radix 를 직접 import 하지 않는다 (ADR-009). `pnpm dlx shadcn@latest add <component>` 로 components/ui/ 에 들이고 그것을 래핑해라."
@@ -254,10 +273,19 @@
               "level": "error",
               "options": {
                 "paths": {
-                  "zod": "zod 는 `zod/v4` 에서 import 한다 (apps/web/AGENTS.md §8).",
+                  "zod": "zod 는 `@/lib/zod` 를 네임스페이스로 import 한다 — `import * as z from \"@/lib/zod\"` (이유 = src/lib/zod.ts 머리말).",
                   "radix-ui": "Radix 를 직접 import 하지 않는다 (ADR-009). `pnpm dlx shadcn@latest add <component>` 로 components/ui/ 에 들이고 그것을 래핑해라."
                 },
                 "patterns": [
+                  {
+                    "group": ["zod/**"],
+                    "message": "zod 는 `@/lib/zod` 를 네임스페이스로 import 한다 — `import * as z from \"@/lib/zod\"` (이유 = src/lib/zod.ts 머리말)."
+                  },
+                  {
+                    "group": ["**/lib/zod", "./zod", "../zod"],
+                    "importNamePattern": "z",
+                    "message": "`{ z }` 로 가져오면 zod 로케일이 번들에 돌아온다 — `import * as z from \"@/lib/zod\"` 로 쓴다 (이유 = src/lib/zod.ts 머리말)."
+                  },
                   {
                     "group": ["@radix-ui/*", "@radix-ui/**"],
                     "message": "Radix 를 직접 import 하지 않는다 (ADR-009). `pnpm dlx shadcn@latest add <component>` 로 components/ui/ 에 들이고 그것을 래핑해라."
