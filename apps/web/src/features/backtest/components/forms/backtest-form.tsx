@@ -236,6 +236,8 @@ export function BacktestForm() {
                         className="select"
                         id="strategy-select"
                         value={selectedStrategy || ""}
+                        aria-invalid={errors.strategy_id ? true : undefined}
+                        aria-describedby={errors.strategy_id ? "strategy_id-error" : undefined}
                         onChange={(e) =>
                           setValue("strategy_id", e.target.value, {
                             shouldValidate: true,
@@ -252,7 +254,7 @@ export function BacktestForm() {
                         ))}
                       </select>
                       {errors.strategy_id ? (
-                        <p className="field-error" role="alert">
+                        <p className="field-error" id="strategy_id-error" role="alert">
                           {errors.strategy_id.message}
                         </p>
                       ) : null}

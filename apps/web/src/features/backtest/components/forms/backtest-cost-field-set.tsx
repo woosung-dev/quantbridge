@@ -43,6 +43,7 @@ export function BacktestCostFieldSet({
             type="number"
             step="0.01"
             aria-invalid={isCapitalInvalid || undefined}
+            aria-describedby={isCapitalInvalid ? "initial_capital-error" : undefined}
             {...register("initial_capital", {
               required: "초기 자본을 입력하세요",
               valueAsNumber: true,
@@ -50,7 +51,7 @@ export function BacktestCostFieldSet({
             })}
           />
           {errors.initial_capital ? (
-            <p className="field-error" role="alert">
+            <p className="field-error" id="initial_capital-error" role="alert">
               <svg
                 viewBox="0 0 24 24"
                 fill="none"
@@ -106,6 +107,8 @@ export function BacktestCostFieldSet({
             step="any"
             min={0}
             max={0.01}
+            aria-invalid={errors.fees_pct ? true : undefined}
+            aria-describedby={errors.fees_pct ? "fees_pct-error" : undefined}
             {...register("fees_pct", {
               required: "수수료를 입력하세요",
               valueAsNumber: true,
@@ -114,7 +117,7 @@ export function BacktestCostFieldSet({
             })}
           />
           {errors.fees_pct ? (
-            <p className="field-error" role="alert">
+            <p className="field-error" id="fees_pct-error" role="alert">
               {errors.fees_pct.message}
             </p>
           ) : null}
@@ -135,6 +138,8 @@ export function BacktestCostFieldSet({
             step="any"
             min={0}
             max={0.01}
+            aria-invalid={errors.slippage_pct ? true : undefined}
+            aria-describedby={errors.slippage_pct ? "slippage_pct-error" : undefined}
             {...register("slippage_pct", {
               required: "슬리피지를 입력하세요",
               valueAsNumber: true,
@@ -143,7 +148,7 @@ export function BacktestCostFieldSet({
             })}
           />
           {errors.slippage_pct ? (
-            <p className="field-error" role="alert">
+            <p className="field-error" id="slippage_pct-error" role="alert">
               {errors.slippage_pct.message}
             </p>
           ) : null}

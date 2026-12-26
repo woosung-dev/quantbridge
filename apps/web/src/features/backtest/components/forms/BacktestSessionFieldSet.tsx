@@ -93,6 +93,8 @@ export function BacktestSessionFieldSet({
             className="input"
             id="period_start"
             type="date"
+            aria-invalid={errors.period_start ? true : undefined}
+            aria-describedby={errors.period_start ? "period_start-error" : undefined}
             {...register("period_start", {
               required: "시작일을 입력하세요",
               onChange: () => setDatePreset("custom"),
@@ -100,7 +102,7 @@ export function BacktestSessionFieldSet({
           />
         </span>
         {errors.period_start ? (
-          <p className="field-error" role="alert">
+          <p className="field-error" id="period_start-error" role="alert">
             {errors.period_start.message}
           </p>
         ) : null}
@@ -115,6 +117,8 @@ export function BacktestSessionFieldSet({
             className="input"
             id="period_end"
             type="date"
+            aria-invalid={errors.period_end ? true : undefined}
+            aria-describedby={errors.period_end ? "period_end-error" : undefined}
             {...register("period_end", {
               required: "종료일을 입력하세요",
               validate: (v, all) =>
@@ -126,7 +130,7 @@ export function BacktestSessionFieldSet({
           />
         </span>
         {errors.period_end ? (
-          <p className="field-error" role="alert">
+          <p className="field-error" id="period_end-error" role="alert">
             {errors.period_end.message}
           </p>
         ) : null}

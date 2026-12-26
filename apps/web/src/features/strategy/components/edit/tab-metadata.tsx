@@ -80,9 +80,15 @@ export function TabMetadata({ strategy }: { strategy: StrategyResponse }) {
                   id="m-name"
                   type="text"
                   maxLength={120}
+                  aria-invalid={nameError ? true : undefined}
+                  aria-describedby={nameError ? "m-name-error" : undefined}
                   {...form.register("name")}
                 />
-                {nameError ? <span className="field-error">{nameError}</span> : null}
+                {nameError ? (
+                  <span className="field-error" id="m-name-error">
+                    {nameError}
+                  </span>
+                ) : null}
               </div>
               <div className="field span-2">
                 <label className="field-label" htmlFor="m-desc">
@@ -198,10 +204,14 @@ export function TabMetadata({ strategy }: { strategy: StrategyResponse }) {
                   min={1}
                   max={125}
                   step={1}
+                  aria-invalid={settingsErrors.leverage ? true : undefined}
+                  aria-describedby={settingsErrors.leverage ? "s-lev-error" : undefined}
                   {...settingsForm.register("leverage", { valueAsNumber: true })}
                 />
                 {settingsErrors.leverage?.message ? (
-                  <span className="field-error">{settingsErrors.leverage.message}</span>
+                  <span className="field-error" id="s-lev-error">
+                    {settingsErrors.leverage.message}
+                  </span>
                 ) : null}
                 <span className="field-hint">
                   거래소 마진 배수입니다. Bybit 은 최대 125배입니다.
@@ -227,10 +237,14 @@ export function TabMetadata({ strategy }: { strategy: StrategyResponse }) {
                   min={0.01}
                   max={100}
                   step="any"
+                  aria-invalid={settingsErrors.position_size_pct ? true : undefined}
+                  aria-describedby={settingsErrors.position_size_pct ? "s-size-error" : undefined}
                   {...settingsForm.register("position_size_pct", { valueAsNumber: true })}
                 />
                 {settingsErrors.position_size_pct?.message ? (
-                  <span className="field-error">{settingsErrors.position_size_pct.message}</span>
+                  <span className="field-error" id="s-size-error">
+                    {settingsErrors.position_size_pct.message}
+                  </span>
                 ) : null}
                 <span className="field-hint">
                   가용 잔고 대비 포지션 크기입니다. 100 이면 전액입니다.
@@ -246,6 +260,10 @@ export function TabMetadata({ strategy }: { strategy: StrategyResponse }) {
                   type="number"
                   min={0}
                   step="any"
+                  aria-invalid={settingsErrors.max_trigger_breach_pct ? true : undefined}
+                  aria-describedby={
+                    settingsErrors.max_trigger_breach_pct ? "s-trigger-breach-cap-error" : undefined
+                  }
                   {...settingsForm.register("max_trigger_breach_pct", {
                     // ★BL-570 — RHF 는 registration 시점에 **DOM 문자열이 아니라 defaultValue 를
                     //   그대로** setValueAs 에 넘긴다(`setFieldValue` → `getFieldValueAs`).
@@ -256,7 +274,7 @@ export function TabMetadata({ strategy }: { strategy: StrategyResponse }) {
                   })}
                 />
                 {settingsErrors.max_trigger_breach_pct?.message ? (
-                  <span className="field-error">
+                  <span className="field-error" id="s-trigger-breach-cap-error">
                     {settingsErrors.max_trigger_breach_pct.message}
                   </span>
                 ) : null}

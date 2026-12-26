@@ -147,3 +147,30 @@ describe("BL-570 검증 탈락이 침묵하지 않는다", () => {
     });
   });
 });
+
+describe("TabMetadata 필드 오류가 입력의 설명으로 연결된다", () => {
+  it.each([
+    ["이름", "", "변경사항 저장"],
+    ["레버리지 (1 ~ 125)", "", "설정 저장"],
+    ["포지션 크기 % (0 초과 100 이하)", "", "설정 저장"],
+    ["트리거 돌파 상한 (%)", "0", "설정 저장"],
+  ])("%s", async (label, invalidValue, submitLabel) => {
+    render(<TabMetadata strategy={strategy} />);
+    const input = screen.getByLabelText<HTMLInputElement>(label);
+    const validValue = input.value;
+    expect(input).not.toHaveAttribute("aria-invalid", "true");
+    expect(input).not.toHaveAttribute("aria-describedby");
+
+    fireEvent.change(input, { target: { value: invalidValue } });
+    fireEvent.click(screen.getByRole("button", { name: submitLabel }));
+
+    // 문구는 zod 기본 메시지라 고정하지 않는다. 화면에 그려진 그 문구가 설명인지만 본다.
+    await waitFor(() => expect(document.querySelector(".field-error")).not.toBeNull());
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(input).toHaveAccessibleDescription(document.querySelector(".field-error")!.textContent!);
+
+    fireEvent.change(input, { target: { value: validValue } });
+    await waitFor(() => expect(input).not.toHaveAttribute("aria-describedby"));
+    expect(input).not.toHaveAttribute("aria-invalid", "true");
+  });
+});

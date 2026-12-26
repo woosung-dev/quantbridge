@@ -658,3 +658,52 @@ describe("BacktestForm — [ADR-040] 브리핑 카드는 열어야 마운트된�
     expect(mockUseStrategyBrief).toHaveBeenCalled();
   });
 });
+
+describe("BacktestForm — 필드 오류가 입력의 설명으로 연결된다", () => {
+  // 실제로 오류가 날 수 있는 필드만 적는다. 옵션이 고정된 select 와 규칙이 없는 필드는 대상이 아니다.
+  it.each([
+    ["시작일", "", "시작일을 입력하세요"],
+    ["종료일", "2000-01-01", "종료일은 시작일 이후여야 합니다"],
+    ["초기 자본", "", "초기 자본을 입력하세요"],
+    ["테이커 수수료", "0.5", "0 ~ 0.01 (1%) 범위여야 합니다"],
+    ["슬리피지", "0.5", "0 ~ 0.01 (1%) 범위여야 합니다"],
+    ["레버리지 (배)", "200", "1 ~ 125 범위여야 합니다"],
+    ["값", "", "주문 크기 값을 입력하세요"],
+  ])("%s", async (label, invalidValue, message) => {
+    render(<BacktestForm />);
+    const input = screen.getByLabelText<HTMLInputElement>(label);
+    const validValue = input.value;
+    expect(input).not.toHaveAttribute("aria-invalid", "true");
+    expect(input).not.toHaveAttribute("aria-describedby");
+
+    await act(async () => {
+      fireEvent.change(input, { target: { value: invalidValue } });
+    });
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(input).toHaveAccessibleDescription(message);
+
+    await act(async () => {
+      fireEvent.change(input, { target: { value: validValue } });
+    });
+    expect(input).not.toHaveAttribute("aria-invalid", "true");
+    expect(input).not.toHaveAttribute("aria-describedby");
+  });
+
+  it("전략", async () => {
+    render(<BacktestForm />);
+    const select = screen.getByLabelText("전략");
+    expect(select).not.toHaveAttribute("aria-describedby");
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("backtest-submit"));
+    });
+    expect(select).toHaveAttribute("aria-invalid", "true");
+    expect(select).toHaveAccessibleDescription("전략을 선택하세요");
+
+    await act(async () => {
+      fireEvent.change(select, { target: { value: "abc" } });
+    });
+    expect(select).not.toHaveAttribute("aria-invalid", "true");
+    expect(select).not.toHaveAttribute("aria-describedby");
+  });
+});
