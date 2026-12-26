@@ -22,7 +22,7 @@ QuantBridge는 TradingView Pine Script 전략을 백테스트·데모·라이브
 | Styling         | **Tailwind CSS v4 + shadcn/ui v4**            | .ai/ spec 표준. @base-ui/react 기반                                                          |
 | State (Server)  | **React Query v5** (TanStack Query)           | Query Key Factory 패턴, 서버 상태 전담                                                       |
 | State (Client)  | **Zustand** (최소화)                          | 글로벌 UI 상태만 (sidebar, theme). 도메인 상태는 React Query                                 |
-| Form            | **react-hook-form + Zod v4**                  | 스키마 퍼스트 검증, `import from "zod/v4"`                                                   |
+| Form            | **react-hook-form + Zod v4**                  | 스키마 퍼스트 검증, `import * as z from "@/lib/zod"`                                         |
 | Auth            | ~~**Clerk**~~ → **Better Auth (자체 호스팅)** | ★2026-08-17 [ADR-034] 로 교체. proxy.ts 미들웨어는 유지, 클라이언트 훅은 `useAuthCtx()` 하나 |
 | Charts          | **TradingView Lightweight Charts v4**         | 트레이딩 차트 업계 표준                                                                      |
 | Editor          | **Monaco Editor**                             | Pine Script 편집기, 구문 강조                                                                |

@@ -1,7 +1,7 @@
 // Optimizer 도메인 Zod schemas (Sprint 55 schema_version=2 + Bayesian discriminated union).
 // BE Decimal → str 직렬화 (json_encoders={Decimal: str}) → FE `lib/decimal-string.ts` 의 decimalString 으로 변환.
 
-import { z } from "zod/v4";
+import * as z from "@/lib/zod";
 
 import { decimalString } from "@/lib/decimal-string";
 

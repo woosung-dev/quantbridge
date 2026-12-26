@@ -1,7 +1,7 @@
 // Sprint 26 — Live Signal Auto-Trading 스키마.
-// Zod v4 (`zod/v4`) — Decimal 필드는 string 직렬화 (backend Decimal → JSON string).
+// Zod v4 — Decimal 필드는 string 직렬화 (backend Decimal → JSON string).
 
-import { z } from "zod/v4";
+import * as z from "@/lib/zod";
 
 // ── Enum schemas ────────────────────────────────────────────────────────
 

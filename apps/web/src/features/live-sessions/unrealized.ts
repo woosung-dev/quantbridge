@@ -2,7 +2,7 @@
 import { useMemo } from "react";
 import { useQueries, type UseQueryResult } from "@tanstack/react-query";
 import { useShallow } from "zustand/shallow";
-import { z } from "zod/v4";
+import * as z from "@/lib/zod";
 
 import { toBybitTickerSymbol } from "@/features/realtime/symbols";
 import { useRealtimeStore, type TickerEntry } from "@/features/realtime/store";

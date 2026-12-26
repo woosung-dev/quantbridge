@@ -1,7 +1,7 @@
 // H2 Sprint 11 Phase D: Onboarding 진행도 persist 스키마.
 // zustand persist middleware 의 rehydrate 단계에서 이 스키마로 runtime 검증.
 
-import { z } from "zod/v4";
+import * as z from "@/lib/zod";
 
 import { ONBOARDING_VERSION } from "./types";
 
