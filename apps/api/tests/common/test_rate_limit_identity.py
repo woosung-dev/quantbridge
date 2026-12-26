@@ -79,8 +79,7 @@ def _stub_subject(
     """Bearer 토큰 → 검증된 claims 사상을 심는다. JWT 검증 자체는 realtime/auth 테스트가 잰다.
 
     ★미들웨어가 부르는 것은 `verified_claims_or_none` 이다([BL-784] — 면제 판정에 `email`
-    claim 이 필요해서 payload 를 통째로 받는다). `verified_subject_or_none` 을 stub 하면
-    미들웨어를 **하나도 안 지난다.**
+    claim 이 필요해서 payload 를 통째로 받는다).
     """
 
     def _fake(request: object) -> dict[str, object] | None:
@@ -188,39 +187,38 @@ def test_claims_without_sub_fall_back_to_ip_bucket(
 # ─────────────────────────────────────────────────────
 
 
-def test_verified_subject_extracts_sub_from_verified_payload(
+def test_verified_claims_returns_payload_and_none_on_failure(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """★위 세 테스트는 `verified_subject_or_none` 을 **stub** 한다 — 그것만 두면
-    이 함수를 `return None` 으로 만드는 변이가 **전건 초록**이다(2026-08-16 실측).
-    여기서는 검증기(`_decode`)만 대신하고 **`sub` 추출과 실패 처리는 실물**을 태운다.
+    """★위 ① 테스트들은 `verified_claims_or_none` 을 **stub** 한다 — 그것만 두면
+    이 함수를 `return None` 으로 만드는 변이가 **전건 초록**이다.
+    여기서는 검증기(`_decode`)만 대신하고 **payload 전달과 실패 처리는 실물**을 태운다.
+    `sub` 추출은 미들웨어가 하므로 ① 이 잰다.
     """
     from src.realtime import auth as ra
 
-    # ★kid 게이트를 통과시킨다 — 이 테스트가 재는 것은 `sub` 추출이지 kid 캐시가 아니다.
+    # ★kid 게이트를 통과시킨다 — 이 테스트가 재는 것은 payload 전달이지 kid 캐시가 아니다.
     monkeypatch.setattr(ra, "_unverified_kid", lambda _t: "kid-test")
     monkeypatch.setattr(ra, "_KNOWN_KIDS", {"kid-test"})
     monkeypatch.setattr(ra, "_decode", lambda _t: {"sub": "sub-real", "exp": 1})
     req = _MockRequest("1.2.3.4", {"authorization": "Bearer whatever"})
-    assert ra.verified_subject_or_none(req) == "sub-real"  # type: ignore[arg-type]
+    claims = ra.verified_claims_or_none(req)  # type: ignore[arg-type]
+    assert claims is not None
+    assert claims["sub"] == "sub-real"
 
-    # ★음성 ⑴ — payload 에 sub 가 없으면 None (키가 "user:None" 이 되면 전원 한 버킷이다).
-    monkeypatch.setattr(ra, "_decode", lambda _t: {"exp": 1})
-    assert ra.verified_subject_or_none(req) is None  # type: ignore[arg-type]
-
-    # ★음성 ⑵ — 검증 실패는 예외가 아니라 None 으로 나온다(문을 안 지킨다).
+    # ★음성 ⑴ — 검증 실패는 예외가 아니라 None 으로 나온다(문을 안 지킨다).
     def _boom(_t: str) -> dict[str, object]:
         raise ValueError("bad signature")
 
     monkeypatch.setattr(ra, "_decode", _boom)
-    assert ra.verified_subject_or_none(req) is None  # type: ignore[arg-type]
+    assert ra.verified_claims_or_none(req) is None  # type: ignore[arg-type]
 
-    # ★음성 ⑶ — Authorization 헤더가 없으면 검증기를 아예 안 부른다.
+    # ★음성 ⑵ — Authorization 헤더가 없으면 검증기를 아예 안 부른다.
     def _must_not_run(_t: str) -> dict[str, object]:
         raise AssertionError("헤더가 없는데 검증기가 불렸다")
 
     monkeypatch.setattr(ra, "_decode", _must_not_run)
-    assert ra.verified_subject_or_none(_MockRequest("1.2.3.4", {})) is None  # type: ignore[arg-type]
+    assert ra.verified_claims_or_none(_MockRequest("1.2.3.4", {})) is None  # type: ignore[arg-type]
 
 
 # ─────────────────────────────────────────────────────
@@ -282,7 +280,7 @@ def test_identity_extraction_never_fetches_jwks(monkeypatch: pytest.MonkeyPatch)
 
     class _Boom:
         def get_signing_key_from_jwt(self, _token: str) -> object:
-            # ★raise 로 잡으면 안 된다 — `verified_subject_or_none` 의 `except Exception` 이
+            # ★raise 로 잡으면 안 된다 — `verified_claims_or_none` 의 `except Exception` 이
             #   `AssertionError` 까지 삼켜서 **양성 대조가 조용히 죽는다**(초판이 그랬다).
             #   호출 사실만 기록하고 정상 실패로 흘린다.
             fetched.append("fetch")
@@ -297,13 +295,13 @@ def test_identity_extraction_never_fetches_jwks(monkeypatch: pytest.MonkeyPatch)
 
     req = _MockRequest("1.2.3.4", {"authorization": f"Bearer {_tok('UNKNOWN')}"})
     for _ in range(10):
-        assert ra.verified_subject_or_none(req) is None  # type: ignore[arg-type]
+        assert ra.verified_claims_or_none(req) is None  # type: ignore[arg-type]
     assert fetched == [], f"미상 kid 가 JWKS 를 {len(fetched)}회 가져왔다"
 
     # ★양성 대조 — kid 가 알려지면 실제로 검증기를 탄다. 이 단언이 없으면 위 0회는
     #   「그냥 아무것도 안 한다」와 구분되지 않는다.
     ra._KNOWN_KIDS.add("UNKNOWN")
-    assert ra.verified_subject_or_none(req) is None  # type: ignore[arg-type]
+    assert ra.verified_claims_or_none(req) is None  # type: ignore[arg-type]
     assert fetched == ["fetch"], "kid 가 알려졌는데도 검증기를 안 탔다 — 위 0회가 무증거다"
 
 
