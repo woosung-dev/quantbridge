@@ -1,4 +1,5 @@
 """Pine Script 파싱 결과 타입 정의."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -7,15 +8,6 @@ from typing import Literal
 import pandas as pd
 
 from src.strategy.pine.errors import PineError
-
-
-@dataclass(frozen=True)
-class SourceSpan:
-    """소스 코드 내 위치 정보."""
-
-    line: int
-    column: int
-    length: int
 
 
 @dataclass

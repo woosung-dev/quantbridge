@@ -43,7 +43,7 @@ from __future__ import annotations
 
 import random
 from dataclasses import dataclass
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from typing import Any, Final, Literal, cast
 
 import pandas as pd
@@ -51,9 +51,12 @@ import pandas as pd
 from src.backtest.engine import run_backtest
 from src.backtest.engine.types import BacktestConfig, BacktestMetrics
 from src.optimizer.engine._common import (
+    _SUPPORTED_OBJECTIVE_METRICS,
     _objective_from_metrics,
     _pick_best_iteration_idx,
+    _update_best_so_far,
     build_cell_config,
+    reject_non_ordinal_categorical,
     reject_undeclared_inputs,
 )
 from src.optimizer.exceptions import (
@@ -83,11 +86,6 @@ _TOURNAMENT_SIZE: Final[int] = 3
 
 # Sprint 56 — gaussian mutation sigma fraction = (max - min) * 본 값. 표준 GA 권고 = 0.1.
 _MUTATION_SIGMA_FRACTION: Final[Decimal] = Decimal("0.1")
-
-# Sprint 54 MVP mirror — BacktestMetrics 화이트리스트 (BL-236 Sprint 57+ 자유화).
-_SUPPORTED_OBJECTIVE_METRICS: Final[frozenset[str]] = frozenset(
-    {"sharpe_ratio", "total_return", "max_drawdown"}
-)
 
 
 @dataclass(frozen=True, slots=True)
@@ -167,22 +165,7 @@ def _validate_genetic_search_pre(pine_source: str, param_space: ParamSpace) -> N
         # (['ema','sma'])은 _sample_individual/_gaussian_mutation 의 Decimal(str(...)) 에서
         # InvalidOperation 크래시. 숫자(ordinal) 값만 허용 — string-label sweep 은 BL-364 (feature).
         if isinstance(field, CategoricalField):
-            for value in field.values:
-                try:
-                    parsed_value = Decimal(value)
-                except InvalidOperation, TypeError, ValueError:
-                    raise ValueError(
-                        f"Genetic CategoricalField (var_name={var_name!r}) values must be "
-                        f"numeric (ordinal). Got non-numeric {value!r}. "
-                        f"String-label sweep 미지원 (BL-364)."
-                    ) from None
-                # codex P2: Decimal('NaN'/'Infinity') 은 parse 통과하나 후속 int(...) 런타임
-                # 크래시(500). finite 검사로 validation 단계에서 명확히 거부.
-                if not parsed_value.is_finite():
-                    raise ValueError(
-                        f"Genetic CategoricalField (var_name={var_name!r}) values must be "
-                        f"finite numeric (ordinal). Got {value!r}."
-                    )
+            reject_non_ordinal_categorical(var_name, field.values, label="Genetic")
 
 
 # === Sampling + Selection + Crossover + Mutation ===
@@ -338,25 +321,6 @@ def _gaussian_mutation(
                 var_name=var_name, kind=type(field).__name__
             )
     return out
-
-
-# === Best tracking (genetic-specific cumulative) ===
-
-
-def _update_best_so_far(
-    current_best: Decimal | None,
-    new_value: Decimal | None,
-    *,
-    direction: str,
-) -> Decimal | None:
-    """cumulative best_so_far 갱신 (direction 적용). degenerate (None) → 무시."""
-    if new_value is None:
-        return current_best
-    if current_best is None:
-        return new_value
-    if direction == "maximize":
-        return max(current_best, new_value)
-    return min(current_best, new_value)
 
 
 # === Next-generation builder ===

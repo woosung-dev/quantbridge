@@ -267,30 +267,13 @@ class ParityRepository:
         scope_strategy_ids = [scope.strategy_id for scope in scopes]
         scoped_linked_order_predicates: list[Any] = []
         for scope in scopes:
-            linked_order_scope = [
-                cast(Any, Order.strategy_id) == scope.strategy_id,
-                cast(Any, Order.exchange_account_id) == scope.exchange_account_id,
-                cast(Any, Order.symbol) == scope.symbol,
-                cast(Any, Order.state) == OrderState.filled,
-                cast(Any, Order.filled_at) >= scope.started_at,
-            ]
-            if scope.ended_at is not None:
-                linked_order_scope.append(cast(Any, Order.filled_at) < scope.ended_at)
             scoped_linked_order_predicates.append(
-                select(cast(Any, Order.id))
-                .where(cast(Any, Order.exchange_account_id) == ExchangeExit.exchange_account_id)
-                .where(sa_cast(cast(Any, Order.id), String) == ExchangeExit.order_link_id)
-                .where(and_(*linked_order_scope))
-                .exists()
+                _linked_order_exists(and_(*_filled_order_in_scope(scope)))
             )
         has_scoped_linked_order = or_(*scoped_linked_order_predicates)
-        has_confirmed_close_order = (
-            select(cast(Any, Order.id))
-            .where(cast(Any, Order.exchange_account_id) == ExchangeExit.exchange_account_id)
-            .where(sa_cast(cast(Any, Order.id), String) == ExchangeExit.order_link_id)
-            .where(col(Order.realized_pnl_synced_at).is_not(None))
-            .where(cast(Any, Order.reduce_only).is_(True))
-            .exists()
+        has_confirmed_close_order = _linked_order_exists(
+            col(Order.realized_pnl_synced_at).is_not(None),
+            cast(Any, Order.reduce_only).is_(True),
         )
         scoped_exits = (
             select(
@@ -359,33 +342,17 @@ class ParityRepository:
         inferred_attribution_scope_predicates: list[Any] = []
         confirmed_close_scope_predicates: list[Any] = []
         for scope in scopes:
-            linked_order_scope = [
-                cast(Any, Order.strategy_id) == scope.strategy_id,
-                cast(Any, Order.exchange_account_id) == scope.exchange_account_id,
-                cast(Any, Order.symbol) == scope.symbol,
-                cast(Any, Order.state) == OrderState.filled,
-                cast(Any, Order.filled_at) >= scope.started_at,
-            ]
             ledger_base_scope = [
                 cast(Any, ExchangeExit.exchange_account_id) == scope.exchange_account_id,
                 cast(Any, ExchangeExit.symbol) == to_bybit_raw_symbol(scope.symbol),
                 cast(Any, ExchangeExit.exchange_created_at) >= scope.started_at,
-            ]
-            confirmed_close_scope = [
-                cast(Any, Order.strategy_id) == scope.strategy_id,
-                cast(Any, Order.exchange_account_id) == scope.exchange_account_id,
-                cast(Any, Order.symbol) == scope.symbol,
-                cast(Any, Order.state) == OrderState.filled,
-                cast(Any, Order.filled_at) >= scope.started_at,
             ]
             if scope.ended_at is not None:
                 # 거래소 청산 시계와 우리 주문의 filled_at 시계는 다르므로 이 경계는 근사다.
                 ledger_base_scope.append(
                     cast(Any, ExchangeExit.exchange_created_at) < scope.ended_at
                 )
-                linked_order_scope.append(cast(Any, Order.filled_at) < scope.ended_at)
-                confirmed_close_scope.append(cast(Any, Order.filled_at) < scope.ended_at)
-            confirmed_close_scope_predicates.append(and_(*confirmed_close_scope))
+            confirmed_close_scope_predicates.append(and_(*_filled_order_in_scope(scope)))
             inferred_attribution_scope_predicates.append(
                 and_(
                     *ledger_base_scope,
@@ -394,13 +361,7 @@ class ParityRepository:
                 )
             )
 
-            has_scoped_linked_order = (
-                select(cast(Any, Order.id))
-                .where(cast(Any, Order.exchange_account_id) == ExchangeExit.exchange_account_id)
-                .where(sa_cast(cast(Any, Order.id), String) == ExchangeExit.order_link_id)
-                .where(and_(*linked_order_scope))
-                .exists()
-            )
+            has_scoped_linked_order = _linked_order_exists(and_(*_filled_order_in_scope(scope)))
             # "같은 계정·심볼에 서로 다른 전략의 활성 세션이 공존할 수 있으므로 검정력이 없다."
             # `exit_attribution.py`의 봉인대로 inferred는 리스크 게이트 입력으로 쓰지 않는다.
             ledger_scope_predicates.append(
@@ -416,14 +377,10 @@ class ParityRepository:
                 )
             )
 
-        has_confirmed_close_order = (
-            select(cast(Any, Order.id))
-            .where(cast(Any, Order.exchange_account_id) == ExchangeExit.exchange_account_id)
-            .where(sa_cast(cast(Any, Order.id), String) == ExchangeExit.order_link_id)
-            .where(col(Order.realized_pnl_synced_at).is_not(None))
-            .where(cast(Any, Order.reduce_only).is_(True))
-            .where(or_(*confirmed_close_scope_predicates))
-            .exists()
+        has_confirmed_close_order = _linked_order_exists(
+            col(Order.realized_pnl_synced_at).is_not(None),
+            cast(Any, Order.reduce_only).is_(True),
+            or_(*confirmed_close_scope_predicates),
         )
         scoped_exits = (
             select(
@@ -473,6 +430,35 @@ class ParityRepository:
             ledger_only_net=Decimal(str(net)),
             inferred_attribution_count=int(inferred),
         )
+
+
+def _filled_order_in_scope(scope: SessionScope) -> list[Any]:
+    """원장 진단이 우리 주문을 스코프에 넣는 술어다. 자리마다 새로 호출한다(바인드 비공유).
+
+    `_session_scope_where` 와 다르다 — code_v1 도 `session_id` 귀속 없이 시간창으로만 자르고
+    부분 체결 종결은 뺀다.
+    """
+    predicates: list[Any] = [
+        cast(Any, Order.strategy_id) == scope.strategy_id,
+        cast(Any, Order.exchange_account_id) == scope.exchange_account_id,
+        cast(Any, Order.symbol) == scope.symbol,
+        cast(Any, Order.state) == OrderState.filled,
+        cast(Any, Order.filled_at) >= scope.started_at,
+    ]
+    if scope.ended_at is not None:
+        predicates.append(cast(Any, Order.filled_at) < scope.ended_at)
+    return predicates
+
+
+def _linked_order_exists(*extra_predicates: Any) -> Any:
+    """원장 행의 `order_link_id` 가 가리키는 같은 계정의 우리 주문이 있는지 묻는 EXISTS 다."""
+    return (
+        select(cast(Any, Order.id))
+        .where(cast(Any, Order.exchange_account_id) == ExchangeExit.exchange_account_id)
+        .where(sa_cast(cast(Any, Order.id), String) == ExchangeExit.order_link_id)
+        .where(*extra_predicates)
+        .exists()
+    )
 
 
 def _empty_buckets() -> ParityBuckets:

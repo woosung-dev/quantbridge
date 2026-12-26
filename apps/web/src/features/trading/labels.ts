@@ -1,5 +1,5 @@
-// 트레이딩 도메인 화면 표기 SSOT — 주문 상태·주문 방향·포지션 방향·실행 경로·표 헤더.
-// 프로토타입 원장은 screen-11-orders.html(주문) 과 screen-01-trading-cockpit.html(포지션) 이다.
+// 트레이딩 도메인 화면 표기 SSOT — 주문 상태·주문 방향·실행 경로 안내·표 헤더.
+// 프로토타입 원장은 screen-11-orders.html(주문) 과 screen-01-trading-cockpit.html(실행 경로·킬 스위치) 이다.
 
 import type { StatusLabelWithIcon } from "@/lib/labels";
 import type { Order } from "./schemas";
@@ -52,23 +52,11 @@ export const ORDER_TRIGGER_DIRECTION_LABEL: Partial<Record<number, string>> = {
   2: "가격 하락 시",
 };
 
-/** 포지션 방향. screen-01-trading-cockpit.html:1238 · screen-04-trade-detail.html:1265 */
-export type PositionSide = "long" | "short";
-export const POSITION_SIDE_LABEL: Record<PositionSide, string> = {
-  long: "롱",
-  short: "숏",
-};
-
 /**
  * 실행 경로 3단. 서로 직교하는 축이므로 하나로 합치지 않는다.
  * mock = 로컬 목 어댑터 / demo = Bybit 데모 계정 / live = 실자금.
  */
 export type ExecutionMode = "mock" | "demo" | "live";
-export const EXECUTION_MODE_LABEL: Record<ExecutionMode, string> = {
-  mock: "모의",
-  demo: "데모",
-  live: "라이브",
-};
 /** screen-11-orders.html:1404 title · screen-01-trading-cockpit.html:1553 · screen-16-pricing.html:1487 */
 export const EXECUTION_MODE_HINT: Record<ExecutionMode, string> = {
   mock: "거래소를 붙이지 않고 로컬 목 어댑터로 실행한 주문입니다. 실제 거래소에는 나가지 않았습니다.",

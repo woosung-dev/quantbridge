@@ -1,16 +1,11 @@
-// Sprint FE-01: Pine 식별자 자연어 해설 테이블 + 에러/경고 조치 lookup.
+// Sprint FE-01: Pine 식별자 자연어 해설 테이블.
 // 하드코딩, LLM 호출 없음, 오프라인 결정적.
-
-import type { ParseError } from "@/features/strategy/schemas";
 
 export type PineFunctionDescription = {
   summary: string;
   purpose: string;
   example?: string;
 };
-
-export type ErrorAdvice = { what: string; action: string };
-export type WarningAdvice = { what: string; action: string };
 
 export const PINE_FUNCTION_LEXICON: Record<string, PineFunctionDescription> = {
   "ta.sma": {
@@ -184,73 +179,3 @@ export const PINE_FUNCTION_LEXICON: Record<string, PineFunctionDescription> = {
     example: 'alert("cross", alert.freq_once_per_bar)',
   },
 };
-
-const ERROR_ADVICE_TABLE: Record<string, ErrorAdvice> = {
-  function: {
-    what: "지원하지 않는 함수가 호출되었습니다.",
-    action: "Pine v5 지원 함수 목록으로 교체하거나, 간이 구현으로 대체해보세요.",
-  },
-  syntax: {
-    what: "구문 오류가 발견되었습니다.",
-    action: "해당 라인의 괄호 균형과 연산자 위치를 확인하세요.",
-  },
-  type: {
-    what: "타입이 일치하지 않습니다 (예: int ↔ float, series ↔ simple).",
-    action: "인자의 타입을 맞추거나 `float()` 같은 명시적 캐스트를 추가하세요.",
-  },
-  v4_migration: {
-    what: "v4 문법을 v5가 지원하지 않습니다.",
-    action: "함수 앞에 `ta.` 또는 `math.` prefix를 붙여보세요. (예: `rsi` → `ta.rsi`)",
-  },
-  PineLexError: {
-    what: "토크나이저가 문자 시퀀스를 해석하지 못했습니다.",
-    action: "해당 라인의 특수 문자나 인용부호를 확인하세요.",
-  },
-  PineParseError: {
-    what: "파서가 문법 구조를 인식하지 못했습니다.",
-    action: "이전 라인의 `=>`, `:=` 같은 키워드 누락 여부를 점검하세요.",
-  },
-  PineRuntimeError: {
-    what: "실행 중 오류가 발생했습니다.",
-    action: "변수 정의 순서와 `na` 처리를 확인하세요.",
-  },
-  PineUnsupportedError: {
-    what: "이 버전에서 지원하지 않는 기능입니다.",
-    action: "해당 함수/객체를 지원되는 대체 구현으로 교체하세요.",
-  },
-};
-
-export function describeFunction(name: string): PineFunctionDescription {
-  const hit = PINE_FUNCTION_LEXICON[name];
-  if (hit) return hit;
-  return {
-    summary: name,
-    purpose: "해설이 등록되지 않은 식별자입니다. Pine 공식 문서를 확인하세요.",
-  };
-}
-
-export function adviseError(error: ParseError): ErrorAdvice {
-  const known = ERROR_ADVICE_TABLE[error.code];
-  if (known) return known;
-  return {
-    what: "알 수 없는 오류가 발생했습니다.",
-    action:
-      error.line != null
-        ? `라인 ${error.line} 주변을 수동으로 점검해주세요.`
-        : "에러 메시지 내용을 기반으로 수동 점검이 필요합니다.",
-  };
-}
-
-export function adviseWarning(message: string): WarningAdvice {
-  if (message.includes("duplicate strategy.exit")) {
-    return {
-      what: "같은 전략에 strategy.exit 콜이 여러 번 선언되어 있습니다.",
-      action:
-        "마지막 호출만 반영됩니다. stop/limit을 중첩 설정하려 했다면 하나의 strategy.exit 호출로 합치세요.",
-    };
-  }
-  return {
-    what: "주의가 필요한 패턴이 감지되었습니다.",
-    action: "메시지 내용을 확인하고 의도된 동작인지 점검하세요.",
-  };
-}
