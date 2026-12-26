@@ -394,7 +394,6 @@ def _build_session_service(session: AsyncSession) -> Any:
             account_service=account_service,
             bybit_futures_provider=get_bybit_futures_provider(),
         ),
-        user_repo=UserRepository(session),
     )
 
 
@@ -437,9 +436,9 @@ async def _cmd_stop(session_id: UUID) -> None:
             sess = await _load_session(session, session_id)
             from src.trading.services.live_session_service import LiveSignalSessionService
 
-            # `balance_service` / `exclusivity_service` / `user_repo` 는 **등록 경로
-            # 전용**이다(equity baseline · 계정 배타성 · 데모 안정일수 검증).
-            # `deactivate` 는 셋 다 건드리지 않으므로 여기서는 넘기지 않는다 — 조립을
+            # `balance_service` / `exclusivity_service` 는 **등록 경로
+            # 전용**이다(equity baseline · 계정 배타성 검증).
+            # `deactivate` 는 둘 다 건드리지 않으므로 여기서는 넘기지 않는다 — 조립을
             # 위해 안 쓰는 의존성을 억지로 만들지 않는다.
             # ★[BL-634] 가 `exclusivity_service` 를 **필수 인자**로 만들었을 때 이 자리를
             #   빠뜨려 `stop` 이 즉시 `TypeError` 로 죽었다. mypy 는 `src/` 만 보고

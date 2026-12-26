@@ -236,7 +236,6 @@ async def get_live_signal_session_service(
             account_service=account_service,
             bybit_futures_provider=bybit_futures_provider,
         ),
-        user_repo=UserRepository(session),
     )
 
 

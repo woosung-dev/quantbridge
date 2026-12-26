@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import select
@@ -31,11 +30,6 @@ class UserRepository:
         """존재하는 활성 사용자만 True로 반환한다."""
         user = await self.find_by_id(user_id)
         return user is not None and user.is_active
-
-    async def get_created_at(self, user_id: UUID) -> datetime | None:
-        """readiness gate 용 — user.created_at 조회 (없으면 None)."""
-        user = await self.find_by_id(user_id)
-        return user.created_at if user is not None else None
 
     async def insert_if_absent(
         self,
