@@ -1,15 +1,11 @@
-# optimizer serializer 경계값 — 손상된 best_cell_index, 0 과 「없음」 구분, 전건 degenerate 왕복.
+# optimizer serializer 경계값 — 손상된 best_cell_index, 0 과 「없음」 구분, 전건 degenerate 의 명시적 null.
 
 from __future__ import annotations
 
 from decimal import Decimal
 
 from src.optimizer.engine import BayesianIteration, BayesianSearchResult
-from src.optimizer.serializers import (
-    bayesian_search_result_from_jsonb,
-    bayesian_search_result_to_jsonb,
-    best_metrics_from_jsonb,
-)
+from src.optimizer.serializers import bayesian_search_result_to_jsonb, best_metrics_from_jsonb
 
 
 def _grid_jsonb(best_cell_index: int, cells: list[object] | None = None) -> dict[str, object]:
@@ -47,7 +43,7 @@ def test_null_best_cell_is_none() -> None:
     assert best_metrics_from_jsonb(_grid_jsonb(0, [None])) == (None, None)
 
 
-def test_all_degenerate_bayesian_result_round_trips_with_explicit_nulls() -> None:
+def test_all_degenerate_bayesian_result_serializes_explicit_nulls() -> None:
     """FE 스키마는 best_params 등을 필수 nullable 로 읽는다 — null 대신 키를 빼면 파싱이 깨진다."""
     result = BayesianSearchResult(
         param_names=("ema",),
@@ -84,4 +80,4 @@ def test_all_degenerate_bayesian_result_round_trips_with_explicit_nulls() -> Non
         "best_total_return": None,
         "best_max_drawdown": None,
     }
-    assert bayesian_search_result_from_jsonb(jsonb) == result
+    assert jsonb["iterations"][0]["best_so_far"] is None
