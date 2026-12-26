@@ -153,6 +153,8 @@ describe("TradeDetailTable — 4상태", () => {
     expect(closeBtn).toHaveAttribute("aria-expanded", "true");
     const expanded = screen.getByTestId("trade-detail-expanded");
     expect(expanded).toHaveAccessibleName("거래 #2 상세 정보");
+    // 사용자가 직접 연 내용이다. 안의 차트가 늦게 채워져도 live region 으로 읽히지 않는다.
+    expect(expanded.closest("[aria-live]")).toBeNull();
     expect(within(expanded).getByText("진입 정보")).toBeInTheDocument();
     expect(within(expanded).getByText("청산 정보")).toBeInTheDocument();
     expect(within(expanded).getByText("성과")).toBeInTheDocument();

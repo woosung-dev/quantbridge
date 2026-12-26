@@ -397,7 +397,7 @@ export function TradeDetailTable({
                     </td>
                   </tr>,
                   isExpanded ? (
-                    <tr key={`detail-${t.trade_index}`} aria-live="polite">
+                    <tr key={`detail-${t.trade_index}`}>
                       <td className="trade-detail-cell" colSpan={COL_COUNT}>
                         <ExpandedDetail backtestId={backtestId} trade={t} pnlView={view} />
                       </td>
