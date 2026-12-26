@@ -583,6 +583,7 @@ class TestSerializerToJsonb:
         # top-level kind echo (FE z.discriminatedUnion 의무).
         assert jsonb["kind"] == "bayesian"
         assert jsonb["schema_version"] == 2
+        assert jsonb["bayesian_acquisition"] == "EI"
 
 
 # === Sprint 57 BL-234 — normal prior + one_hot transform ===
