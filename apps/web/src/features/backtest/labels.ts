@@ -105,13 +105,14 @@ export const BACKTEST_LIST_HEADER = {
 /**
  * 정렬 button 의 접근성 이름. 시각 텍스트가 축약형인 열만 갖는다.
  * screen-03-backtests-list.html:1296 / :1302 / :1308 / :1314 / :1321
+ * startedAt 만 원문의 「현재 내림차순으로 …」를 뺀다. 방향은 눌러서 바뀌므로 th 의 aria-sort 가 말한다.
  */
 export const BACKTEST_LIST_SORT_LABEL = {
   totalReturn: "수익률 기준 정렬",
   maxDrawdown: "최대 낙폭 기준 정렬",
   sharpeRatio: "샤프 지수 기준 정렬",
   numTrades: "완료 거래 기준 정렬",
-  startedAt: "실행 시각 기준 정렬, 현재 내림차순으로 최근 실행이 위에 옵니다",
+  startedAt: "실행 시각 기준 정렬",
 } as const;
 
 /** 신규 실행 화면명. 진입 버튼 라벨이 정본이고 h1 만 동사형을 유지한다. */

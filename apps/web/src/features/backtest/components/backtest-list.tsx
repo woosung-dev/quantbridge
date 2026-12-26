@@ -10,7 +10,9 @@ import { useMemo } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   AlertTriangleIcon,
+  ArrowDownIcon,
   ArrowDownUpIcon,
+  ArrowUpIcon,
   CheckIcon,
   InboxIcon,
   PlusIcon,
@@ -487,6 +489,7 @@ function SortHeader({
   onClick: (orderBy: BacktestOrderBy) => void;
 }) {
   const active = orderBy === activeOrderBy;
+  const SortIcon = active ? (order === "asc" ? ArrowUpIcon : ArrowDownIcon) : ArrowDownUpIcon;
   return (
     <th
       scope="col"
@@ -500,7 +503,7 @@ function SortHeader({
         onClick={() => onClick(orderBy)}
       >
         {label}
-        <ArrowDownUpIcon aria-hidden="true" />
+        <SortIcon aria-hidden="true" />
       </button>
     </th>
   );

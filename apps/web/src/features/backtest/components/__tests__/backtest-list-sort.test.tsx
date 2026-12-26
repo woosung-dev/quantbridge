@@ -88,4 +88,29 @@ describe("BacktestList 서버 정렬", () => {
     fireEvent.click(screen.getByRole("button", { name: "수익률 기준 정렬" }));
     expect(replace).toHaveBeenLastCalledWith("/backtests?order_by=total_return&order=asc");
   });
+
+  it.each([
+    ["desc", ".lucide-arrow-down"],
+    ["asc", ".lucide-arrow-up"],
+  ])("%s 정렬은 정렬 중인 열에만 그 방향의 화살표를 그린다", (order, arrow) => {
+    queryString = `order_by=total_return&order=${order}`;
+    renderList();
+
+    const active = screen.getByRole("columnheader", { name: /수익률/ });
+    expect(active.querySelectorAll("svg")).toHaveLength(1);
+    expect(active.querySelector(arrow)).not.toBeNull();
+
+    const inactive = screen.getByRole("columnheader", { name: /실행 시각/ });
+    expect(inactive.querySelectorAll("svg")).toHaveLength(1);
+    expect(inactive.querySelector(".lucide-arrow-down-up")).not.toBeNull();
+  });
+
+  it.each(["order_by=created_at&order=asc", "order_by=total_return&order=desc"])(
+    "실행 시각 정렬 버튼 이름은 현재 방향을 말하지 않는다 (%s)",
+    (query) => {
+      queryString = query;
+      renderList();
+      expect(screen.getByRole("button", { name: "실행 시각 기준 정렬" })).toBeInTheDocument();
+    },
+  );
 });
