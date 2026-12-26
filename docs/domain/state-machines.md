@@ -169,7 +169,7 @@ stateDiagram-v2
   (청산이 `close_service` 에서 422 `read_only_key`). `read_only is True` 만 막는다 — `None` 은
   「모른다」(구 계정)이고 잠그면 기존 사용자가 전부 막힌다.
 - ★**계정 배타성** (`account_not_exclusive`, 409) · **중복 세션**(`session_already_active`, 409) ·
-  잔고 기준선 실패 · 데모 안정화 기간(`DemoAccountNotYetStable`) · `provider_error` fail-closed(502).
+  잔고 기준선 실패 · `provider_error` fail-closed(502).
 
 **종료 사유 — 정본은 `trading/models.py:SessionDeactivationReason` 이고 값 집합은 원장 CHECK
 (`ck_live_signal_sessions_deactivated_reason`)가 못박는다([BL-571]).** 사유를 추가하려면

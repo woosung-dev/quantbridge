@@ -169,22 +169,6 @@ def parse_tv_logs(logs: list[str] | str, timeframe: str) -> TVLogDataset:
     return TVLogDataset(ohlcv, diagnostics, events, metadata)
 
 
-def load_tv_logs(
-    path: Path,
-    timeframe: str,
-    *,
-    probe_path: Path | None = None,
-    original_source_path: Path | None = None,
-) -> TVLogDataset:
-    raw = path.read_bytes()
-    dataset = parse_tv_logs(raw.decode(), timeframe)
-    dataset.metadata["raw_logs_sha256"] = hashlib.sha256(raw).hexdigest()
-    for label, source in (("probe", probe_path), ("original_source", original_source_path)):
-        if source is not None:
-            dataset.metadata[f"{label}_sha256"] = hashlib.sha256(source.read_bytes()).hexdigest()
-    return dataset
-
-
 def export_tv_logs(
     dataset: TVLogDataset,
     output_dir: Path,
