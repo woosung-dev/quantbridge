@@ -12,20 +12,7 @@ import {
   CodeExecutionPolicySchema,
   ResearchExecutionSchema,
 } from "@/features/strategy/research-contract";
-
-// --- Decimal 문자열 → finite number 변환 ----------------------------------
-
-export const decimalString = z.string().transform((s, ctx) => {
-  const n = Number.parseFloat(s);
-  if (!Number.isFinite(n)) {
-    ctx.addIssue({
-      code: "custom",
-      message: `non-finite decimal string: ${s}`,
-    });
-    return z.NEVER;
-  }
-  return n;
-});
+import { decimalString } from "@/lib/decimal-string";
 
 // --- Enums ---------------------------------------------------------------
 
