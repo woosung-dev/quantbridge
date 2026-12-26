@@ -1,4 +1,4 @@
-"""Optimizer JSONB 직렬화 helpers — GridSearchResult / BayesianSearchResult ↔ JSONB dict.
+"""Optimizer JSONB 직렬화 helpers — GridSearchResult / BayesianSearchResult → JSONB dict.
 
 Decimal → str, None 보존, row-major iterations / cells 보존. stress_test/serializers.py mirror.
 
@@ -17,7 +17,6 @@ from src.optimizer.engine import (
     BayesianSearchResult,
     GeneticIndividual,
     GeneticSearchResult,
-    GridSearchCell,
     GridSearchResult,
 )
 from src.optimizer.engine.select import OptimizerResult
@@ -123,19 +122,6 @@ def _iteration_common_to_jsonb(it: BayesianIteration | GeneticIndividual) -> dic
     }
 
 
-def _iteration_common_from_jsonb(it: dict[str, Any]) -> dict[str, Any]:
-    """iteration 공통 5키 역직렬화 — dataclass kwargs 로 반환."""
-    return {
-        "idx": int(it["idx"]),
-        "params": {k: Decimal(v) for k, v in it["params"].items()},
-        "objective_value": (
-            None if it.get("objective_value") is None else Decimal(it["objective_value"])
-        ),
-        "best_so_far": (None if it.get("best_so_far") is None else Decimal(it["best_so_far"])),
-        "is_degenerate": bool(it["is_degenerate"]),
-    }
-
-
 def _search_summary_to_jsonb(
     r: BayesianSearchResult | GeneticSearchResult,
 ) -> dict[str, Any]:
@@ -153,32 +139,6 @@ def _search_summary_to_jsonb(
         "best_max_drawdown": (None if r.best_max_drawdown is None else str(r.best_max_drawdown)),
         "objective_metric": r.objective_metric,
         "direction": r.direction,
-    }
-
-
-def _search_summary_from_jsonb(data: dict[str, Any]) -> dict[str, Any]:
-    """best 블록 + objective/direction 공통 역직렬화 — dataclass kwargs 로 반환."""
-    return {
-        "best_params": (
-            None
-            if data.get("best_params") is None
-            else {k: Decimal(v) for k, v in data["best_params"].items()}
-        ),
-        "best_objective_value": (
-            None
-            if data.get("best_objective_value") is None
-            else Decimal(data["best_objective_value"])
-        ),
-        "best_iteration_idx": data.get("best_iteration_idx"),
-        # BL-429 이전에 저장된 row 는 두 키가 없다 — 그때는 None 이 정답이다(0 이 아니다).
-        "best_total_return": (
-            None if data.get("best_total_return") is None else Decimal(data["best_total_return"])
-        ),
-        "best_max_drawdown": (
-            None if data.get("best_max_drawdown") is None else Decimal(data["best_max_drawdown"])
-        ),
-        "objective_metric": data["objective_metric"],
-        "direction": data["direction"],
     }
 
 
@@ -210,36 +170,6 @@ def grid_search_result_to_jsonb(r: GridSearchResult) -> dict[str, Any]:
     }
 
 
-def grid_search_result_from_jsonb(data: dict[str, Any]) -> GridSearchResult:
-    """JSONB dict → GridSearchResult (test / detail rendering 용)."""
-    param_names = tuple(data["param_names"])
-    param_values: dict[str, tuple[Decimal, ...]] = {
-        k: tuple(Decimal(v) for v in vs) for k, vs in data["param_values"].items()
-    }
-    cells_t = tuple(
-        GridSearchCell(
-            param_values={k: Decimal(v) for k, v in c["param_values"].items()},
-            sharpe=None if c.get("sharpe") is None else Decimal(c["sharpe"]),
-            total_return=Decimal(c["total_return"]),
-            max_drawdown=Decimal(c["max_drawdown"]),
-            num_trades=int(c["num_trades"]),
-            is_degenerate=bool(c["is_degenerate"]),
-            objective_value=(
-                None if c.get("objective_value") is None else Decimal(c["objective_value"])
-            ),
-        )
-        for c in data["cells"]
-    )
-    return GridSearchResult(
-        param_names=param_names,
-        param_values=param_values,
-        cells=cells_t,
-        objective_metric=data["objective_metric"],
-        direction=data["direction"],
-        best_cell_index=data.get("best_cell_index"),
-    )
-
-
 def bayesian_search_result_to_jsonb(r: BayesianSearchResult) -> dict[str, Any]:
     """BayesianSearchResult → JSONB dict (schema_version=2).
 
@@ -263,24 +193,6 @@ def bayesian_search_result_to_jsonb(r: BayesianSearchResult) -> dict[str, Any]:
         "degenerate_count": r.degenerate_count,
         "total_iterations": r.total_iterations,
     }
-
-
-def bayesian_search_result_from_jsonb(data: dict[str, Any]) -> BayesianSearchResult:
-    """JSONB dict → BayesianSearchResult (test / detail rendering 용)."""
-    iterations_t = tuple(
-        BayesianIteration(**_iteration_common_from_jsonb(it), phase=it["phase"])
-        for it in data["iterations"]
-    )
-    return BayesianSearchResult(
-        param_names=tuple(data["param_names"]),
-        iterations=iterations_t,
-        **_search_summary_from_jsonb(data),
-        bayesian_acquisition=data["bayesian_acquisition"],
-        bayesian_n_initial_random=int(data["bayesian_n_initial_random"]),
-        max_evaluations=int(data["max_evaluations"]),
-        degenerate_count=int(data["degenerate_count"]),
-        total_iterations=int(data["total_iterations"]),
-    )
 
 
 def genetic_search_result_to_jsonb(r: GeneticSearchResult) -> dict[str, Any]:
@@ -308,23 +220,3 @@ def genetic_search_result_to_jsonb(r: GeneticSearchResult) -> dict[str, Any]:
         "degenerate_count": r.degenerate_count,
         "total_iterations": r.total_iterations,
     }
-
-
-def genetic_search_result_from_jsonb(data: dict[str, Any]) -> GeneticSearchResult:
-    """JSONB dict → GeneticSearchResult (test / detail rendering 용)."""
-    iterations_t = tuple(
-        GeneticIndividual(**_iteration_common_from_jsonb(it), generation=int(it["generation"]))
-        for it in data["iterations"]
-    )
-    return GeneticSearchResult(
-        param_names=tuple(data["param_names"]),
-        iterations=iterations_t,
-        **_search_summary_from_jsonb(data),
-        population_size=int(data["population_size"]),
-        n_generations=int(data["n_generations"]),
-        mutation_rate=Decimal(data["mutation_rate"]),
-        crossover_rate=Decimal(data["crossover_rate"]),
-        max_evaluations=int(data["max_evaluations"]),
-        degenerate_count=int(data["degenerate_count"]),
-        total_iterations=int(data["total_iterations"]),
-    )
