@@ -49,6 +49,45 @@ class CancelOutcome:
     order: Order | None = None
 
 
+def _pending_order(
+    req: OrderRequest,
+    *,
+    idempotency_key: str | None,
+    body_hash: bytes | None,
+    dispatch_snapshot: dict[str, object] | None,
+) -> Order:
+    """INSERT 직전의 pending 주문 행. 멱등 키 유무 두 분기가 같은 필드를 싣는다."""
+    return Order(
+        strategy_id=req.strategy_id,
+        exchange_account_id=req.exchange_account_id,
+        symbol=req.symbol,
+        side=req.side,
+        type=req.type,
+        quantity=req.quantity,
+        price=req.price,
+        state=OrderState.pending,
+        idempotency_key=idempotency_key,
+        idempotency_payload_hash=body_hash,
+        # Sprint 7a: Futures. Spot은 모두 None.
+        leverage=req.leverage,
+        margin_mode=req.margin_mode,
+        # MP-1: close 주문의 청산 realized PnL → kill-switch SUM 대상.
+        realized_pnl=req.realized_pnl,
+        # Wave 1 (TP/SL order primitives) — 라이브 손익보호 프리미티브.
+        reduce_only=req.reduce_only,
+        trigger_price=req.trigger_price,
+        trigger_by=req.trigger_by,
+        take_profit=req.take_profit,
+        stop_loss=req.stop_loss,
+        # Wave 2 (TP/SL placement) — triggerDirection/OCO/trailing.
+        trigger_direction=req.trigger_direction,
+        oco_group_id=req.oco_group_id,
+        trailing_stop=req.trailing_stop,
+        # Sprint 23 BL-102: dispatch snapshot (codex G.0 P1 #3 fix).
+        dispatch_snapshot=dispatch_snapshot,
+    )
+
+
 class OrderService:
     """주문 생성 경로. Celery dispatch는 반드시 commit 이후 (visibility race 방지).
 
@@ -451,33 +490,10 @@ class OrderService:
                     # ASYNC-1: kill-switch gate 는 begin_nested 밖에서 이미 평가됨.
                     await self._require_entry_admission(req)
                     order = await self._repo.save(
-                        Order(
-                            strategy_id=req.strategy_id,
-                            exchange_account_id=req.exchange_account_id,
-                            symbol=req.symbol,
-                            side=req.side,
-                            type=req.type,
-                            quantity=req.quantity,
-                            price=req.price,
-                            state=OrderState.pending,
+                        _pending_order(
+                            req,
                             idempotency_key=idempotency_key,
-                            idempotency_payload_hash=body_hash,
-                            # Sprint 7a: Futures. Spot은 모두 None.
-                            leverage=req.leverage,
-                            margin_mode=req.margin_mode,
-                            # MP-1: close 주문의 청산 realized PnL → kill-switch SUM 대상.
-                            realized_pnl=req.realized_pnl,
-                            # Wave 1 (TP/SL order primitives) — 라이브 손익보호 프리미티브.
-                            reduce_only=req.reduce_only,
-                            trigger_price=req.trigger_price,
-                            trigger_by=req.trigger_by,
-                            take_profit=req.take_profit,
-                            stop_loss=req.stop_loss,
-                            # Wave 2 (TP/SL placement) — triggerDirection/OCO/trailing.
-                            trigger_direction=req.trigger_direction,
-                            oco_group_id=req.oco_group_id,
-                            trailing_stop=req.trailing_stop,
-                            # Sprint 23 BL-102: dispatch snapshot (codex G.0 P1 #3 fix).
+                            body_hash=body_hash,
                             dispatch_snapshot=dispatch_snapshot,
                         )
                     )
@@ -486,33 +502,10 @@ class OrderService:
                 # ASYNC-1: kill-switch gate 는 begin_nested 밖에서 이미 평가됨.
                 await self._require_entry_admission(req)
                 order = await self._repo.save(
-                    Order(
-                        strategy_id=req.strategy_id,
-                        exchange_account_id=req.exchange_account_id,
-                        symbol=req.symbol,
-                        side=req.side,
-                        type=req.type,
-                        quantity=req.quantity,
-                        price=req.price,
-                        state=OrderState.pending,
+                    _pending_order(
+                        req,
                         idempotency_key=None,
-                        idempotency_payload_hash=None,
-                        # Sprint 7a: Futures. Spot은 모두 None.
-                        leverage=req.leverage,
-                        margin_mode=req.margin_mode,
-                        # MP-1: close 주문의 청산 realized PnL → kill-switch SUM 대상.
-                        realized_pnl=req.realized_pnl,
-                        # Wave 1 (TP/SL order primitives) — 라이브 손익보호 프리미티브.
-                        reduce_only=req.reduce_only,
-                        trigger_price=req.trigger_price,
-                        trigger_by=req.trigger_by,
-                        take_profit=req.take_profit,
-                        stop_loss=req.stop_loss,
-                        # Wave 2 (TP/SL placement) — triggerDirection/OCO/trailing.
-                        trigger_direction=req.trigger_direction,
-                        oco_group_id=req.oco_group_id,
-                        trailing_stop=req.trailing_stop,
-                        # Sprint 23 BL-102: dispatch snapshot (codex G.0 P1 #3 fix).
+                        body_hash=None,
                         dispatch_snapshot=dispatch_snapshot,
                     )
                 )
