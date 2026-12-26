@@ -152,31 +152,6 @@ export function deriveBuyAndHoldMetrics(values: readonly number[]): BuyAndHoldMe
   };
 }
 
-export interface ExcessReturn {
-  /** 전략 - B&H 절대 금액 차 */
-  abs: number;
-  /** 전략 - B&H 수익률 차 (비율 포인트) */
-  pct: number;
-}
-
-/** 전략 초과 수익 vs B&H (TV 오버뷰 "전략 초과 수익"). */
-export function computeExcessReturn(
-  equityFinal: number,
-  buyAndHoldFinal: number,
-  initialCapital: number,
-): ExcessReturn | null {
-  if (
-    !Number.isFinite(equityFinal) ||
-    !Number.isFinite(buyAndHoldFinal) ||
-    !Number.isFinite(initialCapital) ||
-    initialCapital === 0
-  ) {
-    return null;
-  }
-  const abs = equityFinal - buyAndHoldFinal;
-  return { abs, pct: abs / initialCapital };
-}
-
 export interface ProfitStructure {
   /** 비용 전(pre-cost) 총 수익 — Σ max(0, pnl + fees) */
   grossProfit: number;
