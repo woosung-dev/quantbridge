@@ -101,10 +101,10 @@ describe("BacktestForm — 자본과 체결 입력 (C 이식 W3-A)", () => {
       fireEvent.change(screen.getByLabelText("심볼"), {
         target: { value: "BTC/USDT" },
       });
-      fireEvent.change(screen.getByLabelText("시작일"), {
+      fireEvent.change(screen.getByLabelText("시작일 (UTC)"), {
         target: { value: "2026-01-01" },
       });
-      fireEvent.change(screen.getByLabelText("종료일"), {
+      fireEvent.change(screen.getByLabelText("종료일 (UTC)"), {
         target: { value: "2026-01-31" },
       });
       fireEvent.change(screen.getByLabelText("초기 자본"), {
@@ -144,10 +144,10 @@ describe("BacktestForm — 자본과 체결 입력 (C 이식 W3-A)", () => {
       fireEvent.change(screen.getByLabelText("심볼"), {
         target: { value: "BTC/USDT" },
       });
-      fireEvent.change(screen.getByLabelText("시작일"), {
+      fireEvent.change(screen.getByLabelText("시작일 (UTC)"), {
         target: { value: "2026-01-01" },
       });
-      fireEvent.change(screen.getByLabelText("종료일"), {
+      fireEvent.change(screen.getByLabelText("종료일 (UTC)"), {
         target: { value: "2026-01-31" },
       });
       fireEvent.change(screen.getByLabelText("초기 자본"), {
@@ -179,10 +179,10 @@ describe("BacktestForm — 자본과 체결 입력 (C 이식 W3-A)", () => {
       fireEvent.change(screen.getByLabelText("심볼"), {
         target: { value: "BTC/USDT" },
       });
-      fireEvent.change(screen.getByLabelText("시작일"), {
+      fireEvent.change(screen.getByLabelText("시작일 (UTC)"), {
         target: { value: "2026-01-01" },
       });
-      fireEvent.change(screen.getByLabelText("종료일"), {
+      fireEvent.change(screen.getByLabelText("종료일 (UTC)"), {
         target: { value: "2026-01-31" },
       });
       fireEvent.change(screen.getByLabelText("초기 자본"), {
@@ -216,10 +216,10 @@ describe("BacktestForm — 자본과 체결 입력 (C 이식 W3-A)", () => {
       fireEvent.change(screen.getByLabelText("심볼"), {
         target: { value: "BTC/USDT" },
       });
-      fireEvent.change(screen.getByLabelText("시작일"), {
+      fireEvent.change(screen.getByLabelText("시작일 (UTC)"), {
         target: { value: "2026-01-01" },
       });
-      fireEvent.change(screen.getByLabelText("종료일"), {
+      fireEvent.change(screen.getByLabelText("종료일 (UTC)"), {
         target: { value: "2026-01-31" },
       });
       fireEvent.change(screen.getByLabelText("초기 자본"), {

@@ -86,7 +86,7 @@ export function BacktestSessionFieldSet({
 
       <div className="field">
         <label className="field-label" htmlFor="period_start">
-          시작일
+          시작일 (UTC)
         </label>
         <span className="date-wrap">
           <input
@@ -110,7 +110,7 @@ export function BacktestSessionFieldSet({
 
       <div className="field">
         <label className="field-label" htmlFor="period_end">
-          종료일
+          종료일 (UTC)
         </label>
         <span className="date-wrap">
           <input
