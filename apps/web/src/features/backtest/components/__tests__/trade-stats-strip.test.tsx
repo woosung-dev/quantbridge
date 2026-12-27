@@ -160,4 +160,48 @@ describe("TradeStatsStrip", () => {
     // 평균 3h
     expect(screen.getByTestId("trade-stat-평균 보유 시간")).toHaveTextContent(/3h/);
   });
+
+  // 분을 시·분으로 나눈 뒤 반올림하면 60분이 자리올림되지 않는다(「1h 60m」).
+  it.each([
+    { name: "119.6분", minutes: [119, 119, 120, 120, 120], avg: "2h 0m", median: "2h 0m" },
+    { name: "59.6분", minutes: [59, 59, 60, 60, 60], avg: "1h 0m", median: "1h 0m" },
+    { name: "59.4분", minutes: [59, 59, 59, 60, 60], avg: "59m", median: "59m" },
+    { name: "60분", minutes: [60], avg: "1h 0m", median: "1h 0m" },
+    { name: "90.5분", minutes: [90, 91], avg: "1h 31m", median: "1h 31m" },
+  ])("평균 보유 시간 $name → $avg", ({ minutes, avg, median }) => {
+    const entry = Date.parse("2026-01-01T00:00:00Z");
+    render(
+      <TradeStatsStrip
+        trades={minutes.map((m, i) =>
+          mkTrade({
+            trade_index: i + 1,
+            direction: "long",
+            pnl: 10,
+            entry_time: new Date(entry).toISOString(),
+            exit_time: new Date(entry + m * 60_000).toISOString(),
+          }),
+        )}
+      />,
+    );
+    expect(screen.getByTestId("trade-stat-평균 보유 시간").textContent).toBe(avg);
+    expect(screen.getByText(`중앙값 ${median}`)).toBeInTheDocument();
+  });
+
+  it("보유 시간이 0분이면 값 대신 무데이터를 표시한다", () => {
+    render(
+      <TradeStatsStrip
+        trades={[
+          mkTrade({
+            direction: "long",
+            pnl: 10,
+            entry_time: "2026-01-01T00:00:00Z",
+            exit_time: "2026-01-01T00:00:00Z",
+          }),
+        ]}
+      />,
+    );
+    const value = screen.getByTestId("trade-stat-평균 보유 시간");
+    expect(value.textContent).toBe("—");
+    expect(value.parentElement).toHaveTextContent("데이터 없음");
+  });
 });
