@@ -75,6 +75,8 @@ describe("SetupSummaryAside — C 이식(W3-A)", () => {
     expect(screen.getByTestId("summary-row-기간").textContent).toBe(
       "2025-01-01 ~ 2025-07-01 (UTC · 181일)",
     );
+    // 대리 지표다. 괄호 묶음이 한 덩어리로 내려가는지는 브라우저에서만 잴 수 있다.
+    expect(screen.getByText("(UTC · 181일)")).toHaveClass("whitespace-nowrap");
     expect(screen.getByTestId("summary-row-봉 수")).toHaveTextContent("4,344개");
   });
 
