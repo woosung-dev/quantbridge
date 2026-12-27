@@ -79,7 +79,7 @@ function pointToTime(point: ActivityTimelinePoint): number {
 
 /**
  * 한 봉에서 여러 이벤트가 나면 시각이 같은 점이 여럿이다. TradingChart 는 같은 시각의
- * **첫** 점만 남기므로, 그 봉이 끝난 상태인 마지막 점으로 먼저 접는다.
+ * **첫** 점만 남기므로, 그 봉의 진입·청산을 모두 센 마지막 점으로 먼저 접는다.
  */
 function lastPointPerTime(data: readonly ActivityTimelinePoint[]): ActivityTimelinePoint[] {
   return data.filter((point, i) => {
