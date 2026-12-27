@@ -135,6 +135,23 @@ async def test_settlement_inside_the_last_minute_is_still_rejected(
 
 
 @pytest.mark.asyncio
+async def test_settlement_after_period_end_inside_the_last_minute_is_not_read(
+    db_session, monkeypatch
+):
+    """종료가 마지막 1분봉의 시각이면 그 뒤 60초 안의 정산은 읽지 않으므로 완료를 막지 않는다."""
+    case = await _run(
+        monkeypatch,
+        db_session,
+        short_of_boundary=timedelta(minutes=1),
+        funding_offsets=[INSIDE, -timedelta(seconds=30)],
+    )
+
+    assert case.bt.status == BacktestStatus.COMPLETED
+    metrics = case.repo.complete.call_args.kwargs["metrics"]
+    assert Decimal(metrics["total_funding"]) == Decimal("0.1")
+
+
+@pytest.mark.asyncio
 async def test_pine_backtest_still_reads_the_settlement_at_period_end(
     db_session, tmp_path, monkeypatch
 ):

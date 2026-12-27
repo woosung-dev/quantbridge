@@ -85,10 +85,11 @@ class CodeBacktestExecution:
 
     @property
     def funding_end(self) -> datetime:
-        """펀딩 조회의 끝(포함). 엔진이 반영하지 않는 정산은 읽지 않는다.
+        """펀딩 조회의 끝(포함). 마지막 봉이 닫힌 뒤의 정산은 엔진이 반영하지 않아 읽지 않는다.
 
         마지막 1분봉의 시가가 아니라 그 봉이 닫히기 직전(DB 시각 해상도 1µs)까지 읽는다.
-        그 봉 내부의 정산은 버리지 않고 엔진의 봉 내부 검사가 거부해야 한다.
+        `period_end` 까지의 봉 내부 정산은 버리지 않고 엔진의 봉 내부 검사가 거부해야 한다.
+        `period_end` 가 더 이르면 거기서 끊는다. 그 뒤 60초 안의 정산은 읽지 않는다.
         """
         last = self._evaluation_close - pd.Timedelta(microseconds=1)
         return min(self._backtest.period_end, last.to_pydatetime())
