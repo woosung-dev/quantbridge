@@ -33,6 +33,14 @@ A는 `signal_only_v1`, B는 `swing_two_bar_v1`이며 두 정책 모두 새 같�
 그보다 이르면 `period_end` 까지). 그래서 `period_end` 가 봉 경계이거나 경계 직전 1분
 안이면 같은 봉들을 평가하고, 봉 중간이면 1분 봉이 마지막 봉을 덮지 못해 실패한다.
 
+펀딩도 엔진이 재생하는 구간의 정산만 읽는다. 조회의 끝은 마지막 부모 봉이 닫히기 직전이며
+`period_end` 가 그보다 이르면 `period_end` 다(`CodeBacktestExecution.funding_end`). 그래서 봉
+경계인 `period_end` 시각의 정산은 읽지 않고, 마지막 1분 봉 시각의 정산은 `period_end` 가 그
+시각이어도 반영한다. `include_funding` 인데 이 구간에 정산이 하나도 없으면 펀딩 0 으로
+완료하지 않고 데이터 부족으로 실패한다. 이 검사는 정산이 하나 이상 있는지만 보며 구간의
+정산이 빠짐없이 있는지는 보지 않는다. 거래 상세 차트(`GET /backtests/{id}/trades/{index}/ohlcv`)의
+끝도 마지막 평가 부모 봉까지다.
+
 제품 실행 입력은 `CodeBacktestExecution`이 준비·실행 두 단계로 소유한다.
 `prepare(backtest, version, provider=...)`는 QUEUED 단계에서 warmup을 포함한 부모 봉을
 조회하고 정확한 연속 구간을 확인한 뒤 객체를 반환한다. `signal_ohlcv`는 이 부모 봉을
