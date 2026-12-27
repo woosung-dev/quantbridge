@@ -96,7 +96,7 @@ describe("BacktestForm — searchParams strategy_id 프리필", () => {
   it("늦게 도착한 전략 설정은 편집 중인 날짜 필드를 초기값으로 되돌리지 않는다", async () => {
     mockSearchParams = new URLSearchParams("strategy_id=abc");
     const view = render(<BacktestForm />);
-    const start = screen.getByLabelText("시작일") as HTMLInputElement;
+    const start = screen.getByLabelText("시작일 (UTC)") as HTMLInputElement;
     // 브라우저의 날짜 편집이 DOM에 반영되고 change가 커밋되기 전 설정 응답이 도착한다.
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(
       start,
@@ -111,7 +111,7 @@ describe("BacktestForm — searchParams strategy_id 프리필", () => {
     expect(start).toHaveValue("2026-04-01");
     await act(async () => {
       fireEvent.change(start, { target: { value: "2026-04-01" } });
-      fireEvent.change(screen.getByLabelText("종료일"), { target: { value: "2026-06-30" } });
+      fireEvent.change(screen.getByLabelText("종료일 (UTC)"), { target: { value: "2026-06-30" } });
       fireEvent.click(screen.getByTestId("backtest-submit"));
     });
     expect(mutate).toHaveBeenCalledWith(
@@ -153,7 +153,7 @@ describe("BacktestForm — Sprint 13 Phase C inline error UX", () => {
     render(<BacktestForm />);
 
     // period_end 를 먼저 건드려 dirty/touched 상태로 만든 뒤 비워서 required 트리거.
-    const endInput = screen.getByLabelText("종료일") as HTMLInputElement;
+    const endInput = screen.getByLabelText("종료일 (UTC)") as HTMLInputElement;
     await act(async () => {
       fireEvent.change(endInput, { target: { value: "2026-01-10" } });
       fireEvent.change(endInput, { target: { value: "" } });
@@ -172,10 +172,10 @@ describe("BacktestForm — Sprint 13 Phase C inline error UX", () => {
       fireEvent.change(screen.getByLabelText("심볼"), {
         target: { value: "BTC/USDT" },
       });
-      fireEvent.change(screen.getByLabelText("시작일"), {
+      fireEvent.change(screen.getByLabelText("시작일 (UTC)"), {
         target: { value: "2026-01-01" },
       });
-      fireEvent.change(screen.getByLabelText("종료일"), {
+      fireEvent.change(screen.getByLabelText("종료일 (UTC)"), {
         target: { value: "2026-01-31" },
       });
       fireEvent.change(screen.getByLabelText("초기 자본"), {
@@ -215,10 +215,10 @@ describe("BacktestForm — Sprint 13 Phase C inline error UX", () => {
       fireEvent.change(screen.getByLabelText("심볼"), {
         target: { value: "BTC/USDT" },
       });
-      fireEvent.change(screen.getByLabelText("시작일"), {
+      fireEvent.change(screen.getByLabelText("시작일 (UTC)"), {
         target: { value: "2026-01-01" },
       });
-      fireEvent.change(screen.getByLabelText("종료일"), {
+      fireEvent.change(screen.getByLabelText("종료일 (UTC)"), {
         target: { value: "2026-01-31" },
       });
       fireEvent.change(screen.getByLabelText("초기 자본"), {
@@ -276,10 +276,10 @@ describe("BacktestForm — Sprint 13 Phase C inline error UX", () => {
       fireEvent.change(screen.getByLabelText("심볼"), {
         target: { value: "BTC/USDT" },
       });
-      fireEvent.change(screen.getByLabelText("시작일"), {
+      fireEvent.change(screen.getByLabelText("시작일 (UTC)"), {
         target: { value: "2026-01-01" },
       });
-      fireEvent.change(screen.getByLabelText("종료일"), {
+      fireEvent.change(screen.getByLabelText("종료일 (UTC)"), {
         target: { value: "2026-01-31" },
       });
       fireEvent.change(screen.getByLabelText("초기 자본"), {
@@ -321,10 +321,10 @@ describe("BacktestForm — Sprint 13 Phase C inline error UX", () => {
       fireEvent.change(screen.getByLabelText("심볼"), {
         target: { value: "BTC/USDT" },
       });
-      fireEvent.change(screen.getByLabelText("시작일"), {
+      fireEvent.change(screen.getByLabelText("시작일 (UTC)"), {
         target: { value: "2026-01-01" },
       });
-      fireEvent.change(screen.getByLabelText("종료일"), {
+      fireEvent.change(screen.getByLabelText("종료일 (UTC)"), {
         target: { value: "2026-01-31" },
       });
       fireEvent.change(screen.getByLabelText("초기 자본"), {
@@ -357,10 +357,10 @@ describe("BacktestForm — Sprint 13 Phase C inline error UX", () => {
       fireEvent.change(screen.getByLabelText("심볼"), {
         target: { value: "BTC/USDT" },
       });
-      fireEvent.change(screen.getByLabelText("시작일"), {
+      fireEvent.change(screen.getByLabelText("시작일 (UTC)"), {
         target: { value: "2026-01-01" },
       });
-      fireEvent.change(screen.getByLabelText("종료일"), {
+      fireEvent.change(screen.getByLabelText("종료일 (UTC)"), {
         target: { value: "2026-01-31" },
       });
       fireEvent.change(screen.getByLabelText("초기 자본"), {
@@ -403,10 +403,10 @@ describe("BacktestForm — Sprint 13 Phase C inline error UX", () => {
       fireEvent.change(screen.getByLabelText("심볼"), {
         target: { value: "BTC/USDT" },
       });
-      fireEvent.change(screen.getByLabelText("시작일"), {
+      fireEvent.change(screen.getByLabelText("시작일 (UTC)"), {
         target: { value: "2026-01-01" },
       });
-      fireEvent.change(screen.getByLabelText("종료일"), {
+      fireEvent.change(screen.getByLabelText("종료일 (UTC)"), {
         target: { value: "2026-01-31" },
       });
       fireEvent.change(screen.getByLabelText("초기 자본"), {
@@ -454,10 +454,10 @@ describe("BacktestForm — Sprint 13 Phase C inline error UX", () => {
       fireEvent.change(screen.getByLabelText("심볼"), {
         target: { value: "BTC/USDT" },
       });
-      fireEvent.change(screen.getByLabelText("시작일"), {
+      fireEvent.change(screen.getByLabelText("시작일 (UTC)"), {
         target: { value: "2026-01-01" },
       });
-      fireEvent.change(screen.getByLabelText("종료일"), {
+      fireEvent.change(screen.getByLabelText("종료일 (UTC)"), {
         target: { value: "2026-01-31" },
       });
       fireEvent.change(screen.getByLabelText("초기 자본"), {
@@ -516,8 +516,8 @@ describe("BacktestForm — Sprint 13 Phase C inline error UX", () => {
 
     await act(async () => {
       fireEvent.change(screen.getByLabelText("심볼"), { target: { value: "BTC/USDT" } });
-      fireEvent.change(screen.getByLabelText("시작일"), { target: { value: "2026-01-01" } });
-      fireEvent.change(screen.getByLabelText("종료일"), { target: { value: "2026-01-31" } });
+      fireEvent.change(screen.getByLabelText("시작일 (UTC)"), { target: { value: "2026-01-01" } });
+      fireEvent.change(screen.getByLabelText("종료일 (UTC)"), { target: { value: "2026-01-31" } });
       fireEvent.change(screen.getByLabelText("초기 자본"), { target: { value: "10000" } });
       fireEvent.submit(screen.getByLabelText("backtest-form"));
     });
@@ -560,10 +560,10 @@ describe("BacktestForm — Sprint 13 Phase C inline error UX", () => {
       fireEvent.change(screen.getByLabelText("심볼"), {
         target: { value: "BTC/USDT" },
       });
-      fireEvent.change(screen.getByLabelText("시작일"), {
+      fireEvent.change(screen.getByLabelText("시작일 (UTC)"), {
         target: { value: "2026-01-01" },
       });
-      fireEvent.change(screen.getByLabelText("종료일"), {
+      fireEvent.change(screen.getByLabelText("종료일 (UTC)"), {
         target: { value: "2026-01-31" },
       });
       fireEvent.change(screen.getByLabelText("초기 자본"), {
@@ -673,8 +673,8 @@ describe("BacktestForm — [ADR-040] 브리핑 카드는 열어야 마운트된�
 describe("BacktestForm — 필드 오류가 입력의 설명으로 연결된다", () => {
   // 실제로 오류가 날 수 있는 필드만 적는다. 옵션이 고정된 select 와 규칙이 없는 필드는 대상이 아니다.
   it.each([
-    ["시작일", "", "시작일을 입력하세요"],
-    ["종료일", "2000-01-01", "종료일은 시작일 이후여야 합니다"],
+    ["시작일 (UTC)", "", "시작일을 입력하세요"],
+    ["종료일 (UTC)", "2000-01-01", "종료일은 시작일 이후여야 합니다"],
     ["초기 자본", "", "초기 자본을 입력하세요"],
     ["테이커 수수료", "0.5", "0 ~ 0.01 (1%) 범위여야 합니다"],
     ["슬리피지", "0.5", "0 ~ 0.01 (1%) 범위여야 합니다"],

@@ -125,7 +125,7 @@ describe("BacktestForm — C 디자인 언어 시맨틱 구조 (W3-A)", () => {
   it("상태 4 · 무데이터 셀: 종료일을 비우면 calc-strip 기간이 무데이터(—) + title", async () => {
     const { container } = render(<BacktestForm />);
     await act(async () => {
-      fireEvent.change(screen.getByLabelText("종료일"), { target: { value: "" } });
+      fireEvent.change(screen.getByLabelText("종료일 (UTC)"), { target: { value: "" } });
     });
     const emptyCell = container.querySelector(".calc-value.empty");
     expect(emptyCell).not.toBeNull();

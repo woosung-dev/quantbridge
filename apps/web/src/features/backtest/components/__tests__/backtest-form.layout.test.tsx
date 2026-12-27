@@ -64,8 +64,8 @@ describe("BacktestForm layout — C 이식(W3-A)", () => {
 
     fireEvent.click(screen.getByTestId("date-preset-1y"));
 
-    const start = screen.getByLabelText("시작일") as HTMLInputElement;
-    const end = screen.getByLabelText("종료일") as HTMLInputElement;
+    const start = screen.getByLabelText("시작일 (UTC)") as HTMLInputElement;
+    const end = screen.getByLabelText("종료일 (UTC)") as HTMLInputElement;
     expect(start.value).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(end.value).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 
