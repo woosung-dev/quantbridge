@@ -118,7 +118,8 @@ export function AlertRuleForm({ sessionId, activeRuleTypes, onSuccess }: AlertRu
                 <FormLabel className="field-label">손실 한도 (%)</FormLabel>
                 <FormControl>
                   <input
-                    className="input"
+                    // 제출이 막히면 포커스가 여기로 온다 — 고정 상단바 뒤에 가려진 채 멈추지 않게 띄운다.
+                    className="input scroll-mt-[calc(var(--topbar-h)+16px)]"
                     inputMode="decimal"
                     placeholder="5"
                     aria-label="손실 한도 (%)"

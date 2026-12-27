@@ -734,10 +734,20 @@ describe("BacktestForm — 제출이 막히면 첫 오류 필드로 포커스가
     mockSearchParams = new URLSearchParams("strategy_id=abc");
     render(<BacktestForm />);
     fireEvent.change(screen.getByLabelText("초기 자본"), { target: { value: "" } });
+    // RHF 가 뒤이어 그 필드로 옮기므로, 마지막 포커스만 보면 전략 select 를 거쳐 가도 통과한다.
+    const onStrategyFocus = vi.fn();
+    screen.getByLabelText("전략").addEventListener("focus", onStrategyFocus);
 
     await submit();
 
     expect(screen.getByLabelText("초기 자본")).toHaveFocus();
+    expect(onStrategyFocus).not.toHaveBeenCalled();
+  });
+
+  it("포커스가 간 전략 select 가 고정 상단바에 가리지 않게 scroll-margin 을 준다", () => {
+    // 대리 지표다. jsdom 은 레이아웃을 계산하지 않아 실제로 가리는지는 브라우저에서만 잴 수 있다.
+    render(<BacktestForm />);
+    expect(screen.getByLabelText("전략")).toHaveClass("scroll-mt-[calc(var(--topbar-h)+16px)]");
   });
 
   it("전략 목록이 비어 select 가 없으면 포커스를 옮기지 않는다", async () => {

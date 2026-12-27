@@ -20,3 +20,11 @@ it("손실 한도를 비운 채 저장하면 그 입력으로 포커스가 이�
   await waitFor(() => expect(input).toHaveFocus());
   expect(mutateAsync).not.toHaveBeenCalled();
 });
+
+it("포커스가 간 손실 한도 입력이 고정 상단바에 가리지 않게 scroll-margin 을 준다", () => {
+  // 대리 지표다. jsdom 은 레이아웃을 계산하지 않아 실제로 가리는지는 브라우저에서만 잴 수 있다.
+  render(<AlertRuleForm sessionId="session-1" activeRuleTypes={[]} />);
+  expect(screen.getByRole("textbox", { name: "손실 한도 (%)" })).toHaveClass(
+    "scroll-mt-[calc(var(--topbar-h)+16px)]",
+  );
+});
