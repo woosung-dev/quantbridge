@@ -30,6 +30,12 @@ describe("NotFound — 404 C 구조", () => {
     expect(container.querySelector(".chart-note")).toBeInTheDocument();
   });
 
+  it("skip link 목적지 #main-content 를 가진다", () => {
+    const { container } = render(<NotFound />);
+    expect(screen.getByRole("main")).toHaveAttribute("id", "main-content");
+    expect(container.querySelectorAll("#main-content")).toHaveLength(1);
+  });
+
   it("CTA 3벌 — 권장 카드가 첫째, 전부 실제 워크스페이스 경로로 연결", () => {
     render(<NotFound />);
     const row = screen.getByTestId("not-found-cta-row");

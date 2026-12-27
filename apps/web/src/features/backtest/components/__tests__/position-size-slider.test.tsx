@@ -34,6 +34,16 @@ describe("PositionSizeSlider", () => {
     expect(screen.getByTestId("position-size-slider-input")).toHaveAttribute("aria-valuenow", "75");
   });
 
+  it("aria-valuetext 로 값에 단위를 붙여 읽히게 하고 값 표시의 aria-live 는 유지한다", () => {
+    const { rerender } = render(<PositionSizeSlider value={25} onChange={() => {}} />);
+    const slider = screen.getByRole("slider", { name: "포지션 사이즈" });
+    expect(slider).toHaveAttribute("aria-valuetext", "25%");
+
+    rerender(<PositionSizeSlider value={3} onChange={() => {}} unit="배" />);
+    expect(slider).toHaveAttribute("aria-valuetext", "3배");
+    expect(screen.getByTestId("position-size-slider-value")).toHaveAttribute("aria-live", "polite");
+  });
+
   // Sprint 44 W F3 — hover/focus tooltip
   it("hover 시 tooltip 노출 (opacity-100), 미상호작용 시 숨김 (opacity-0)", () => {
     render(<PositionSizeSlider value={40} onChange={() => {}} />);

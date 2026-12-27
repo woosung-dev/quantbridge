@@ -372,8 +372,8 @@ export function TradeDetailTable({
                         aria-expanded={isExpanded}
                         aria-label={
                           isExpanded
-                            ? `거래 #${t.trade_index} 상세 닫기`
-                            : `거래 #${t.trade_index} 상세 보기`
+                            ? `거래 #${t.trade_index + 1} 상세 닫기`
+                            : `거래 #${t.trade_index + 1} 상세 보기`
                         }
                         onClick={(e) => {
                           e.stopPropagation();
@@ -397,7 +397,7 @@ export function TradeDetailTable({
                     </td>
                   </tr>,
                   isExpanded ? (
-                    <tr key={`detail-${t.trade_index}`} aria-live="polite">
+                    <tr key={`detail-${t.trade_index}`}>
                       <td className="trade-detail-cell" colSpan={COL_COUNT}>
                         <ExpandedDetail backtestId={backtestId} trade={t} pnlView={view} />
                       </td>
@@ -448,7 +448,7 @@ function ExpandedDetail({
     <>
       <section
         className="trade-detail-metrics"
-        aria-label={`거래 #${trade.trade_index} 상세 정보`}
+        aria-label={`거래 #${trade.trade_index + 1} 상세 정보`}
         data-testid="trade-detail-expanded"
       >
         <div className="metric-group">

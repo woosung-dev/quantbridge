@@ -92,10 +92,10 @@ describe("SharedBacktestPage (server component)", () => {
     render(ui);
     const banner = screen.getByTestId("share-public-banner");
     expect(banner).toBeInTheDocument();
-    // aria-live + region role — 외부 viewer SR 인지 가능.
+    // region 이름으로 찾아간다. 바뀌지 않는 안내라 live region 은 아니다.
     // ★role 은 속성이 아니라 **계산된 값**으로 잰다. 배너는 `<section aria-label>` 이라
     //   암묵 role 이 region 이고, 명시 role="region" 은 useSemanticElements 위반이었다.
-    expect(banner).toHaveAttribute("aria-live", "polite");
+    expect(banner).not.toHaveAttribute("aria-live");
     expect(screen.getByRole("region", { name: "공유 링크 안내" })).toBe(banner);
     expect(screen.getByText(/읽기 전용 백테스트 결과입니다/)).toBeInTheDocument();
   });
@@ -125,6 +125,15 @@ describe("SharedBacktestPage (server component)", () => {
     expect(screen.getByText(/QuantBridge 시작하기/)).toBeInTheDocument();
   });
 
+  it.each([
+    ["410", mockStatus(410)],
+    ["404", mockStatus(404)],
+  ])("%s — 최소 높이가 모바일 주소창을 뺀 보이는 높이(dvh)를 따른다", async (_name, response) => {
+    (global.fetch as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(response);
+    render(await SharedBacktestPage({ params: Promise.resolve({ token: "tkn-dvh" }) }));
+    expect(screen.getByRole("main")).toHaveClass("min-h-[80dvh]");
+  });
+
   it("네트워크 에러 — 고정 안내만 렌더하고 내부 오류 원문은 노출하지 않는다", async () => {
     const internalDetail = "http://internal.example:8100/private?token=secret-value";
     (global.fetch as unknown as ReturnType<typeof vi.fn>).mockRejectedValue(
@@ -136,6 +145,21 @@ describe("SharedBacktestPage (server component)", () => {
     render(ui);
     expect(screen.getByRole("heading", { name: "잠시 후 다시 시도해 주세요" })).toBeInTheDocument();
     expect(document.body.textContent).not.toContain(internalDetail);
+  });
+
+  it.each([
+    ["200 본문", mockOk(SAMPLE_DETAIL)],
+    ["410 해제", mockStatus(410)],
+    ["404 없음", mockStatus(404)],
+    ["그 밖의 오류", mockStatus(500)],
+  ])("%s — skip link 목적지 #main-content 가 main 하나다", async (_name, response) => {
+    (global.fetch as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(response);
+    const { container } = render(
+      await SharedBacktestPage({ params: Promise.resolve({ token: "tkn-skip" }) }),
+    );
+    const targets = container.querySelectorAll("#main-content");
+    expect(targets).toHaveLength(1);
+    expect(targets[0]).toBe(screen.getByRole("main"));
   });
 
   it("generateMetadata — og:image path 가 token 기반으로 생성", async () => {

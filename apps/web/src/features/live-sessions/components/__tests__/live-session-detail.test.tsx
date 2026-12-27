@@ -7,7 +7,7 @@
 //
 // 패턴: ExchangeAccountsPanel 테스트 동일 (Clerk + RQ 구성).
 
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -345,6 +345,17 @@ describe("LiveSessionDetail (Sprint 33-A BL-150 partial)", () => {
     expect(chartInstances).toHaveLength(1);
     // counts pane = entries (main) + closes (benchmark) = 2 line series.
     expect(chartInstances[0]!.addLineSeries).toHaveBeenCalledTimes(2);
+  });
+
+  it("최근 이벤트 표는 이름 있는 영역 안에서 키보드로 가로 스크롤된다", async () => {
+    stateMock.mockResolvedValue(STATE_NO_EQUITY);
+    eventsMock.mockResolvedValue({ items: EVENTS });
+
+    renderWith(<LiveSessionDetail session={SESSION} />);
+
+    const region = await screen.findByRole("region", { name: "최근 이벤트 표" });
+    expect(region).toHaveAttribute("tabindex", "0");
+    expect(within(region).getByRole("table")).toBeInTheDocument();
   });
 
   it("전송된 이벤트의 거부 주문은 성공 색으로 표시하지 않는다", async () => {

@@ -151,7 +151,7 @@ export function ExchangeAccountsPanel() {
                         })
                       }
                       disabled={deleteAccount.isPending}
-                      aria-label="계정 삭제"
+                      aria-label={`${a.label ?? a.api_key_masked} 계정 삭제`}
                     >
                       <Trash2Icon aria-hidden="true" />
                       삭제

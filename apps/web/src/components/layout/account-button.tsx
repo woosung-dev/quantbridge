@@ -136,7 +136,7 @@ export function AccountButton({
           setConfirmOpen(true);
         }}
         // ★★라벨에 「계정 삭제」라는 **부분 문자열이 들어가면 안 된다.** 거래소 계정 행의
-        //   삭제 버튼이 `aria-label="계정 삭제"` 이고 Playwright 의 `getByRole(name)` 은
+        //   삭제 버튼 이름이 「<계정 라벨> 계정 삭제」이고 Playwright 의 `getByRole(name)` 은
         //   **부분 문자열 매칭**이라, 「내 계정 삭제」처럼 상위 문자열로 바꿔도 여전히 둘 다
         //   잡혀 기존 e2e(#7)가 strict-mode 로 죽는다. 2026-08-17 에 두 번 밟고 확정했다.
         aria-label="내 계정 지우기"

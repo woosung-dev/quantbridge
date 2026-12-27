@@ -51,6 +51,11 @@ describe("GlobalError — 500 C 구조", () => {
     expect(container.querySelector(".err-actions")).toBeInTheDocument();
   });
 
+  it("skip link 목적지 #main-content 를 가진다", () => {
+    render(<GlobalError error={makeError()} reset={vi.fn()} />);
+    expect(screen.getByRole("main")).toHaveAttribute("id", "main-content");
+  });
+
   it("digest 없으면 요청 ID 는 무데이터 셀로 그리고 지어내지 않는다", () => {
     render(<GlobalError error={makeError()} reset={vi.fn()} />);
     const empty = screen.getByTestId("error-request-id-empty");

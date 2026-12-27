@@ -90,7 +90,7 @@ describe("OptimizerSearchForm field errors", () => {
     "$name 폼은 파라미터 행을 전부 삭제하고 제출하면 배열 오류를 표시하고 제출을 차단한다",
     async ({ Form, submitLabel, mutateAsync }) => {
       render(<Form backtestId={BACKTEST_ID} />);
-      fireEvent.click(screen.getByRole("button", { name: "파라미터 삭제" }));
+      fireEvent.click(screen.getByRole("button", { name: "파라미터 1 삭제" }));
       fireEvent.click(screen.getByRole("button", { name: submitLabel }));
 
       await waitFor(() =>
@@ -119,5 +119,50 @@ describe("OptimizerSearchForm field errors", () => {
     );
     expect(screen.getByLabelText("로그 스케일")).toHaveAttribute("aria-invalid", "true");
     expect(bayesianMutateAsync).not.toHaveBeenCalled();
+  });
+});
+
+describe("OptimizerSearchForm 파라미터 행 이름", () => {
+  it.each([
+    {
+      name: "그리드",
+      Form: GridSearchForm,
+      selectName: "값 유형",
+      inputs: ["최소", "최대", "간격"],
+    },
+    {
+      name: "베이지안",
+      Form: BayesianSearchForm,
+      selectName: "사전분포",
+      inputs: ["최소", "최대"],
+    },
+    {
+      name: "유전 알고리즘",
+      Form: GeneticSearchForm,
+      selectName: "값 유형",
+      inputs: ["최소", "최대", "간격"],
+    },
+  ])("$name 폼의 두 행은 행 번호로 구분된다", ({ Form, selectName, inputs }) => {
+    render(<Form backtestId={BACKTEST_ID} />);
+    fireEvent.click(screen.getByRole("button", { name: "파라미터 추가" }));
+
+    for (const row of [1, 2]) {
+      expect(
+        screen.getByRole("combobox", { name: `파라미터 ${row} ${selectName}` }),
+      ).toBeInTheDocument();
+      for (const field of ["변수 이름", ...inputs]) {
+        expect(
+          screen.getByRole("textbox", { name: `파라미터 ${row} ${field}` }),
+        ).toBeInTheDocument();
+      }
+      expect(screen.getByRole("button", { name: `파라미터 ${row} 삭제` })).toBeInTheDocument();
+    }
+  });
+});
+
+describe("GeneticSearchForm 비율 입력", () => {
+  it.each([/돌연변이율/, /교차율/])("%s 는 모바일에서 소수 키패드를 띄운다", (label) => {
+    render(<GeneticSearchForm backtestId={BACKTEST_ID} />);
+    expect(screen.getByRole("textbox", { name: label })).toHaveAttribute("inputmode", "decimal");
   });
 });

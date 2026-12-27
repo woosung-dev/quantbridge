@@ -132,7 +132,7 @@ test.describe("sprint46 tier 2 high — dogfood polish e2e", () => {
       timeout: 15_000,
     });
 
-    // 삭제 버튼 (aria-label="계정 삭제") click.
+    // 삭제 버튼 (aria-label="<계정 라벨> 계정 삭제" — 부분 일치) click.
     const deleteBtn = page.getByRole("button", { name: "계정 삭제" });
     await expect(deleteBtn).toBeVisible();
     await deleteBtn.click();

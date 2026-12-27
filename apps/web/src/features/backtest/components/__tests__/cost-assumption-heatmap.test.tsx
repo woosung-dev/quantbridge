@@ -1,6 +1,6 @@
 // Sprint 50 — Cost Assumption Sensitivity heatmap 검증 (9 cell 렌더 + degenerate "—" + ▲/▼ marker + a11y)
 
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -93,9 +93,29 @@ describe("CostAssumptionHeatmap (Sprint 50)", () => {
 });
 
 describe.each([
-  { name: "비용 가정", Heatmap: CostAssumptionHeatmap, schema: CostAssumptionResultSchema },
-  { name: "파라미터 안정성", Heatmap: ParamStabilityHeatmap, schema: ParamStabilityResultSchema },
-])("$name 샤프 표시", ({ Heatmap, schema }) => {
+  {
+    name: "비용 가정",
+    label: "비용 가정 민감도 히트맵",
+    Heatmap: CostAssumptionHeatmap,
+    schema: CostAssumptionResultSchema,
+  },
+  {
+    name: "파라미터 안정성",
+    label: "파라미터 안정성 히트맵",
+    Heatmap: ParamStabilityHeatmap,
+    schema: ParamStabilityResultSchema,
+  },
+])("$name 샤프 표시", ({ label, Heatmap, schema }) => {
+  it("표만 키보드로 스크롤되는 영역에 담고 범례·설명은 밖에 둔다", () => {
+    render(<Heatmap result={schema.parse(makeResult())} />);
+    // region 이름은 표 이름과 달라야 표를 이름으로 찾는 조회가 하나로 남는다.
+    const region = screen.getByRole("region", { name: `${label} 표` });
+    expect(region).toHaveAttribute("tabindex", "0");
+    expect(within(region).getByRole("table", { name: label })).toBeInTheDocument();
+    expect(within(region).queryByText(/양수 샤프/)).not.toBeInTheDocument();
+    expect(within(region).queryByText(/칸의 숫자는 샤프 지수입니다/)).not.toBeInTheDocument();
+  });
+
   it("정상 0, 거래 없는 셀, 계산 불가, 판정 기준이 없는 과거 0을 구분한다", () => {
     const base = makeResult();
     const cell = { ...base.cells[0], sharpe: "0", num_trades: 5, is_degenerate: false };

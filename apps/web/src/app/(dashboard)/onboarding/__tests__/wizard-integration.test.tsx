@@ -148,7 +148,7 @@ describe("OnboardingPage — 4-step wizard integration", () => {
     expect(screen.getByText(/QuantBridge 에 오신 것을 환영합니다/)).toBeInTheDocument();
 
     // 시작하기 → strategy step
-    fireEvent.click(screen.getByRole("button", { name: /다음 단계로 진행/ }));
+    fireEvent.click(screen.getByRole("button", { name: "시작하기" }));
     expect(screen.getByTestId("onboarding-step-panel").getAttribute("data-step")).toBe("strategy");
 
     // 뒤로 버튼 → welcome. step 2 는 `next/dynamic` 이라 모듈 로드가 끝난 뒤에야 버튼이 나온다 —
@@ -178,7 +178,7 @@ describe("OnboardingPage — 4-step wizard integration", () => {
     render(<OnboardingPage />);
 
     const triggerBtn = await screen.findByRole("button", {
-      name: /샘플 전략 등록 및 다음 단계/,
+      name: "샘플로 시작하기",
     });
 
     // fetch → setState 체인이 React state 를 갱신하므로 act 로 감쌈.

@@ -209,6 +209,7 @@ export function GeneticSearchForm({ backtestId, inputs, onSuccess }: Props) {
           <span className="field-label">돌연변이율 (mutation)</span>
           <input
             type="text"
+            inputMode="decimal"
             placeholder="0.2"
             className={INPUT_CLS}
             aria-invalid={mutationRateError ? "true" : "false"}
@@ -223,6 +224,7 @@ export function GeneticSearchForm({ backtestId, inputs, onSuccess }: Props) {
           <span className="field-label">교차율 (crossover)</span>
           <input
             type="text"
+            inputMode="decimal"
             placeholder="0.8"
             className={INPUT_CLS}
             aria-invalid={crossoverRateError ? "true" : "false"}
@@ -255,11 +257,16 @@ export function GeneticSearchForm({ backtestId, inputs, onSuccess }: Props) {
         emptyRow={EMPTY_ROW}
         renderRowCells={(idx, removeButton, errors, errorId) => (
           <>
-            <select className="select" {...form.register(`parameters.${idx}.kind`)}>
+            <select
+              aria-label={`파라미터 ${idx + 1} 값 유형`}
+              className="select"
+              {...form.register(`parameters.${idx}.kind`)}
+            >
               <option value="integer">정수</option>
               <option value="decimal">실수</option>
             </select>
             <input
+              aria-label={`파라미터 ${idx + 1} 최소`}
               placeholder="최소"
               className="input"
               aria-invalid={errors.min ? "true" : "false"}
@@ -267,6 +274,7 @@ export function GeneticSearchForm({ backtestId, inputs, onSuccess }: Props) {
               {...form.register(`parameters.${idx}.min`)}
             />
             <input
+              aria-label={`파라미터 ${idx + 1} 최대`}
               placeholder="최대"
               className="input"
               aria-invalid={errors.max ? "true" : "false"}
@@ -275,6 +283,7 @@ export function GeneticSearchForm({ backtestId, inputs, onSuccess }: Props) {
             />
             <div className="opt-param-row-tail">
               <input
+                aria-label={`파라미터 ${idx + 1} 간격`}
                 placeholder="간격"
                 className="input"
                 aria-invalid={errors.step ? "true" : "false"}

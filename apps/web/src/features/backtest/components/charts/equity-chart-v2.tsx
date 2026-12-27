@@ -41,7 +41,7 @@ import { deriveTradeMarkers } from "@/features/backtest/components/charts/marker
 const TOP_PANE_RATIO = 0.6;
 const BOTTOM_PANE_RATIO = 0.4;
 
-// Sprint 43 W10 — prototype 02 타임프레임 탭. ALL = 전체 기간 표시.
+// Sprint 43 W10 — prototype 02 기간 버튼 묶음(눌림 상태 토글). ALL = 전체 기간 표시.
 type Timeframe = "1M" | "3M" | "6M" | "ALL";
 
 const TIMEFRAME_OPTIONS: ReadonlyArray<{ value: Timeframe; label: string }> = [
@@ -155,7 +155,7 @@ export function EquityChartV2({
 }: EquityChartV2Props) {
   // Compare 활성 시 % 기준, 아니면 PnL(USDT) 기준으로 모든 series 정규화.
   const comparing = (compareCurve?.length ?? 0) > 0;
-  // Sprint 43 W10 — prototype 02 정합. 타임프레임 탭 (1M/3M/6M/전체) +
+  // Sprint 43 W10 — prototype 02 정합. 기간 버튼 묶음(1M/3M/6M/전체, 눌림 상태 토글) +
   // Buy&Hold checkbox + 드로다운 overlay checkbox. 기본값은 ALL + 둘 다 ON.
   const [activeTimeframe, setActiveTimeframe] = useState<Timeframe>("ALL");
   const [showBuyAndHold, setShowBuyAndHold] = useState(true);
@@ -257,15 +257,15 @@ export function EquityChartV2({
       data-testid="equity-chart-v2"
       aria-label="백테스트 자본 곡선 + Buy and Hold 비교 + Drawdown 차트"
     >
-      {/* Sprint 43 W10 — prototype 02 정합. 타임프레임 탭 + checkbox 컨트롤 바. */}
+      {/* Sprint 43 W10 — prototype 02 정합. 기간 버튼 + checkbox 컨트롤 바. */}
       <div
         className="flex flex-wrap items-center justify-between gap-3"
         data-testid="equity-chart-controls"
       >
-        <div
-          role="tablist"
+        {/* 탭이 아니라 상호배타 토글 — fieldset + aria-pressed. min-w-0 은 fieldset 기본 최소폭 해제. */}
+        <fieldset
           aria-label="차트 기간 선택"
-          className="inline-flex items-center gap-1 rounded-md bg-[color:var(--bg-alt)] p-1"
+          className="m-0 inline-flex min-w-0 items-center gap-1 rounded-md border-0 bg-[color:var(--bg-alt)] p-1"
         >
           {TIMEFRAME_OPTIONS.map((opt) => {
             const isActive = activeTimeframe === opt.value;
@@ -273,8 +273,7 @@ export function EquityChartV2({
               <button
                 key={opt.value}
                 type="button"
-                role="tab"
-                aria-selected={isActive}
+                aria-pressed={isActive}
                 onClick={() => setActiveTimeframe(opt.value)}
                 className={
                   "min-h-[32px] rounded px-3 py-1 font-mono text-xs font-medium transition-colors " +
@@ -287,7 +286,7 @@ export function EquityChartV2({
               </button>
             );
           })}
-        </div>
+        </fieldset>
         <div className="flex flex-wrap items-center gap-4">
           {hasBuyAndHoldData && (
             <label className="inline-flex items-center gap-2 text-xs text-[color:var(--text-secondary)] select-none">
@@ -296,7 +295,6 @@ export function EquityChartV2({
                 checked={showBuyAndHold}
                 onChange={(e) => setShowBuyAndHold(e.target.checked)}
                 className="h-4 w-4 cursor-pointer accent-[color:var(--primary)]"
-                aria-label="Buy and Hold 비교 표시"
               />
               Buy &amp; Hold 비교
             </label>

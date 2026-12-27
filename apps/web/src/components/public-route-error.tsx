@@ -14,6 +14,7 @@ export function PublicRouteError({
 }) {
   return (
     <main
+      id="main-content"
       className="mx-auto flex w-full max-w-[560px] flex-col items-start gap-4 px-4 py-16"
       data-testid="public-route-error"
     >

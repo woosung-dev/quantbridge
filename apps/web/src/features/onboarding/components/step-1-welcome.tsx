@@ -60,12 +60,7 @@ export function Step1Welcome({ onNext }: { onNext: () => void }) {
       </div>
 
       <div className="ob-actions end">
-        <button
-          className="btn btn-primary"
-          type="button"
-          onClick={onNext}
-          aria-label="다음 단계로 진행"
-        >
+        <button className="btn btn-primary" type="button" onClick={onNext}>
           시작하기
           <svg
             viewBox="0 0 24 24"

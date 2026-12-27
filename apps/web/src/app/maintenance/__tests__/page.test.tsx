@@ -26,6 +26,11 @@ describe("MaintenancePage — 503 C 구조", () => {
     expect(container.querySelector(".trust-grid")).toBeInTheDocument();
   });
 
+  it("skip link 목적지 #main-content 를 가진다", () => {
+    render(<MaintenancePage />);
+    expect(screen.getByRole("main")).toHaveAttribute("id", "main-content");
+  });
+
   it("예상 복구 시간은 무데이터 셀로 두고 추정치를 인쇄하지 않는다", () => {
     const { container } = render(<MaintenancePage />);
     const emptyCell = container.querySelector(".trust-val.empty");

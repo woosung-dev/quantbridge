@@ -79,6 +79,7 @@ export function PositionSizeSlider({
           aria-valuemin={min}
           aria-valuemax={max}
           aria-valuenow={value}
+          aria-valuetext={`${value}${unit}`}
           data-testid="position-size-slider-input"
           className="qb-range-slider"
           style={{ ["--qb-slider-progress" as string]: `${progressPct}%` } as CSSProperties}

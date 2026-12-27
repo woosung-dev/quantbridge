@@ -96,6 +96,8 @@ describe("[S3] 초대 페이지 브랜드 정합", () => {
       expect(html).toContain("brand-mark");
       expect(html).toContain("brand-name");
       expect(html).toContain("QuantBridge 홈으로");
+      // skip link(app/layout.tsx) 목적지
+      expect(html.match(/<main id="main-content"/g)).toHaveLength(1);
     }
   });
 

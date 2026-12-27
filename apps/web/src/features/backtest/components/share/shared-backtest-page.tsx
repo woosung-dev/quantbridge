@@ -69,7 +69,7 @@ export async function SharedBacktestPage({ token }: { token: string }) {
   return (
     <>
       <SharePublicBanner />
-      <main className="mx-auto max-w-3xl px-6 py-10">
+      <main id="main-content" className="mx-auto max-w-3xl px-6 py-10">
         <header className="mb-6 flex flex-col gap-2 motion-safe:animate-[sharePopIn_280ms_ease-out_both]">
           <h1 className="font-display text-3xl font-bold">
             {bt.symbol} · {bt.timeframe}
@@ -172,7 +172,10 @@ export async function SharedBacktestPage({ token }: { token: string }) {
 
 function CenteredCard({ title, body }: { title: string; body: string }) {
   return (
-    <main className="mx-auto flex max-w-md flex-col items-center gap-3 px-6 py-20 text-center">
+    <main
+      id="main-content"
+      className="mx-auto flex max-w-md flex-col items-center gap-3 px-6 py-20 text-center"
+    >
       <h1 className="font-display text-xl font-bold">{title}</h1>
       <p className="text-sm text-muted-foreground">{body}</p>
       <Link href="/" className="mt-4 text-sm text-muted-foreground underline hover:text-foreground">

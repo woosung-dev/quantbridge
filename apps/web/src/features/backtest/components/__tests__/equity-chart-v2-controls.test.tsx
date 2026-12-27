@@ -1,6 +1,6 @@
-// Sprint 43 W10 — prototype 02 정합. 타임프레임 탭 + Buy&Hold checkbox + 드로다운 checkbox 테스트.
+// Sprint 43 W10 — prototype 02 정합. 기간 버튼 + Buy&Hold checkbox + 드로다운 checkbox 테스트.
 
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { EquityPoint } from "@/features/backtest/schemas";
@@ -45,43 +45,43 @@ describe("EquityChartV2 — Sprint 43 W10 prototype 02 controls", () => {
     delete (globalThis as unknown as { ResizeObserver?: unknown }).ResizeObserver;
   });
 
-  it("타임프레임 탭 4개 (1M / 3M / 6M / 전체) 가 렌더되고 전체가 디폴트 active 다", () => {
+  it("기간 버튼 4개 (1M / 3M / 6M / 전체) 가 이름 있는 묶음으로 렌더되고 전체가 디폴트로 눌려 있다", () => {
     render(<EquityChartV2 equityCurve={EQUITY} initialCapital={10000} />);
 
-    const tablist = screen.getByRole("tablist", { name: "차트 기간 선택" });
-    expect(tablist).toBeInTheDocument();
+    // 탭 패널도 방향키 이동도 없는 기간 필터다 — tablist 오용이 아니다.
+    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(screen.queryAllByRole("tab")).toHaveLength(0);
 
-    const tabs = screen.getAllByRole("tab");
-    expect(tabs).toHaveLength(4);
-    expect(tabs.map((t) => t.textContent)).toEqual(["1M", "3M", "6M", "전체"]);
-
-    // 전체 탭이 디폴트 active.
-    const allTab = screen.getByRole("tab", { name: "전체" });
-    expect(allTab.getAttribute("aria-selected")).toBe("true");
+    const periods = within(screen.getByRole("group", { name: "차트 기간 선택" })).getAllByRole(
+      "button",
+    );
+    expect(periods.map((b) => b.textContent)).toEqual(["1M", "3M", "6M", "전체"]);
+    expect(periods.map((b) => b.getAttribute("aria-pressed"))).toEqual([
+      "false",
+      "false",
+      "false",
+      "true",
+    ]);
   });
 
-  it("타임프레임 탭 클릭 시 aria-selected 가 갱신된다", () => {
+  it("기간 버튼 클릭 시 aria-pressed 가 갱신된다", () => {
     render(<EquityChartV2 equityCurve={EQUITY} initialCapital={10000} />);
 
-    const oneMonth = screen.getByRole("tab", { name: "1M" });
+    const oneMonth = screen.getByRole("button", { name: "1M" });
     fireEvent.click(oneMonth);
-    expect(oneMonth.getAttribute("aria-selected")).toBe("true");
-
-    const all = screen.getByRole("tab", { name: "전체" });
-    expect(all.getAttribute("aria-selected")).toBe("false");
+    expect(oneMonth).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "전체" })).toHaveAttribute("aria-pressed", "false");
   });
 
   it("Buy & Hold 체크박스는 buyAndHoldCurve 가 있을 때만 표시된다", () => {
     const { rerender } = render(<EquityChartV2 equityCurve={EQUITY} initialCapital={10000} />);
 
-    expect(
-      screen.queryByRole("checkbox", { name: "Buy and Hold 비교 표시" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: "Buy & Hold 비교" })).not.toBeInTheDocument();
 
     rerender(<EquityChartV2 equityCurve={EQUITY} initialCapital={10000} buyAndHoldCurve={BH} />);
 
     const bhCheckbox = screen.getByRole("checkbox", {
-      name: "Buy and Hold 비교 표시",
+      name: "Buy & Hold 비교",
     });
     expect(bhCheckbox).toBeInTheDocument();
     expect((bhCheckbox as HTMLInputElement).checked).toBe(true);
@@ -105,7 +105,7 @@ describe("EquityChartV2 — Sprint 43 W10 prototype 02 controls", () => {
 
     expect(screen.getByText("Buy & Hold (단순보유)")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("checkbox", { name: "Buy and Hold 비교 표시" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Buy & Hold 비교" }));
 
     expect(screen.queryByText("Buy & Hold (단순보유)")).not.toBeInTheDocument();
   });

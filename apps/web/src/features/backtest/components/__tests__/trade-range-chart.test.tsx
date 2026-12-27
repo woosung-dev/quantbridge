@@ -109,7 +109,7 @@ describe("TradeRangeChart", () => {
 
     expect(mocks.useTradeOhlcv).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByLabelText("거래 #12 상세 보기"));
+    fireEvent.click(screen.getByLabelText("거래 #13 상세 보기"));
 
     expect(mocks.useTradeOhlcv).toHaveBeenCalledWith(BACKTEST_ID, 12, {
       enabled: true,
