@@ -73,23 +73,19 @@ interface ActivityTimelineChartProps {
 
 // ── helpers ─────────────────────────────────────────────────────────────
 
+function pointToTime(point: ActivityTimelinePoint): number {
+  return Math.floor(point.timestamp_ms / 1000);
+}
+
 /**
- * ActivityTimelinePoint.label 은 `new Date(bar_time).toLocaleString()` 형식.
- * lightweight-charts 의 Time 으로 직접 사용 불가 → Date.parse 로 epoch ms 시도,
- * 실패 시 index 기반 fallback (장시간 세션에서 label 충돌 방어 + locale 차이).
- *
- * codex G.2 P2 #3 — `toLocaleString()` 은 timezone 의존 → 직접 ISO 문자열 보존이
- * 더 견고하나, utils.ts 변경은 Sprint 33 범위 외 (다른 테스트 파급). 본 컴포넌트
- * 내부에서만 fallback 처리.
+ * 한 봉에서 여러 이벤트가 나면 시각이 같은 점이 여럿이다. TradingChart 는 같은 시각의
+ * **첫** 점만 남기므로, 그 봉이 끝난 상태인 마지막 점으로 먼저 접는다.
  */
-function pointToTime(label: string, fallbackIndex: number): string | number {
-  const ms = Date.parse(label);
-  if (Number.isFinite(ms)) {
-    return Math.floor(ms / 1000);
-  }
-  // 파싱 실패 시 fallback — 시작 시각 0 + index*60 (1분 간격 가짜 시각).
-  // 실제 데이터 의미보다 chart 가 throw 되지 않게 하는 게 우선.
-  return fallbackIndex * 60;
+function lastPointPerTime(data: readonly ActivityTimelinePoint[]): ActivityTimelinePoint[] {
+  return data.filter((point, i) => {
+    const next = data[i + 1];
+    return next === undefined || pointToTime(next) !== pointToTime(point);
+  });
 }
 
 // ── component ───────────────────────────────────────────────────────────
@@ -102,8 +98,8 @@ export function ActivityTimelineChart({
   // entries series — 녹색 solid.
   const entriesData = useMemo<ChartPoint[]>(
     () =>
-      data.map((p, i) => ({
-        time: pointToTime(p.label, i),
+      lastPointPerTime(data).map((p) => ({
+        time: pointToTime(p),
         value: p.entries_in_window,
       })),
     [data],
@@ -112,8 +108,8 @@ export function ActivityTimelineChart({
   // closes series — 파란 점선 (benchmark 슬롯에 매핑, EquityChartV2 와 동일 패턴).
   const closesData = useMemo<ChartPoint[]>(
     () =>
-      data.map((p, i) => ({
-        time: pointToTime(p.label, i),
+      lastPointPerTime(data).map((p) => ({
+        time: pointToTime(p),
         value: p.closes_in_window,
       })),
     [data],
@@ -122,14 +118,14 @@ export function ActivityTimelineChart({
   // equity series — bottom pane 전용. showEquity=true 일 때만 사용.
   const equityData = useMemo<ChartPoint[]>(() => {
     if (!showEquity) return [];
-    return data.map((p, i) => {
+    return lastPointPerTime(data).map((p) => {
       const withEquity = p as ActivityTimelineWithEquityPoint;
       const eq = withEquity.cumulative_pnl;
       // BL-458 — 추정 구간은 흐린 색으로 그린다. 새 팔레트 토큰을 만들지 않고 기존
       // fallback 축 색을 재사용한다. 확정 구간은 색을 **주지 않아** 시리즈 기본색을
       // 그대로 쓴다(테마 토큰이 살아 있는 경로를 우회하지 않기 위해).
       const point: ChartPoint = {
-        time: pointToTime(p.label, i),
+        time: pointToTime(p),
         value: typeof eq === "number" ? eq : 0,
       };
       // `toHistogramData` 와 같은 형태 — 색이 있을 때만 새 객체를 만든다. 빈 스프레드는

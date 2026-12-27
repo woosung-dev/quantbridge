@@ -15,7 +15,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ChartMarker } from "@/components/charts/trading-chart";
 
-import type { ActivityTimelinePoint, ActivityTimelineWithEquityPoint } from "../../utils";
+import { CHART_PALETTE_FALLBACK } from "@/lib/chart-tokens";
+
+import type { LiveSignalEvent } from "../../schemas";
+import {
+  buildActivityTimeline,
+  buildActivityTimelineWithEquity,
+  type ActivityTimelinePoint,
+  type ActivityTimelineWithEquityPoint,
+} from "../../utils";
 import { ActivityTimelineChart } from "../activity-timeline-chart";
 
 // --- lightweight-charts mock ---------------------------------------------
@@ -96,12 +104,12 @@ class MockResizeObserver {
 
 const POINTS: ActivityTimelinePoint[] = [
   {
-    label: new Date("2026-05-01T12:00:00Z").toLocaleString(),
+    timestamp_ms: Date.parse("2026-05-01T12:00:00Z"),
     entries_in_window: 1,
     closes_in_window: 0,
   },
   {
-    label: new Date("2026-05-01T12:01:00Z").toLocaleString(),
+    timestamp_ms: Date.parse("2026-05-01T12:01:00Z"),
     entries_in_window: 1,
     closes_in_window: 1,
   },
@@ -109,7 +117,7 @@ const POINTS: ActivityTimelinePoint[] = [
 
 const POINTS_WITH_EQUITY: ActivityTimelineWithEquityPoint[] = [
   {
-    label: new Date("2026-05-01T12:00:00Z").toLocaleString(),
+    timestamp_ms: Date.parse("2026-05-01T12:00:00Z"),
     entries_in_window: 1,
     closes_in_window: 0,
     cumulative_pnl: 0,
@@ -118,7 +126,7 @@ const POINTS_WITH_EQUITY: ActivityTimelineWithEquityPoint[] = [
     cumulative_pnl_source: "estimated",
   },
   {
-    label: new Date("2026-05-01T12:01:00Z").toLocaleString(),
+    timestamp_ms: Date.parse("2026-05-01T12:01:00Z"),
     entries_in_window: 1,
     closes_in_window: 1,
     cumulative_pnl: 12.34,
@@ -253,6 +261,120 @@ describe("ActivityTimelineChart (Sprint 33-A BL-150 partial)", () => {
 
     unmount();
     chartInstances.forEach((c) => expect(c.remove).toHaveBeenCalledTimes(1));
+  });
+
+  // 시간축 — 생산자(`buildActivityTimeline*`)부터 차트 `setData` 까지 이어서 잰다.
+  // ★vitest 는 en-US 라 `toLocaleString()` 글자를 `Date.parse` 로 되읽는 코드도 통과한다.
+  //   그래서 한국어 브라우저가 돌려주는 글자를 흉내 낸다.
+  describe("시간축은 실제 봉 시각이다", () => {
+    const seconds = (iso: string) => Date.parse(iso) / 1000;
+    const event = (
+      bar_time: string,
+      sequence_no: number,
+      action: "entry" | "close",
+    ): LiveSignalEvent => ({
+      id: "00000000-0000-0000-0000-000000000000",
+      session_id: "00000000-0000-0000-0000-000000000001",
+      bar_time,
+      sequence_no,
+      action,
+      direction: "long",
+      trade_id: "T",
+      qty: "1",
+      comment: "",
+      status: "dispatched",
+      order_id: null,
+      error_message: null,
+      retry_count: 0,
+      created_at: bar_time,
+      dispatched_at: bar_time,
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it("한국어 로케일에서도 카운트·equity 축에 실제 봉 시각을 넘긴다", async () => {
+      const korean = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeStyle: "medium" });
+      vi.spyOn(Date.prototype, "toLocaleString").mockImplementation(function (this: Date) {
+        return korean.format(this);
+      });
+      // 전제 — 이 글자는 되읽을 수 없다. 되읽히면 이 테스트는 결함을 재현하지 못한다.
+      expect(Date.parse(new Date("2026-05-01T12:00:00Z").toLocaleString())).toBeNaN();
+
+      const bars = ["2026-05-01T12:00:00Z", "2026-05-01T12:05:00Z", "2026-05-02T00:00:00Z"];
+      const data = buildActivityTimelineWithEquity(
+        [event(bars[0]!, 0, "entry"), event(bars[1]!, 0, "close"), event(bars[2]!, 0, "entry")],
+        [{ timestamp_ms: Date.parse(bars[1]!), cumulative_pnl: "12.34", source: "confirmed" }],
+      );
+      render(<ActivityTimelineChart data={data} showEquity={true} />);
+      await act(async () => {}); // chart 생성(dynamic import) microtask flush
+
+      // setData 순서 = entries · closes · equity.
+      expect(lineSeriesSetDataCalls).toHaveLength(3);
+      for (const series of lineSeriesSetDataCalls) {
+        expect(series.map((p) => p.time)).toEqual(bars.map(seconds));
+      }
+    });
+
+    it("같은 봉의 이벤트는 그 봉이 끝난 상태(마지막 점) 하나로 그린다", async () => {
+      // 공용 차트는 같은 시각의 **첫** 점만 남긴다. 접지 않고 넘기면 두 봉 모두 청산이 빠진다.
+      const first = "2026-05-01T12:00:00Z";
+      const last = "2026-05-01T12:05:00Z";
+      const data = buildActivityTimeline([
+        event(first, 0, "entry"),
+        event(first, 1, "close"),
+        event(last, 0, "entry"),
+        event(last, 1, "entry"),
+        event(last, 2, "close"),
+      ]);
+      render(<ActivityTimelineChart data={data} showEquity={false} />);
+      await act(async () => {}); // chart 생성(dynamic import) microtask flush
+
+      expect(lineSeriesSetDataCalls).toEqual([
+        [
+          { time: seconds(first), value: 1 },
+          { time: seconds(last), value: 3 },
+        ],
+        [
+          { time: seconds(first), value: 1 },
+          { time: seconds(last), value: 2 },
+        ],
+      ]);
+    });
+
+    it("같은 봉의 equity 는 값과 출처 색이 함께 마지막 점을 따른다", async () => {
+      const first = "2026-05-01T12:00:00Z";
+      const last = "2026-05-01T12:05:00Z";
+      const point = (
+        iso: string,
+        cumulative_pnl: number,
+        cumulative_pnl_source: "confirmed" | "estimated",
+      ): ActivityTimelineWithEquityPoint => ({
+        timestamp_ms: Date.parse(iso),
+        entries_in_window: 1,
+        closes_in_window: 1,
+        cumulative_pnl,
+        cumulative_pnl_source,
+      });
+      render(
+        <ActivityTimelineChart
+          data={[
+            point(first, -4, "estimated"),
+            point(first, -6, "confirmed"),
+            point(last, 3, "confirmed"),
+            point(last, 5, "estimated"),
+          ]}
+          showEquity={true}
+        />,
+      );
+      await act(async () => {}); // chart 생성(dynamic import) microtask flush
+
+      expect(lineSeriesSetDataCalls[2]).toEqual([
+        { time: seconds(first), value: -6 },
+        { time: seconds(last), value: 5, color: CHART_PALETTE_FALLBACK.axis },
+      ]);
+    });
   });
 
   // 사용 안 하지만 marker 타입 import 가 깨지지 않는지 정적 확인.
