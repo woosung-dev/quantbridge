@@ -14,6 +14,7 @@ let strategyDetail: {
   id: string;
   settings: { leverage: number; position_size_pct: number };
   trading_sessions: string[];
+  pine_source?: string;
 } | null = null;
 const routerPush = vi.fn();
 
@@ -52,6 +53,18 @@ vi.mock("@/features/backtest/hooks", () => ({
     capturedOpts.current = opts;
     return { mutate, isPending: false };
   },
+}));
+
+// AI 변환은 네트워크를 타므로 결과만 돌려주는 버튼으로 바꾼다. `pine_source` 가 있는 전략에서만 렌더된다.
+vi.mock("@/features/backtest/components/convert-with-ai-button", () => ({
+  ConvertWithAIButton: (props: { onConverted: (result: unknown) => void }) => (
+    <button
+      type="button"
+      onClick={() => props.onConverted({ converted_code: 'strategy("Converted")', warnings: [] })}
+    >
+      AI로 변환하기
+    </button>
+  ),
 }));
 
 // toast 는 module-level singleton 이라 모듈 자체를 mock 해 호출 여부만 검증한다.
@@ -759,5 +772,60 @@ describe("BacktestForm — 제출이 막히면 첫 오류 필드로 포커스가
 
     expect(button).toHaveFocus();
     expect(mutate).not.toHaveBeenCalled();
+  });
+});
+
+describe("BacktestForm — AI 변환 코드 복사", () => {
+  const writeText = vi.fn();
+
+  beforeEach(() => {
+    writeText.mockReset();
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+  });
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, "clipboard");
+  });
+
+  const copyConvertedCode = async () => {
+    mockSearchParams = new URLSearchParams("strategy_id=abc");
+    strategyDetail = {
+      id: "abc",
+      settings: { leverage: 1, position_size_pct: 10 },
+      trading_sessions: [],
+      pine_source: 'indicator("Example")',
+    };
+    render(<BacktestForm />);
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("backtest-submit"));
+    });
+    act(() => {
+      capturedOpts.current.onError?.(
+        Object.assign(new Error("unsupported"), {
+          status: 422,
+          detail: {
+            detail: { code: "strategy_not_runnable", unsupported_builtins: ["request.security"] },
+          },
+        }),
+      );
+    });
+    fireEvent.click(screen.getByRole("button", { name: "AI로 변환하기" }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "클립보드에 복사" }));
+    });
+    expect(writeText).toHaveBeenCalledWith('strategy("Converted")');
+  };
+
+  it("복사되면 성공을 알린다", async () => {
+    writeText.mockResolvedValue(undefined);
+    await copyConvertedCode();
+    expect(toastSuccess).toHaveBeenCalledWith("클립보드에 복사됨");
+    expect(toastError).not.toHaveBeenCalled();
+  });
+
+  it("복사가 거부되면 성공 대신 실패를 알린다", async () => {
+    writeText.mockRejectedValue(new DOMException("denied", "NotAllowedError"));
+    await copyConvertedCode();
+    expect(toastError).toHaveBeenCalledWith("클립보드 복사 실패");
+    expect(toastSuccess).not.toHaveBeenCalled();
   });
 });

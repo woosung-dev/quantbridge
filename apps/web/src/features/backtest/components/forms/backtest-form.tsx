@@ -503,9 +503,13 @@ export function BacktestForm() {
                     <button
                       type="button"
                       className="btn btn-ghost btn-xs"
-                      onClick={() => {
-                        void navigator.clipboard.writeText(convertResult.converted_code);
-                        toast.success("클립보드에 복사됨");
+                      onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(convertResult.converted_code);
+                          toast.success("클립보드에 복사됨");
+                        } catch {
+                          toast.error("클립보드 복사 실패");
+                        }
                       }}
                     >
                       클립보드에 복사
