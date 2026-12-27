@@ -61,8 +61,8 @@ describe("AccountButton", () => {
   });
 
   it("트리거 라벨이 거래소 계정 삭제와 겹치지 않는다 (e2e strict-mode 충돌 방지)", () => {
-    // ★`exchange-accounts-panel` 의 행 삭제 버튼이 `aria-label="계정 삭제"` 다.
-    //   같은 이름을 쓰면 `getByRole` 이 둘을 잡아 기존 e2e(#7)가 죽는다 — 실제로 밟았다.
+    // ★`exchange-accounts-panel` 의 행 삭제 버튼 이름이 「<계정 라벨> 계정 삭제」다.
+    //   「계정 삭제」가 든 이름을 쓰면 `getByRole` 이 둘을 잡아 기존 e2e(#7)가 죽는다 — 실제로 밟았다.
     render(<AccountButton />);
     // ★Playwright 의 `getByRole(name)` 은 **부분 문자열** 매칭이라 「내 계정 삭제」로 바꿔도
     //   여전히 겹친다. 부분 문자열 자체가 없어야 한다.
