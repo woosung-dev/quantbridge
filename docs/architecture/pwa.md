@@ -63,7 +63,7 @@ Next 는 이 속성을 Vercel preview 에서만 붙인다. **문서 안 `<link r
 ### 2.5 `next.config.ts` 헤더
 
 `/sw.js` 에: `Cache-Control: no-cache, no-store, must-revalidate` · `Content-Type: application/javascript; charset=utf-8`.
-기존 `"/(.*)"` 5종(`next.config.ts:57-64`)은 그대로.
+기존 `"/(.*)"` 6종(`next.config.ts:73-76`)은 그대로.
 
 ### 2.6 클라이언트 구성 요소
 
