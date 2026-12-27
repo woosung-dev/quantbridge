@@ -125,7 +125,17 @@ export function AlertRuleForm({ sessionId, activeRuleTypes, onSuccess }: AlertRu
                     aria-label="손실 한도 (%)"
                     value={field.value ?? ""}
                     onChange={field.onChange}
-                    ref={field.ref}
+                    // WebKit 은 글자 입력의 focus() 스크롤에 scroll-margin 을 쓰지 않아, 먼저 직접 띄운다.
+                    ref={(input) =>
+                      field.ref(
+                        input && {
+                          focus: () => {
+                            input.scrollIntoView({ block: "nearest" });
+                            input.focus({ preventScroll: true });
+                          },
+                        },
+                      )
+                    }
                   />
                 </FormControl>
                 <FormMessage />

@@ -118,6 +118,8 @@ describe("SessionDiagnostics", () => {
   });
 
   test("손실 한도 100% 초과는 필드 오류를 보이고 요청하지 않는다", async () => {
+    // jsdom 은 scrollIntoView 를 구현하지 않는다 — 폼이 오류 칸으로 포커스를 옮길 때 부른다.
+    HTMLElement.prototype.scrollIntoView = vi.fn();
     render(<SessionDiagnostics session={session} />);
     fireEvent.click(screen.getByRole("button", { name: "알림 규칙 만들기" }));
     fireEvent.change(screen.getByLabelText("손실 한도 (%)"), { target: { value: "100.01" } });
