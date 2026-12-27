@@ -1,7 +1,7 @@
 // 두 포지션 표가 함께 쓰는 수동 청산 흐름 — 대상·뮤테이션·결과 상태와 확인창.
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -26,6 +26,9 @@ export function useClosePositionDialog() {
   const [target, setTarget] = useState<ClosePositionVariables | null>(null);
   const closePosition = useClosePosition(target ?? undefined);
   const [outcome, setOutcome] = useState<CloseOutcome | null>(null);
+  // ★`isPending` 은 다음 렌더에야 버튼을 막는다. 그 사이의 클릭이 청산 POST 를 또 내지 않게
+  //   ref 로 즉시 잠근다(state 로 두면 같은 틈이 남는다).
+  const isSubmittingRef = useRef(false);
 
   const handleSubmit = async () => {
     if (!target) return;
@@ -55,7 +58,14 @@ export function useClosePositionDialog() {
       open: target !== null,
       outcome,
       isPending: closePosition.isPending,
-      onSubmit: () => void handleSubmit(),
+      onSubmit: () => {
+        if (isSubmittingRef.current) return;
+        isSubmittingRef.current = true;
+        // ★`try…finally` 문을 쓰면 React Compiler 1.0 이 이 훅을 통째로 건너뛴다.
+        void handleSubmit().finally(() => {
+          isSubmittingRef.current = false;
+        });
+      },
       onCancel: () => setTarget(null),
       onDismiss: () => {
         setOutcome(null);
