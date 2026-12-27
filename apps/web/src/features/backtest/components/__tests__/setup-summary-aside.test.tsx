@@ -73,9 +73,27 @@ describe("SetupSummaryAside — C 이식(W3-A)", () => {
 
     // 181일 × 24 봉/일 = 4,344개
     expect(screen.getByTestId("summary-row-기간").textContent).toBe(
-      "2025-01-01 ~ 2025-07-01 (UTC) (181일)",
+      "2025-01-01 ~ 2025-07-01 (UTC · 181일)",
     );
     expect(screen.getByTestId("summary-row-봉 수")).toHaveTextContent("4,344개");
+  });
+
+  it("종료일이 시작일보다 앞서 일수를 못 구해도 기간 행에 (UTC) 가 남는다", () => {
+    render(
+      <SetupSummaryAside
+        formId="test-form"
+        formValues={{ period_start: "2025-07-01", period_end: "2025-01-01" }}
+      />,
+    );
+    expect(screen.getByTestId("summary-row-기간").textContent).toBe(
+      "2025-07-01 ~ 2025-01-01 (UTC)",
+    );
+  });
+
+  it("값이 길어도 라벨은 줄어들지 않고 값만 줄바꿈된다", () => {
+    // 대리 지표다. jsdom 은 레이아웃을 계산하지 않아 실제 줄바꿈은 브라우저에서만 잴 수 있다.
+    render(<SetupSummaryAside formId="test-form" formValues={{}} />);
+    expect(screen.getByText("기간")).toHaveClass("shrink-0");
   });
 
   it("기간이 없으면 봉 수는 무데이터 셀(—) + title 이유", () => {

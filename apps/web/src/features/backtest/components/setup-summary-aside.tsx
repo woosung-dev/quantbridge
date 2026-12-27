@@ -127,9 +127,9 @@ export function SetupSummaryAside({
       label: "기간",
       value:
         formValues.period_start && formValues.period_end
-          ? `${formValues.period_start} ~ ${formValues.period_end} (UTC)${
-              days != null ? ` (${days}일)` : ""
-            }`
+          ? `${formValues.period_start} ~ ${formValues.period_end} (UTC${
+              days != null ? ` · ${days}일` : ""
+            })`
           : EMPTY_CELL,
     },
     {
@@ -161,7 +161,7 @@ export function SetupSummaryAside({
       <div className="side-rows">
         {rows.map((r) => (
           <div className="trust-row" key={r.label}>
-            <span className="trust-key">{r.label}</span>
+            <span className="trust-key shrink-0">{r.label}</span>
             <span className="trust-val" title={r.title} data-testid={`summary-row-${r.label}`}>
               {r.value}
             </span>
