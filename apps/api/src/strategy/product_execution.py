@@ -44,6 +44,7 @@ class CodeBacktestExecution:
         provider: OHLCVProvider,
     ) -> Self:
         """QUEUED에서 부모 봉을 준비하고 조회 전·후의 버전 검증을 유지한다."""
+        width = pd.Timedelta(timeframe_to_freq(backtest.timeframe))
         signal_ohlcv = await provider.get_ohlcv(
             backtest.symbol,
             backtest.timeframe,
@@ -54,10 +55,11 @@ class CodeBacktestExecution:
                     * pd.Timedelta(timeframe_to_freq(backtest.timeframe)).total_seconds()
                 )
             ),
-            backtest.period_end,
+            # provider 는 양 끝 포함으로 돌려준다. 평가 구간은 period_end 미포함이라
+            # 마지막 평가 봉까지만 요청한다 — period_end 봉이 닫혀 있으면 그 봉이 딸려 온다.
+            backtest.period_end - width.to_pytimedelta(),
         )
         warmup = read_code_version(version).warmup_bars
-        width = pd.Timedelta(timeframe_to_freq(backtest.timeframe))
         expected = pd.date_range(
             backtest.period_start - warmup * width,
             backtest.period_end,
@@ -83,7 +85,8 @@ class CodeBacktestExecution:
             self._backtest.symbol,
             "1m",
             self._backtest.period_start,
-            self._backtest.period_end,
+            # prepare 와 같은 이유로 마지막 평가 1분봉까지만 요청한다.
+            self._backtest.period_end - timedelta(minutes=1),
         )
         return await asyncio.to_thread(
             run_code_backtest,
