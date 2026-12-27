@@ -515,6 +515,7 @@ class BacktestService:
         config = build_engine_config_from_db(bt)
         # C6 (Slice 4) — include_funding 활성 + funding_repo 주입 시 perp funding 시계열을
         # [period_start, period_end] window 로 읽어 엔진에 전달. 거래소 bybit 고정(MVP).
+        # 코드 전략은 엔진이 재생하는 마지막 봉이 닫히기 전까지만 읽는다(`funding_end`).
         # 심볼 브릿지: backtest "BTC/USDT" → CCXT perp "BTC/USDT:USDT". funding_repo None
         # (HTTP/legacy 경로) 또는 include_funding=false → funding=None = 회귀 0.
         funding_rates: pd.Series | None = None
@@ -523,7 +524,7 @@ class BacktestService:
                 exchange="bybit",
                 symbol=to_ccxt_perpetual_symbol(bt.symbol),
                 start=bt.period_start,
-                end=bt.period_end,
+                end=bt.period_end if execution is None else execution.funding_end,
             )
         if bt.engine_version in CODE_EXECUTION_POLICIES:
             try:
@@ -784,9 +785,16 @@ class BacktestService:
         if self.ohlcv_repo is None:
             raise RuntimeError("OHLCV repository is required for trade OHLCV")
 
+        last_bar = bt.period_end
+        if bt.engine_version in CODE_EXECUTION_POLICIES:
+            from src.strategy.product_execution import expected_parent_bars
+
+            # 코드 전략은 period_end 에 시작하는 봉을 평가하지 않는다. 조회는 양 끝 포함이라
+            # 마지막 평가 봉에서 끊는다.
+            last_bar = expected_parent_bars(bt)[-1].to_pydatetime()
         bar_delta = timedelta(seconds=PAD_BARS * TIMEFRAME_SECONDS[bt.timeframe])
         range_start = max(bt.period_start, trade.entry_time - bar_delta)
-        range_end = min(bt.period_end, (trade.exit_time or bt.period_end) + bar_delta)
+        range_end = min(last_bar, (trade.exit_time or bt.period_end) + bar_delta)
         # ★BL-535 — 차트는 엔진이 재생한 것과 **같은 상품**을 그려야 한다. 스팟 봉 위에 perp
         # 체결 마커를 얹으면 스톱이 그려진 봉의 고저 밖에 놓여 화면이 발산을 은폐한다.
         # 다만 어느 상품으로 돈 백테스트인지는 행에 적혀 있지 않으므로(컬럼 추가 =

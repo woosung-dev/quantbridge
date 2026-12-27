@@ -11,12 +11,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.auth.models import User
 from src.backtest.dispatcher import FakeTaskDispatcher
+from src.backtest.engine import PINE_V2_ENGINE_VERSION
 from src.backtest.exceptions import BacktestNotFound
 from src.backtest.models import Backtest, BacktestStatus, BacktestTrade, TradeDirection, TradeStatus
 from src.backtest.repository import BacktestRepository
 from src.backtest.service import MAX_BARS, BacktestService
 from src.market_data.providers.fixture import FixtureProvider
 from src.market_data.repository import OHLCVRepository
+from src.strategy.code_contract import CODE_EXECUTION_POLICIES
 from src.strategy.models import ParseStatus, PineVersion, Strategy
 from src.strategy.repository import StrategyRepository
 
@@ -33,6 +35,7 @@ async def _seed_backtest(
     exit_time: datetime | None,
     trade_index: int = 7,
     timeframe: str = "1h",
+    engine_version: str | None = None,
 ) -> tuple[User, Backtest, BacktestTrade]:
     user = User(
         id=uuid4(),
@@ -53,6 +56,7 @@ async def _seed_backtest(
         strategy_id=strategy.id,
         symbol="BTCUSDT",
         timeframe=timeframe,
+        engine_version=engine_version,
         period_start=_time(),
         period_end=period_end,
         initial_capital=Decimal("10000"),
@@ -187,6 +191,65 @@ async def test_trade_ohlcv_open_trade_uses_backtest_period_end(
     assert response.bars[0].time == _time(1)
     assert response.bars[-1].time == _time() + timedelta(hours=24)
     assert response.exit_time is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "exit_time",
+    [None, _time(21), _time(23, 59)],
+    ids=["open", "exit_within_pad", "exit_on_last_minute"],
+)
+@pytest.mark.parametrize(
+    "short_of_boundary",
+    [timedelta(0), timedelta(seconds=1), timedelta(minutes=1)],
+    ids=["end_on_boundary", "end_one_second_before", "end_on_last_minute"],
+)
+@pytest.mark.parametrize("engine_version", sorted(CODE_EXECUTION_POLICIES))
+async def test_trade_ohlcv_code_backtest_ends_on_the_last_evaluated_bar(
+    db_session: AsyncSession,
+    tmp_path: Path,
+    engine_version: str,
+    short_of_boundary: timedelta,
+    exit_time: datetime | None,
+) -> None:
+    """코드 전략은 period_end 를 평가하지 않는다 — 종료 봉이 캐시에 있어도 차트에 넣지 않는다."""
+    user, backtest, _ = await _seed_backtest(
+        db_session,
+        period_end=_time() + timedelta(hours=24) - short_of_boundary,
+        entry_time=_time(5),
+        exit_time=exit_time,
+        engine_version=engine_version,
+    )
+    await _seed_ohlcv(db_session, start=_time(), count=25, timeframe="1h")
+
+    response = await _service(db_session, tmp_path).trade_ohlcv(backtest.id, 7, user_id=user.id)
+
+    assert [bar.time for bar in response.bars] == [_time(hour) for hour in range(1, 24)]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("exit_time", [None, _time(21)], ids=["open", "exit_within_pad"])
+@pytest.mark.parametrize("engine_version", [None, PINE_V2_ENGINE_VERSION])
+async def test_trade_ohlcv_pine_backtest_keeps_the_period_end_bar(
+    db_session: AsyncSession,
+    tmp_path: Path,
+    engine_version: str | None,
+    exit_time: datetime | None,
+) -> None:
+    """Pine 경로는 양 끝 포함으로 평가하므로 period_end 봉이 차트에 남는다."""
+    user, backtest, _ = await _seed_backtest(
+        db_session,
+        period_end=_time() + timedelta(hours=24),
+        entry_time=_time(5),
+        exit_time=exit_time,
+        engine_version=engine_version,
+    )
+    await _seed_ohlcv(db_session, start=_time(), count=25, timeframe="1h")
+
+    response = await _service(db_session, tmp_path).trade_ohlcv(backtest.id, 7, user_id=user.id)
+
+    assert response.bars[-1].time == backtest.period_end
+    assert len(response.bars) == 24
 
 
 @pytest.mark.asyncio
