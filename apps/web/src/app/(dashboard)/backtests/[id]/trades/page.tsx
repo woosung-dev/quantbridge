@@ -25,7 +25,7 @@ export default async function BacktestTradesPage({ params }: PageProps) {
   if (!UUID_REGEX.test(id)) {
     notFound();
   }
-  // shell 이 <main className="page"> 로 레이아웃을 소유한다. Suspense fallback 과
+  // shell 이 <div className="page"> 로 레이아웃을 소유한다. Suspense fallback 과
   // shell isLoading 이 동일 스켈레톤을 공유한다(중복 로딩 마크업 통합, S6).
   return (
     <Suspense fallback={<TradeDetailSkeleton />}>

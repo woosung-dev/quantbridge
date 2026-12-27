@@ -14,7 +14,7 @@ const EDITOR_SETTING_SKELETON_LINES = [
 // (backtest-detail-view 의 DetailSkeleton 선례).
 export function EditorSkeleton() {
   return (
-    <main className="page" aria-busy="true" data-testid="strategy-editor-skeleton">
+    <div className="page" aria-busy="true" data-testid="strategy-editor-skeleton">
       {/* 헤더 — 제목 줄 + 칩 행 */}
       <section className="card" aria-hidden="true">
         <div className="report">
@@ -63,6 +63,6 @@ export function EditorSkeleton() {
           </div>
         </div>
       </section>
-    </main>
+    </div>
   );
 }

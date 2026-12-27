@@ -38,7 +38,7 @@ export default async function BacktestDetailPage({ params }: PageProps) {
     });
   }
 
-  // BacktestDetailView 가 <main className="page"> 로 C 디자인 언어 최대폭·패딩을 소유한다.
+  // BacktestDetailView 가 <div className="page"> 로 C 디자인 언어 최대폭·패딩을 소유한다.
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
       <BacktestDetailView id={id} />

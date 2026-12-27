@@ -112,7 +112,7 @@ export function StrategyList() {
   };
 
   return (
-    <main className="page">
+    <div className="page">
       {/* ===== 목록 헤더 카드 ===== */}
       <section className="card" aria-label="전략 목록 개요">
         <div className="report">
@@ -295,7 +295,7 @@ export function StrategyList() {
           )}
         </div>
       </section>
-    </main>
+    </div>
   );
 }
 

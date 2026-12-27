@@ -85,9 +85,9 @@ export function OnboardingView() {
   // 자식의 자동 요청 effect보다 먼저, 렌더에서 이전 계정의 ID를 차단한다.
   if (!hydrated || !isSignedIn || !userId || ownerUserId !== userId) {
     return (
-      <main className="page" aria-busy="true">
+      <div className="page" aria-busy="true">
         온보딩을 준비하고 있습니다.
-      </main>
+      </div>
     );
   }
   return <OnboardingContent key={userId} />;
@@ -132,7 +132,7 @@ function OnboardingContent() {
   const illustrationVariant = STEP_ILLUSTRATION[step];
 
   return (
-    <main className="page">
+    <div className="page">
       <div className="ob-wrap">
         {/* ===== 개요 헤더 ===== */}
         <section className="card rise d1" aria-label="온보딩 개요">
@@ -190,6 +190,6 @@ function OnboardingContent() {
           </div>
         </section>
       </div>
-    </main>
+    </div>
   );
 }

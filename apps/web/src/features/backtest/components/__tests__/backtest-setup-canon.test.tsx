@@ -54,7 +54,7 @@ describe("BacktestForm — C 디자인 언어 시맨틱 구조 (W3-A)", () => {
   it("셸: setup-grid 2단 + h1 동사형 + 헤더 칩 + 번호 섹션 01/02/03/04", () => {
     const { container } = render(<BacktestForm />);
 
-    expect(container.querySelector("main.page")).not.toBeNull();
+    expect(container.querySelector("div.page")).not.toBeNull();
     // 헤더: report-title h1 은 5축 규약상 동사형
     expect(screen.getByRole("heading", { level: 1, name: "새 백테스트 실행" })).toBeInTheDocument();
     // 헤더 칩 + 요약 행에 엔진 문구 (accent 칩 포함). 내부 모듈명(pine_v2)은 UI 에 노출하지 않는다.

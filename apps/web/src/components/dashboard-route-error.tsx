@@ -19,7 +19,7 @@ export function DashboardRouteError({
   fallbackBody?: string;
 }) {
   return (
-    <main className="page">
+    <div className="page">
       <div className="card">
         <div className="card-body">
           <StateBox
@@ -37,6 +37,6 @@ export function DashboardRouteError({
           </StateBox>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

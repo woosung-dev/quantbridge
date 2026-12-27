@@ -167,7 +167,7 @@ export function BacktestList() {
   } = BACKTEST_LIST_HEADER;
 
   return (
-    <main className="page">
+    <div className="page">
       {/* ===== 목록 헤더 카드 ===== */}
       <section className="card" aria-label="백테스트 목록 개요">
         <div className="report">
@@ -469,7 +469,7 @@ export function BacktestList() {
           )}
         </div>
       </section>
-    </main>
+    </div>
   );
 }
 

@@ -268,7 +268,7 @@ export function OrdersBlotter() {
   const fillRatio = allOrders.length > 0 ? (counts.filled / allOrders.length) * 100 : 0;
 
   return (
-    <main className="page">
+    <div className="page">
       {/* ===== 헤더 카드 ===== */}
       <section className="card" aria-label="주문 개요">
         <div className="report">
@@ -465,7 +465,7 @@ export function OrdersBlotter() {
       {selectedOrder ? (
         <OrderDetailDrawer order={selectedOrder} open onOpenChange={handleDetailOpenChange} />
       ) : null}
-    </main>
+    </div>
   );
 }
 

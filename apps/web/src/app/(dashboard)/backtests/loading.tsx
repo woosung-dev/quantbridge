@@ -20,7 +20,8 @@ const BACKTEST_CELL_KEYS = [
 
 export default function BacktestsLoading() {
   return (
-    <main className="page" aria-busy="true" aria-label="백테스트 목록 불러오는 중">
+    <div className="page" aria-busy="true">
+      <p className="sr-only">백테스트 목록 불러오는 중</p>
       <section className="card">
         <div className="report">
           <div>
@@ -58,6 +59,6 @@ export default function BacktestsLoading() {
           </div>
         </div>
       </section>
-    </main>
+    </div>
   );
 }

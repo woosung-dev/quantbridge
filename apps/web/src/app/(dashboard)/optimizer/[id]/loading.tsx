@@ -4,7 +4,7 @@ const OPTIMIZER_KPI_KEYS = ["kpi-1", "kpi-2", "kpi-3", "kpi-4"];
 
 export default function OptimizerRunLoading() {
   return (
-    <main className="page" aria-busy="true">
+    <div className="page" aria-busy="true">
       <div className="card">
         <div className="card-body">
           <span className="sk sk-line" style={{ width: "40%", height: 24 }} />
@@ -21,6 +21,6 @@ export default function OptimizerRunLoading() {
           ))}
         </div>
       </div>
-    </main>
+    </div>
   );
 }

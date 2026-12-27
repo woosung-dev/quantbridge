@@ -4,7 +4,7 @@ const OPTIMIZER_LINE_KEYS = ["line-1", "line-2", "line-3", "line-4", "line-5"];
 
 export default function OptimizerLoading() {
   return (
-    <main className="page" aria-busy="true">
+    <div className="page" aria-busy="true">
       <div className="card">
         <div className="card-body">
           <span className="sk sk-line" style={{ width: "30%", height: 24 }} />
@@ -20,6 +20,6 @@ export default function OptimizerLoading() {
           </div>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

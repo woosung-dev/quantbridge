@@ -271,7 +271,7 @@ describe("OptimizerRunDetail — C 시맨틱 구조 (screen-10)", () => {
   it("완료 grid — .report 헤더 + 상태 칩 + 파라미터 공간 trust-row", () => {
     runResult = { data: completedGridRun(), isLoading: false, error: null, refetch: vi.fn() };
     const { container } = render(<OptimizerRunDetail runId={UUID} />);
-    expect(container.querySelector("main.page")).not.toBeNull();
+    expect(container.querySelector("div.page")).not.toBeNull();
     expect(container.querySelector(".report .report-title")).not.toBeNull();
     expect(container.querySelector(".report-meta .chip")).not.toBeNull();
     // 파라미터 공간은 trust-row 로, key 는 pine 식별자(코드 심볼 — §4.9 예외)
