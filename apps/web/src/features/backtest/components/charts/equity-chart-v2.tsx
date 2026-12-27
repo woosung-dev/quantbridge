@@ -41,7 +41,7 @@ import { deriveTradeMarkers } from "@/features/backtest/components/charts/marker
 const TOP_PANE_RATIO = 0.6;
 const BOTTOM_PANE_RATIO = 0.4;
 
-// Sprint 43 W10 — prototype 02 타임프레임 탭. ALL = 전체 기간 표시.
+// Sprint 43 W10 — prototype 02 기간 버튼 묶음(눌림 상태 토글). ALL = 전체 기간 표시.
 type Timeframe = "1M" | "3M" | "6M" | "ALL";
 
 const TIMEFRAME_OPTIONS: ReadonlyArray<{ value: Timeframe; label: string }> = [
@@ -155,7 +155,7 @@ export function EquityChartV2({
 }: EquityChartV2Props) {
   // Compare 활성 시 % 기준, 아니면 PnL(USDT) 기준으로 모든 series 정규화.
   const comparing = (compareCurve?.length ?? 0) > 0;
-  // Sprint 43 W10 — prototype 02 정합. 타임프레임 탭 (1M/3M/6M/전체) +
+  // Sprint 43 W10 — prototype 02 정합. 기간 버튼 묶음(1M/3M/6M/전체, 눌림 상태 토글) +
   // Buy&Hold checkbox + 드로다운 overlay checkbox. 기본값은 ALL + 둘 다 ON.
   const [activeTimeframe, setActiveTimeframe] = useState<Timeframe>("ALL");
   const [showBuyAndHold, setShowBuyAndHold] = useState(true);
