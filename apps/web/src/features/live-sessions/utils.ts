@@ -49,7 +49,7 @@ export function formatRealizedPnl(raw: string): RealizedPnlDisplay {
 // ── Activity Timeline — events windowed cumulative entry/close (Sprint 27 BL-140) ─
 
 export type ActivityTimelinePoint = {
-  label: string;
+  timestamp_ms: number;
   entries_in_window: number;
   closes_in_window: number;
 };
@@ -62,6 +62,7 @@ type SortedEvent = { ev: LiveSignalEvent; ts: number };
 function sortEventsChronologically(events: ReadonlyArray<LiveSignalEvent>): SortedEvent[] {
   return events
     .map((ev) => ({ ev, ts: Date.parse(ev.bar_time) }))
+    .filter(({ ts }) => Number.isFinite(ts)) // 읽을 수 없는 시각은 놓을 자리가 없고 정렬도 깨뜨린다
     .sort((a, b) => (a.ts !== b.ts ? a.ts - b.ts : a.ev.sequence_no - b.ev.sequence_no));
 }
 
@@ -69,12 +70,11 @@ function sortEventsChronologically(events: ReadonlyArray<LiveSignalEvent>): Sort
 function toTimelinePoints(sorted: ReadonlyArray<SortedEvent>): ActivityTimelinePoint[] {
   let entries = 0;
   let closes = 0;
-  return sorted.map(({ ev }) => {
+  return sorted.map(({ ev, ts }) => {
     if (ev.action === "entry") entries += 1;
     else if (ev.action === "close") closes += 1;
     return {
-      // codex G.2 P2 #3 — toLocaleString() (장시간 세션 X축 중복 방어).
-      label: new Date(ev.bar_time).toLocaleString(),
+      timestamp_ms: ts,
       entries_in_window: entries,
       closes_in_window: closes,
     };

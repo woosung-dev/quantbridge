@@ -174,8 +174,8 @@ function aggregate(trades: readonly TradeItem[]): AggregatedStats {
 }
 
 function formatHold(minutes: number): string {
-  if (minutes < 60) return `${Math.round(minutes)}m`;
-  const h = Math.floor(minutes / 60);
-  const m = Math.round(minutes % 60);
-  return `${h}h ${m}m`;
+  // 나누기 전에 한 번만 반올림한다 — 나눈 뒤 반올림하면 「1h 60m」이 나온다.
+  const total = Math.round(minutes);
+  if (total < 60) return `${total}m`;
+  return `${Math.floor(total / 60)}h ${total % 60}m`;
 }

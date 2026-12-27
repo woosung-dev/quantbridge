@@ -119,6 +119,29 @@ describe("buildActivityTimeline (Sprint 27 BL-140)", () => {
     expect(result.map((p) => p.closes_in_window)).toEqual([0, 0, 1]);
   });
 
+  it("각 점은 그 이벤트의 봉 시각을 epoch ms 로 싣는다", () => {
+    const result = buildActivityTimeline([
+      ev({ bar_time: "2026-05-01T12:01:00Z", sequence_no: 0, action: "close" }),
+      ev({ bar_time: "2026-05-01T21:00:00+09:00", sequence_no: 0, action: "entry" }),
+    ]);
+    expect(result.map((p) => p.timestamp_ms)).toEqual([
+      Date.parse("2026-05-01T12:00:00Z"),
+      Date.parse("2026-05-01T12:01:00Z"),
+    ]);
+  });
+
+  it("시각을 읽을 수 없는 이벤트는 빼고, 나머지의 시간순을 지킨다", () => {
+    // `bar_time` 은 `z.string()` 이라 파싱 불가 값이 스키마를 통과한다. NaN 이 섞이면 정렬
+    // 비교가 깨져 멀쩡한 이벤트의 순서까지 어긋난다.
+    const result = buildActivityTimeline([
+      ev({ bar_time: "2026-05-01T12:02:00Z", sequence_no: 0, action: "close" }),
+      ev({ bar_time: "not-a-date", sequence_no: 0, action: "entry" }),
+      ev({ bar_time: "2026-05-01T12:00:00Z", sequence_no: 0, action: "entry" }),
+    ]);
+    expect(result.map((p) => p.entries_in_window)).toEqual([1, 1]);
+    expect(result.map((p) => p.closes_in_window)).toEqual([0, 1]);
+  });
+
   it("immutable — 입력 events array 변경 안 함", () => {
     const original = [
       ev({ bar_time: "2026-05-01T12:01:00Z", sequence_no: 0, action: "entry" }),
