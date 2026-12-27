@@ -71,21 +71,76 @@ describe("DatePresetPills", () => {
   });
 });
 
+// CI 러너가 UTC 면 로컬 달력으로 계산해도 결과가 맞는다. 그래서 시간대를 테스트 안에서 강제한다.
+function setClock(timeZone: string, instant: string | number) {
+  vi.stubEnv("TZ", timeZone);
+  vi.useFakeTimers();
+  vi.setSystemTime(instant);
+}
+
+function restoreClock() {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+}
+
+describe("calcDateRange — UTC 달력", () => {
+  afterEach(restoreClock);
+
+  it.each([
+    // [시간대, 순간, 그 시간대의 날짜, 시작일, 종료일]
+    ["Asia/Seoul", "2026-12-26T14:59:59Z", 26, "2026-11-25", "2026-12-25"], // 대조군, 로컬 = UTC 날짜
+    ["Asia/Seoul", "2026-12-26T15:00:00Z", 27, "2026-11-25", "2026-12-25"],
+    ["Asia/Seoul", "2026-12-26T18:00:00Z", 27, "2026-11-25", "2026-12-25"],
+    ["Asia/Seoul", "2026-12-26T23:59:59Z", 27, "2026-11-25", "2026-12-25"],
+    ["Asia/Seoul", "2026-12-27T00:00:00Z", 27, "2026-11-26", "2026-12-26"], // 대조군, KST 09:00
+    ["Pacific/Kiritimati", "2026-12-26T10:00:00Z", 27, "2026-11-25", "2026-12-25"], // UTC+14
+    ["America/Los_Angeles", "2026-12-26T05:00:00Z", 25, "2026-11-25", "2026-12-25"],
+    ["Etc/GMT+12", "2026-12-26T11:59:59Z", 25, "2026-11-25", "2026-12-25"], // UTC-12
+  ])(
+    "종료일은 UTC 기준 어제 — %s · %s(로컬 %i일)",
+    (timeZone, instant, localDay, startDate, endDate) => {
+      setClock(timeZone, instant);
+      // 양성 대조: 시간대 강제가 먹지 않으면 아래 기대값이 아니라 여기서 실패한다.
+      expect(new Date().getDate()).toBe(localDay);
+
+      expect(calcDateRange("1m")).toEqual({ startDate, endDate });
+    },
+  );
+});
+
 describe("calcDateRange — 월말", () => {
-  type LocalDate = readonly [year: number, month: number, day: number]; // 월은 1부터
+  type UtcDate = readonly [year: number, month: number, day: number]; // 월은 1부터
 
-  afterEach(() => {
-    vi.useRealTimers();
-  });
+  const TIME_ZONES = [
+    "UTC",
+    "Asia/Seoul",
+    "America/Los_Angeles",
+    "Pacific/Kiritimati", // UTC+14
+    "Etc/GMT+12", // UTC-12
+  ];
 
-  // 시계는 로컬 시각 생성자로 만든다. calcDateRange 가 로컬 날짜를 읽어서 ISO 문자열이면 시간대를 탄다.
-  function rangeOn([year, month, day]: LocalDate, preset: DatePreset) {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date(year, month - 1, day, 12));
-    return calcDateRange(preset);
+  afterEach(restoreClock);
+
+  // 그 UTC 날짜의 첫 순간과 마지막 순간을 여러 시간대에서 읽는다. 결과는 모두 같아야 한다.
+  function expectRangeOn(
+    [year, month, day]: UtcDate,
+    preset: DatePreset,
+    expected: { startDate: string; endDate: string },
+  ) {
+    const instants = [
+      Date.UTC(year, month - 1, day, 0, 0, 0),
+      Date.UTC(year, month - 1, day, 23, 59, 59),
+    ];
+    for (const timeZone of TIME_ZONES) {
+      for (const instant of instants) {
+        setClock(timeZone, instant);
+        const label = `${timeZone} ${new Date(instant).toISOString()}`;
+        expect(calcDateRange(preset), label).toEqual(expected);
+      }
+    }
   }
 
-  it.each<[LocalDate, DatePreset, string, string]>([
+  it.each<[UtcDate, DatePreset, string, string]>([
     [[2026, 3, 31], "1m", "2026-02-28", "2026-03-30"],
     [[2028, 3, 31], "1m", "2028-02-29", "2028-03-30"], // 윤년 2월
     [[2028, 3, 1], "1y", "2027-02-28", "2028-02-29"], // 종료일이 윤일
@@ -99,13 +154,13 @@ describe("calcDateRange — 월말", () => {
     [[2026, 11, 1], "6m", "2026-04-30", "2026-10-31"],
     [[2027, 1, 1], "3m", "2026-09-30", "2026-12-31"],
   ])(
-    "시작 달에 그 날짜가 없으면 그 달의 마지막 날 — 오늘 %o · %s → %s",
+    "시작 달에 그 날짜가 없으면 그 달의 마지막 날 — UTC 오늘 %o · %s → %s",
     (today, preset, startDate, endDate) => {
-      expect(rangeOn(today, preset)).toEqual({ startDate, endDate });
+      expectRangeOn(today, preset, { startDate, endDate });
     },
   );
 
-  it.each<[LocalDate, DatePreset, string, string]>([
+  it.each<[UtcDate, DatePreset, string, string]>([
     [[2026, 6, 15], "1m", "2026-05-14", "2026-06-14"],
     [[2026, 6, 15], "3m", "2026-03-14", "2026-06-14"],
     [[2026, 6, 15], "6m", "2025-12-14", "2026-06-14"],
@@ -116,9 +171,9 @@ describe("calcDateRange — 월말", () => {
     [[2026, 12, 31], "1m", "2026-11-30", "2026-12-30"],
     [[2026, 8, 1], "6m", "2026-01-31", "2026-07-31"],
   ])(
-    "대조군, 그 날짜가 있으면 같은 날 — 오늘 %o · %s → %s",
+    "대조군, 그 날짜가 있으면 같은 날 — UTC 오늘 %o · %s → %s",
     (today, preset, startDate, endDate) => {
-      expect(rangeOn(today, preset)).toEqual({ startDate, endDate });
+      expectRangeOn(today, preset, { startDate, endDate });
     },
   );
 });
