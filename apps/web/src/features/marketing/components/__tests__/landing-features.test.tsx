@@ -18,6 +18,13 @@ describe("LandingFeatures", () => {
     expect(container.querySelector(".eyebrow")?.textContent).toBe("기능");
   });
 
+  it("앵커로 이동해도 제목이 sticky 헤더에 가리지 않게 위쪽 여백을 예약한다", () => {
+    const { container } = render(<LandingFeatures />);
+    expect(container.querySelector("#features")).toHaveClass(
+      "scroll-mt-[calc(var(--topbar-h)+16px)]",
+    );
+  });
+
   it("6개 기능 카드(.lp-feat) + 대표 타이틀 노출", () => {
     const [supportedExchange] = EXCHANGE_SUPPORT.filter(({ status }) => status === "supported");
     const { container } = render(<LandingFeatures />);

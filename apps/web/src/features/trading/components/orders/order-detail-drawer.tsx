@@ -2,7 +2,7 @@
 
 // 주문 상세 — 목록이 이미 가진 OrderResponse 를 그대로 표시한다. 단건 조회를 추가하지 않는다.
 
-import type { ReactNode } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { CopyIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -82,13 +82,26 @@ function DetailList({ items }: { items: readonly DetailItem[] }) {
 }
 
 function CopyableId({ label, value }: { label: string; value: string }) {
-  const handleCopy = () => {
-    if (typeof navigator === "undefined" || navigator.clipboard == null) return;
-    void navigator.clipboard.writeText(value).catch(() => undefined);
+  const [copyResult, setCopyResult] = useState<"복사됨" | "복사 실패" | null>(null);
+  const resetTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  const showCopyResult = (result: "복사됨" | "복사 실패") => {
+    setCopyResult(result);
+    clearTimeout(resetTimerRef.current);
+    resetTimerRef.current = setTimeout(() => setCopyResult(null), 2000);
+  };
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(value);
+      showCopyResult("복사됨");
+    } catch {
+      showCopyResult("복사 실패");
+    }
   };
 
   return (
-    <span className="flex min-w-0 items-center gap-2">
+    <span className="relative flex min-w-0 items-center gap-2">
       <code className="min-w-0 flex-1 font-mono text-xs break-all">{value}</code>
       <button
         className="btn btn-ghost btn-xs shrink-0"
@@ -100,6 +113,10 @@ function CopyableId({ label, value }: { label: string; value: string }) {
         <CopyIcon aria-hidden="true" />
         복사
       </button>
+      {/* 라벨(dt) 줄의 빈 오른쪽에 띄운다 — 흐름 밖이라 ID 와 버튼을 밀지 않는다. */}
+      <span className="absolute right-0 bottom-full mb-1 text-xs" role="status">
+        {copyResult}
+      </span>
     </span>
   );
 }

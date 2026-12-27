@@ -3,7 +3,7 @@
 // useSyncExternalStore 의 notify 가 실제 re-render 를 트리거하도록 한다.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 import { cacheWebhookSecret, readWebhookSecret } from "@/features/strategy/webhook-secret-storage";
 
@@ -107,5 +107,68 @@ describe("TabWebhook", () => {
 
     expect(screen.queryByTestId("webhook-secret-amber-card")).toBeNull();
     expect(readWebhookSecret(STRATEGY_ID)).toBeNull();
+  });
+});
+
+describe("TabWebhook 복사 결과 표시", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    cacheWebhookSecret(STRATEGY_ID, "plaintext-secret");
+    render(<TabWebhook strategyId={STRATEGY_ID} />);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const copyButton = (name: string) => screen.getByRole("button", { name });
+  const hasCheckIcon = (name: string) => copyButton(name).querySelector(".lucide-check") !== null;
+  const statusOf = (name: string) => within(copyButton(name).parentElement!).getByRole("status");
+
+  async function copy(name: string) {
+    fireEvent.click(copyButton(name));
+    await advance(0);
+  }
+
+  async function advance(ms: number) {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(ms);
+    });
+  }
+
+  it("복사 전부터 있던 role=status 가 누른 쪽에서만 「복사됨」을 알리고 2초 뒤 비운다", async () => {
+    const urlStatus = statusOf("URL 복사");
+    const secretStatus = statusOf("Secret 복사");
+    expect(urlStatus).toBeEmptyDOMElement();
+    expect(secretStatus).toBeEmptyDOMElement();
+
+    await copy("Secret 복사");
+    expect(secretStatus).toHaveTextContent("복사됨");
+    expect(urlStatus).toBeEmptyDOMElement();
+
+    await advance(2000);
+    expect(secretStatus).toBeEmptyDOMElement();
+  });
+
+  it("URL 을 복사하고 1.5초 뒤 Secret 을 복사해도 Secret 표시가 2초를 채운다", async () => {
+    await copy("URL 복사");
+    await advance(1500);
+    await copy("Secret 복사");
+    await advance(1000);
+    expect(hasCheckIcon("Secret 복사")).toBe(true);
+
+    await advance(1000);
+    expect(hasCheckIcon("Secret 복사")).toBe(false);
+  });
+
+  it("같은 버튼을 1.5초 간격으로 다시 눌러도 표시가 2초를 채운다", async () => {
+    await copy("URL 복사");
+    await advance(1500);
+    await copy("URL 복사");
+    await advance(1000);
+    expect(hasCheckIcon("URL 복사")).toBe(true);
+
+    await advance(1000);
+    expect(hasCheckIcon("URL 복사")).toBe(false);
   });
 });

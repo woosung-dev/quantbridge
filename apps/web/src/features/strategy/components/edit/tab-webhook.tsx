@@ -4,7 +4,7 @@
 // 그리지 않지만, 생성 직후 1회 노출되는 secret 표시와 rotate 는 실기능이라 C 카드로 보존한다.
 // secret 은 sessionStorage(external store)로만 수명 관리한다(LESSON-004, useSyncExternalStore).
 
-import { useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { CheckIcon, CopyIcon, EyeOffIcon, RefreshCwIcon, TriangleAlertIcon } from "lucide-react";
 import { toast } from "sonner";
 
@@ -42,6 +42,7 @@ export function TabWebhook({ strategyId }: TabWebhookProps) {
     () => null,
   );
   const [copiedField, setCopiedField] = useState<"url" | "secret" | null>(null);
+  const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const webhookUrl = buildWebhookUrl(strategyId);
 
@@ -57,7 +58,9 @@ export function TabWebhook({ strategyId }: TabWebhookProps) {
     try {
       await navigator.clipboard.writeText(text);
       setCopiedField(field);
-      setTimeout(() => setCopiedField(null), 2000);
+      // 앞선 복사의 타이머가 남아 있으면 방금 띄운 표시를 일찍 지운다.
+      clearTimeout(copiedTimerRef.current);
+      copiedTimerRef.current = setTimeout(() => setCopiedField(null), 2000);
     } catch {
       toast.error("클립보드 복사 실패");
     }
@@ -82,19 +85,28 @@ export function TabWebhook({ strategyId }: TabWebhookProps) {
           <span className="field-label">Webhook URL</span>
           <div className="webhook-row">
             <code className="webhook-code">{webhookUrl}</code>
-            <button
-              className="btn btn-ghost btn-xs"
-              type="button"
-              aria-label="URL 복사"
-              onClick={() => handleCopy(webhookUrl, "url")}
-            >
-              {copiedField === "url" ? (
-                <CheckIcon aria-hidden="true" />
-              ) : (
-                <CopyIcon aria-hidden="true" />
-              )}
-              복사
-            </button>
+            <span className="relative inline-flex">
+              <button
+                className="btn btn-ghost btn-xs"
+                type="button"
+                aria-label="URL 복사"
+                onClick={() => handleCopy(webhookUrl, "url")}
+              >
+                {copiedField === "url" ? (
+                  <CheckIcon aria-hidden="true" />
+                ) : (
+                  <CopyIcon aria-hidden="true" />
+                )}
+                복사
+              </button>
+              {/* 행이 flex + gap 이라 흐름 밖(absolute)에 둔다 — 빈 상태에서도 간격을 만들지 않는다. */}
+              <span
+                className="absolute right-0 bottom-full text-xs whitespace-nowrap"
+                role="status"
+              >
+                {copiedField === "url" ? "복사됨" : null}
+              </span>
+            </span>
           </div>
           <span className="field-hint">
             {`{HMAC}`} 자리에는 secret 과 body 로 만든 HMAC-SHA256 토큰을 채웁니다. URL 이 외부에
@@ -112,19 +124,27 @@ export function TabWebhook({ strategyId }: TabWebhookProps) {
               <code className="webhook-code" data-testid="webhook-secret-plaintext">
                 {displayedSecret}
               </code>
-              <button
-                className="btn btn-ghost btn-xs"
-                type="button"
-                aria-label="Secret 복사"
-                onClick={() => handleCopy(displayedSecret, "secret")}
-              >
-                {copiedField === "secret" ? (
-                  <CheckIcon aria-hidden="true" />
-                ) : (
-                  <CopyIcon aria-hidden="true" />
-                )}
-                복사
-              </button>
+              <span className="relative inline-flex">
+                <button
+                  className="btn btn-ghost btn-xs"
+                  type="button"
+                  aria-label="Secret 복사"
+                  onClick={() => handleCopy(displayedSecret, "secret")}
+                >
+                  {copiedField === "secret" ? (
+                    <CheckIcon aria-hidden="true" />
+                  ) : (
+                    <CopyIcon aria-hidden="true" />
+                  )}
+                  복사
+                </button>
+                <span
+                  className="absolute right-0 bottom-full text-xs whitespace-nowrap"
+                  role="status"
+                >
+                  {copiedField === "secret" ? "복사됨" : null}
+                </span>
+              </span>
               <button
                 className="btn btn-ghost btn-xs"
                 type="button"

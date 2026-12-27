@@ -127,6 +127,7 @@ afterEach(() => {
     Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
   }
   queryClient.clear();
+  vi.unstubAllGlobals();
   vi.useRealTimers();
   localStorage.clear();
 });
@@ -208,6 +209,28 @@ describe("새 전략 — 현재 원문에 대한 파싱 판정", () => {
     expect(editorHandle.revealLine1.mock.invocationCallOrder[0]).toBeLessThan(
       scrollIntoView.mock.invocationCallOrder[0]!,
     );
+  });
+
+  it("동작 줄이기를 켠 사용자는 애니메이션 없이 서버 행으로 이동한다", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(prefers-reduced-motion: reduce)",
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    parseMock.mockResolvedValue(
+      ParsePreviewResponseSchema.parse({
+        status: "error",
+        is_runnable: false,
+        pine_version: "v5",
+        errors: [{ code: "SYNTAX_ERROR", message: "bad token", line: 2 }],
+      }),
+    );
+    renderWizard();
+    await input("line one\nline two");
+
+    fireEvent.click(screen.getByRole("button", { name: "2행으로 이동" }));
+
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "auto", block: "start" });
   });
 
   it("editor가 마운트되지 않았거나 모델이 없으면 Pine 소스 section에 focus한다", async () => {

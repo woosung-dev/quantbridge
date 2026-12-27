@@ -84,7 +84,13 @@ export function EditorView({ id }: { id: string }) {
   const wantsWebhook = params.get("tab") === "webhook";
   useEffect(() => {
     if (wantsWebhook && webhookRef.current) {
-      webhookRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+      const prefersReducedMotion =
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      webhookRef.current.scrollIntoView({
+        behavior: prefersReducedMotion ? "auto" : "smooth",
+        block: "start",
+      });
     }
   }, [wantsWebhook, isLoading]);
 

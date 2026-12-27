@@ -3,10 +3,11 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(search.value),
 }));
 
-const { strategyQuery, mutate, metadataRender, prefetchBrief } = vi.hoisted(() => ({
+const { search, strategyQuery, mutate, metadataRender, prefetchBrief } = vi.hoisted(() => ({
+  search: { value: "" },
   strategyQuery: vi.fn(),
   mutate: vi.fn(),
   metadataRender: vi.fn(),
@@ -103,6 +104,59 @@ describe("EditorView 타이핑 구독", () => {
     act(() => mutate.mock.calls[0]?.[1]?.onSuccess());
     expect(useEditStore.getState().serverSnapshot).toBe("latest edit\nsecond line");
     expect(selectIsDirty(useEditStore.getState())).toBe(true);
+  });
+});
+
+describe("EditorView ?tab=webhook 딥링크", () => {
+  const scrollIntoView = vi.fn();
+
+  beforeEach(() => {
+    search.value = "tab=webhook";
+    scrollIntoView.mockReset();
+    // jsdom 은 scrollIntoView 를 구현하지 않는다.
+    Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+      configurable: true,
+      value: scrollIntoView,
+    });
+    strategyQuery.mockReturnValue({
+      data: StrategyResponseSchema.parse({
+        id: "550e8400-e29b-41d4-a716-446655440000",
+        name: "Test",
+        description: null,
+        pine_source: "strategy('Test')",
+        pine_version: "v5",
+        parse_status: "ok",
+        parse_errors: null,
+        timeframe: "1h",
+        symbol: "BTC/USDT",
+        is_archived: false,
+        created_at: "2026-10-21T00:00:00Z",
+        updated_at: "2026-10-21T00:00:00Z",
+      }),
+      isLoading: false,
+      isError: false,
+    });
+  });
+
+  afterEach(() => {
+    search.value = "";
+    Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
+    vi.unstubAllGlobals();
+  });
+
+  it("webhook 섹션으로 부드럽게 스크롤한다", () => {
+    render(<EditorView id="550e8400-e29b-41d4-a716-446655440000" />);
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "start" });
+  });
+
+  it("동작 줄이기를 켠 사용자는 애니메이션 없이 이동한다", () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(prefers-reduced-motion: reduce)",
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    render(<EditorView id="550e8400-e29b-41d4-a716-446655440000" />);
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "auto", block: "start" });
   });
 });
 

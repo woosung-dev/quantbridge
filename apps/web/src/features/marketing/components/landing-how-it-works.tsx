@@ -27,7 +27,11 @@ const STEPS: Step[] = [
 
 export function LandingHowItWorks() {
   return (
-    <section className="section rise d3" id="how" aria-label="작동 방식">
+    <section
+      className="section rise d3 scroll-mt-[calc(var(--topbar-h)+16px)]"
+      id="how"
+      aria-label="작동 방식"
+    >
       <header className="section-head">
         <p className="eyebrow">작동 방식</p>
         <h2 className="section-title">네 단계로 진행합니다</h2>

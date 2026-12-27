@@ -5,7 +5,11 @@ import { ROADMAP_DISCLAIMER } from "@/lib/marketing-canon";
 
 export function LandingSupport() {
   return (
-    <section className="section rise d4" id="support" aria-label="지원 현황">
+    <section
+      className="section rise d4 scroll-mt-[calc(var(--topbar-h)+16px)]"
+      id="support"
+      aria-label="지원 현황"
+    >
       <header className="section-head">
         <p className="eyebrow">지원 현황</p>
         <h2 className="section-title">지금 연결되는 거래소</h2>

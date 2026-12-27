@@ -19,6 +19,11 @@ describe("LandingFaq", () => {
     expect(container.querySelector("#faq")).not.toBeNull();
   });
 
+  it("앵커로 이동해도 제목이 sticky 헤더에 가리지 않게 위쪽 여백을 예약한다", () => {
+    const { container } = render(<LandingFaq />);
+    expect(container.querySelector("#faq")).toHaveClass("scroll-mt-[calc(var(--topbar-h)+16px)]");
+  });
+
   it("5개 질문 렌더 (lp-faq-item)", () => {
     const { container } = render(<LandingFaq />);
     const items = container.querySelectorAll("details.lp-faq-item");

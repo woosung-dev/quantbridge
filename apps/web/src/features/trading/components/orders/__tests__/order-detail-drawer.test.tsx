@@ -6,8 +6,8 @@
 // ★음성 대조를 함께 둔다 — 손익을 안 보여주는 주문에는 출처도 **적지 않아야** 한다.
 // 그 케이스가 없으면 「전부 「추정」이라고 적는다」는 구현이 초록으로 통과한다.
 
-import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 
 import { OrderDetailDrawer } from "@/features/trading/components/orders/order-detail-drawer";
 import { ORDER_CSV_EXTRA_HEADER, ORDER_REALIZED_PNL_SOURCE_LABEL } from "@/features/trading/labels";
@@ -132,5 +132,77 @@ describe("OrderDetailDrawer — filled_at 시각 라벨 (BL-824)", () => {
     expect(screen.getByText("체결 시각")).toBeTruthy();
     expect(screen.queryByText("취소 시각")).toBeNull();
     expect(screen.queryByText("실패 시각")).toBeNull();
+  });
+});
+
+// 모달이 열린 동안 그 밖의 토스트는 보조 기술에 닿지 않을 수 있어, 결과를 그 자리의 role=status 로 알린다.
+describe("OrderDetailDrawer — ID 복사 결과", () => {
+  const writeText = vi.fn();
+
+  function stubClipboard(value: { writeText: typeof writeText } | undefined) {
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value });
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    writeText.mockReset().mockResolvedValue(undefined);
+    stubClipboard({ writeText });
+    render(<OrderDetailDrawer order={makeOrder()} open onOpenChange={() => {}} />);
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    Reflect.deleteProperty(navigator, "clipboard");
+  });
+
+  const copyButton = (name: string) => screen.getByRole("button", { name });
+  const statusOf = (name: string) => within(copyButton(name).parentElement!).getByRole("status");
+
+  async function advance(ms: number) {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(ms);
+    });
+  }
+
+  async function copy(name: string) {
+    fireEvent.click(copyButton(name));
+    await advance(0);
+  }
+
+  it("누른 ID 옆에서만 「복사됨」을 알리고 2초 뒤 비운다", async () => {
+    const status = statusOf("주문 ID 복사");
+    expect(status).toBeEmptyDOMElement();
+
+    await copy("주문 ID 복사");
+    expect(writeText).toHaveBeenCalledWith(makeOrder().id);
+    expect(status).toHaveTextContent("복사됨");
+    expect(statusOf("전략 ID 복사")).toBeEmptyDOMElement();
+
+    await advance(2000);
+    expect(status).toBeEmptyDOMElement();
+  });
+
+  it("복사가 거부되면 「복사 실패」를 알린다", async () => {
+    writeText.mockRejectedValue(new Error("denied"));
+    await copy("주문 ID 복사");
+    expect(statusOf("주문 ID 복사")).toHaveTextContent("복사 실패");
+  });
+
+  it("clipboard 를 쓸 수 없어도 「복사 실패」를 알린다", async () => {
+    stubClipboard(undefined);
+    await copy("주문 ID 복사");
+    expect(statusOf("주문 ID 복사")).toHaveTextContent("복사 실패");
+  });
+
+  it("1.5초 뒤 다시 누르면 앞선 타이머가 새 결과를 일찍 지우지 않는다", async () => {
+    await copy("주문 ID 복사");
+    await advance(1500);
+    await copy("주문 ID 복사");
+    await advance(1000);
+    expect(statusOf("주문 ID 복사")).toHaveTextContent("복사됨");
+
+    await advance(1000);
+    expect(statusOf("주문 ID 복사")).toBeEmptyDOMElement();
   });
 });
