@@ -40,6 +40,8 @@ export function calcDateRange(preset: DatePreset): DateRange | null {
   end.setDate(end.getDate() - 1);
   const start = new Date(end);
   start.setMonth(start.getMonth() - meta.months);
+  // 그 달에 같은 날짜가 없으면 setMonth 가 다음 달로 넘긴다 → 원래 달의 마지막 날로 되돌린다.
+  if (start.getDate() !== end.getDate()) start.setDate(0);
   return { startDate: toYmd(start), endDate: toYmd(end) };
 }
 
