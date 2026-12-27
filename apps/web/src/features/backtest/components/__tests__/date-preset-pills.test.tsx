@@ -96,6 +96,7 @@ describe("calcDateRange — UTC 달력", () => {
     ["Pacific/Kiritimati", "2026-12-26T10:00:00Z", 27, "2026-11-25", "2026-12-25"], // UTC+14
     ["America/Los_Angeles", "2026-12-26T05:00:00Z", 25, "2026-11-25", "2026-12-25"],
     ["Etc/GMT+12", "2026-12-26T11:59:59Z", 25, "2026-11-25", "2026-12-25"], // UTC-12
+    ["America/Los_Angeles", "2026-11-02T00:30:00Z", 1, "2026-10-01", "2026-11-01"], // 서머타임이 끝난 날, 로컬 하루 전은 25시간 전
   ])(
     "종료일은 UTC 기준 어제 — %s · %s(로컬 %i일)",
     (timeZone, instant, localDay, startDate, endDate) => {
