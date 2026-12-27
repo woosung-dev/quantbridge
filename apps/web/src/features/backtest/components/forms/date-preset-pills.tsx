@@ -53,7 +53,7 @@ export interface DatePresetPillsProps {
 export function DatePresetPills({ value, onSelect }: DatePresetPillsProps) {
   return (
     <fieldset
-      className="tabs m-0 min-w-0 border-0 p-0"
+      className="tabs m-0 min-w-0 flex-wrap border-0 p-0"
       aria-label="기간 프리셋"
       data-testid="date-preset-pills"
     >

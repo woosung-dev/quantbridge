@@ -3,6 +3,8 @@
 // 추정 소요 시간·추정 수수료·실시간 배지는 그리지 않는다(§4.9 인쇄 금지 — 가짜 데이터 방지).
 "use client";
 
+import type { ReactNode } from "react";
+
 import { EMPTY_CELL } from "@/lib/labels";
 
 const FILL_TIMING_LABEL: Record<string, string> = {
@@ -103,7 +105,7 @@ function summarizeQty(v: SetupSummaryValues): string {
 
 interface SummaryRow {
   label: string;
-  value: string;
+  value: ReactNode;
   /** 무데이터 셀일 때 이유. */
   title?: string;
 }
@@ -126,11 +128,15 @@ export function SetupSummaryAside({
     {
       label: "기간",
       value:
-        formValues.period_start && formValues.period_end
-          ? `${formValues.period_start} ~ ${formValues.period_end}${
-              days != null ? ` (${days}일)` : ""
-            }`
-          : EMPTY_CELL,
+        formValues.period_start && formValues.period_end ? (
+          <>
+            {formValues.period_start} ~ {formValues.period_end}{" "}
+            {/* 좁은 폭에서 숫자와 「일」 사이가 갈리지 않게 괄호를 한 덩어리로 내린다. */}
+            <span className="whitespace-nowrap">(UTC{days != null ? ` · ${days}일` : ""})</span>
+          </>
+        ) : (
+          EMPTY_CELL
+        ),
     },
     {
       label: "봉 수",
@@ -161,7 +167,7 @@ export function SetupSummaryAside({
       <div className="side-rows">
         {rows.map((r) => (
           <div className="trust-row" key={r.label}>
-            <span className="trust-key">{r.label}</span>
+            <span className="trust-key shrink-0">{r.label}</span>
             <span className="trust-val" title={r.title} data-testid={`summary-row-${r.label}`}>
               {r.value}
             </span>
