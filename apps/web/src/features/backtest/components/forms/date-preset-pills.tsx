@@ -24,24 +24,24 @@ const PRESETS: readonly PresetMeta[] = [
 ] as const;
 
 function toYmd(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(d.getUTCDate()).padStart(2, "0");
   return `${y}-${m}-${day}`;
 }
 
-// preset 키 → 현재 시각 기준 startDate / endDate 계산.
-// endDate = 어제 (오늘 미완성 일봉 회피, BL-167 정합).
+// preset 키 → 지금의 UTC 날짜 기준 startDate / endDate 계산. 제출이 이 날짜를 UTC 자정으로 읽는다(`toIsoUtc`).
+// endDate = UTC 기준 어제 — 마지막으로 닫힌 UTC 일봉 (오늘 미완성 일봉 회피, BL-167 정합).
 export function calcDateRange(preset: DatePreset): DateRange | null {
   if (preset === "custom") return null;
   const meta = PRESETS.find((p) => p.key === preset);
   if (!meta || meta.months == null) return null;
   const end = new Date();
-  end.setDate(end.getDate() - 1);
+  end.setUTCDate(end.getUTCDate() - 1);
   const start = new Date(end);
-  start.setMonth(start.getMonth() - meta.months);
-  // 그 달에 같은 날짜가 없으면 setMonth 가 다음 달로 넘긴다 → 원래 달의 마지막 날로 되돌린다.
-  if (start.getDate() !== end.getDate()) start.setDate(0);
+  start.setUTCMonth(start.getUTCMonth() - meta.months);
+  // 그 달에 같은 날짜가 없으면 setUTCMonth 가 다음 달로 넘긴다 → 원래 달의 마지막 날로 되돌린다.
+  if (start.getUTCDate() !== end.getUTCDate()) start.setUTCDate(0);
   return { startDate: toYmd(start), endDate: toYmd(end) };
 }
 
