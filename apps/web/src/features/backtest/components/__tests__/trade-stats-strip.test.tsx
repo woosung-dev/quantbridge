@@ -168,6 +168,7 @@ describe("TradeStatsStrip", () => {
     { name: "59.4분", minutes: [59, 59, 59, 60, 60], avg: "59m", median: "59m" },
     { name: "60분", minutes: [60], avg: "1h 0m", median: "1h 0m" },
     { name: "90.5분", minutes: [90, 91], avg: "1h 31m", median: "1h 31m" },
+    { name: "119.67분·중앙값 60분", minutes: [30, 60, 269], avg: "2h 0m", median: "1h 0m" },
   ])("평균 보유 시간 $name → $avg", ({ minutes, avg, median }) => {
     const entry = Date.parse("2026-01-01T00:00:00Z");
     render(
