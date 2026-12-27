@@ -27,7 +27,11 @@ A는 `signal_only_v1`, B는 `swing_two_bar_v1`이며 두 정책 모두 새 같�
 
 코드 백테스트의 평가 구간은 `period_start` 포함·`period_end` 제외다. 결과의
 `data_coverage`도 워밍업을 제외한 같은 구간의 부모 봉을 센다. 기존 Pine 경로의
-양 끝 포함 커버리지 계산은 유지한다.
+양 끝 포함 커버리지 계산은 유지한다. OHLCV provider 는 요청 구간의 양 끝을 포함해
+돌려주므로, `CodeBacktestExecution` 은 부모 봉을 `period_end` 보다 앞에서 시작하는
+마지막 봉까지만 요청하고, 1분 봉을 그 봉의 마지막 1분까지만 요청한다(`period_end` 가
+그보다 이르면 `period_end` 까지). 그래서 `period_end` 가 봉 경계이거나 경계 직전 1분
+안이면 같은 봉들을 평가하고, 봉 중간이면 1분 봉이 마지막 봉을 덮지 못해 실패한다.
 
 제품 실행 입력은 `CodeBacktestExecution`이 준비·실행 두 단계로 소유한다.
 `prepare(backtest, version, provider=...)`는 QUEUED 단계에서 warmup을 포함한 부모 봉을

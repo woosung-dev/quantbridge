@@ -104,7 +104,7 @@ async def test_prepare_loads_exact_warmup_range_and_keeps_the_original_frame(
         backtest.symbol,
         timeframe,
         backtest.period_start - 2 * pd.Timedelta(timeframe),
-        backtest.period_end,
+        backtest.period_end - pd.Timedelta(timeframe),
     )
     assert parent.index[-1] == backtest.period_end - pd.Timedelta(timeframe)
     transport_factory.assert_not_called()
@@ -240,9 +240,14 @@ async def test_run_uses_minute_bars_thread_and_actual_runtime_with_transport_fak
             backtest.symbol,
             "1h",
             backtest.period_start - pd.Timedelta(hours=2),
-            backtest.period_end,
+            backtest.period_end - pd.Timedelta(hours=1),
         ),
-        call(backtest.symbol, "1m", backtest.period_start, backtest.period_end),
+        call(
+            backtest.symbol,
+            "1m",
+            backtest.period_start,
+            backtest.period_end - pd.Timedelta(minutes=1),
+        ),
     ]
     assert runtime_threads and runtime_threads[0] != caller_thread
     assert tape.messages[0] == {
