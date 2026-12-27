@@ -84,6 +84,17 @@ describe("BacktestForm — C 디자인 언어 시맨틱 구조 (W3-A)", () => {
     const values = Array.from(strip!.querySelectorAll(".calc-value")).map((e) => e.textContent);
     expect(values[0]).toMatch(/일$/);
     expect(values[1]).toMatch(/개$/);
+    // 날짜 문장도 입력 라벨처럼 UTC 임을 알린다.
+    expect(strip!.querySelector(".calc-foot")!.textContent).toMatch(
+      /^\d{4}-\d{2}-\d{2} 부터 \d{4}-\d{2}-\d{2} 까지 \(UTC\)$/,
+    );
+  });
+
+  it("날짜 입력은 라이트 테마에서 라이트 color-scheme 을 강제한다", () => {
+    // 대리 지표다. jsdom 은 CSS 를 적용하지 않아 달력 아이콘이 실제로 보이는지는 브라우저에서만 잴 수 있다.
+    render(<BacktestForm />);
+    expect(screen.getByLabelText("시작일 (UTC)")).toHaveClass("not-dark:scheme-light!");
+    expect(screen.getByLabelText("종료일 (UTC)")).toHaveClass("not-dark:scheme-light!");
   });
 
   it("요약 사이드(side-rows): 엔진·심볼 등 백드 행 + 제출 버튼(form 연결)", () => {

@@ -379,7 +379,7 @@ export function BacktestForm() {
                   </p>
                   {spanDays != null ? (
                     <p className="calc-foot">
-                      {watchedPeriodStart} 부터 {watchedPeriodEnd} 까지
+                      {watchedPeriodStart} 부터 {watchedPeriodEnd} 까지 (UTC)
                     </p>
                   ) : null}
                 </div>

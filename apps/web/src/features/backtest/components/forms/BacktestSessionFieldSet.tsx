@@ -90,7 +90,9 @@ export function BacktestSessionFieldSet({
         </label>
         <span className="date-wrap">
           <input
-            className="input"
+            // globals.css 가 이 입력을 color-scheme: dark 로 고정해 라이트에서 달력 아이콘이 묻힌다.
+            // 그 규칙은 레이어 밖에 있어 `!` 가 있어야 이긴다.
+            className="input not-dark:scheme-light!"
             id="period_start"
             type="date"
             aria-invalid={errors.period_start ? true : undefined}
@@ -114,7 +116,7 @@ export function BacktestSessionFieldSet({
         </label>
         <span className="date-wrap">
           <input
-            className="input"
+            className="input not-dark:scheme-light!"
             id="period_end"
             type="date"
             aria-invalid={errors.period_end ? true : undefined}

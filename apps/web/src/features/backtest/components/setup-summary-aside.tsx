@@ -127,7 +127,7 @@ export function SetupSummaryAside({
       label: "기간",
       value:
         formValues.period_start && formValues.period_end
-          ? `${formValues.period_start} ~ ${formValues.period_end}${
+          ? `${formValues.period_start} ~ ${formValues.period_end} (UTC)${
               days != null ? ` (${days}일)` : ""
             }`
           : EMPTY_CELL,

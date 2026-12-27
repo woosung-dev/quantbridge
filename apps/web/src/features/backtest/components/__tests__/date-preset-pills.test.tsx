@@ -57,6 +57,12 @@ describe("DatePresetPills", () => {
     expect(screen.getByTestId("date-preset-1m").className).not.toContain("active");
   });
 
+  it("좁은 폭에서 버튼이 넘치지 않고 다음 줄로 내려간다", () => {
+    // 대리 지표다. jsdom 은 레이아웃을 계산하지 않아 실제 넘침은 브라우저에서만 잴 수 있다.
+    render(<DatePresetPills value="1m" onSelect={vi.fn()} />);
+    expect(screen.getByTestId("date-preset-pills")).toHaveClass("flex-wrap");
+  });
+
   it("calcDateRange — 1m 은 약 30일 range", () => {
     const range = calcDateRange("1m");
     expect(range).not.toBeNull();

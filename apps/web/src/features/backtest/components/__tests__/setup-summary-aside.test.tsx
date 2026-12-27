@@ -72,7 +72,9 @@ describe("SetupSummaryAside — C 이식(W3-A)", () => {
     );
 
     // 181일 × 24 봉/일 = 4,344개
-    expect(screen.getByTestId("summary-row-기간")).toHaveTextContent(/181일\)/);
+    expect(screen.getByTestId("summary-row-기간").textContent).toBe(
+      "2025-01-01 ~ 2025-07-01 (UTC) (181일)",
+    );
     expect(screen.getByTestId("summary-row-봉 수")).toHaveTextContent("4,344개");
   });
 
