@@ -152,7 +152,8 @@ export function AuthForm({ mode, redirectTo }: { mode: Mode; redirectTo: string 
             id="auth-email"
             type="email"
             inputMode="email"
-            autoComplete="email"
+            autoComplete="username"
+            spellCheck={false}
             placeholder="name@example.com"
             aria-invalid={errors.email ? "true" : "false"}
             aria-describedby={errors.email ? "auth-email-error" : undefined}

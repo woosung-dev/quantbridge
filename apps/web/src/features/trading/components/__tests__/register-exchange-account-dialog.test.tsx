@@ -75,6 +75,13 @@ describe("RegisterExchangeAccountDialog — P1-1/11 (S7-A)", () => {
     });
   });
 
+  it("API Key 입력은 맞춤법 검사와 자동 대문자를 끈다", async () => {
+    await renderDialog();
+    const apiKeyInput = screen.getByPlaceholderText("API Key");
+    expect(apiKeyInput).toHaveAttribute("spellcheck", "false");
+    expect(apiKeyInput).toHaveAttribute("autocapitalize", "none");
+  });
+
   it("mutation 이 throw 하면 root.serverError 가 inline 표시", async () => {
     mutateAsyncMock.mockRejectedValueOnce(new Error("HTTP 422: 검증 실패"));
     await renderDialog();

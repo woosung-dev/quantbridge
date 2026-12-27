@@ -46,6 +46,7 @@ export function BacktestLeverageFieldSet({
           max={125}
           step="0.01"
           aria-invalid={errors.leverage ? true : undefined}
+          aria-describedby={errors.leverage ? "leverage-error" : undefined}
           {...register("leverage", {
             required: "레버리지를 입력하세요",
             valueAsNumber: true,
@@ -54,7 +55,7 @@ export function BacktestLeverageFieldSet({
           })}
         />
         {errors.leverage ? (
-          <p className="field-error" role="alert">
+          <p className="field-error" id="leverage-error" role="alert">
             {errors.leverage.message}
           </p>
         ) : null}

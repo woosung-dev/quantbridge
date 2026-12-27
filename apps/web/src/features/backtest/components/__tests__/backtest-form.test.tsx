@@ -3,20 +3,18 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 
 import { BacktestForm } from "@/features/backtest/components/forms/backtest-form";
 
-const strategies = {
-  data: {
-    items: [
-      { id: "abc", name: "Test strategy", parse_status: "ok" },
-      { id: "xyz", name: "Other", parse_status: "ok" },
-    ],
-  },
-};
+const STRATEGY_ITEMS = [
+  { id: "abc", name: "Test strategy", parse_status: "ok" },
+  { id: "xyz", name: "Other", parse_status: "ok" },
+];
+let strategies = { data: { items: STRATEGY_ITEMS } };
 
 let mockSearchParams = new URLSearchParams();
 let strategyDetail: {
   id: string;
   settings: { leverage: number; position_size_pct: number };
   trading_sessions: string[];
+  pine_source?: string;
 } | null = null;
 const routerPush = vi.fn();
 
@@ -57,6 +55,18 @@ vi.mock("@/features/backtest/hooks", () => ({
   },
 }));
 
+// AI 변환은 네트워크를 타므로 결과만 돌려주는 버튼으로 바꾼다. `pine_source` 가 있는 전략에서만 렌더된다.
+vi.mock("@/features/backtest/components/convert-with-ai-button", () => ({
+  ConvertWithAIButton: (props: { onConverted: (result: unknown) => void }) => (
+    <button
+      type="button"
+      onClick={() => props.onConverted({ converted_code: 'strategy("Converted")', warnings: [] })}
+    >
+      AI로 변환하기
+    </button>
+  ),
+}));
+
 // toast 는 module-level singleton 이라 모듈 자체를 mock 해 호출 여부만 검증한다.
 const toastError = vi.fn();
 const toastSuccess = vi.fn();
@@ -68,6 +78,7 @@ vi.mock("sonner", () => ({
 }));
 
 beforeEach(() => {
+  strategies = { data: { items: STRATEGY_ITEMS } };
   strategyDetail = null;
   mockSearchParams = new URLSearchParams();
   routerPush.mockReset();
@@ -656,5 +667,165 @@ describe("BacktestForm — [ADR-040] 브리핑 카드는 열어야 마운트된�
     fireEvent(details, new Event("toggle", { bubbles: false }));
 
     expect(mockUseStrategyBrief).toHaveBeenCalled();
+  });
+});
+
+describe("BacktestForm — 필드 오류가 입력의 설명으로 연결된다", () => {
+  // 실제로 오류가 날 수 있는 필드만 적는다. 옵션이 고정된 select 와 규칙이 없는 필드는 대상이 아니다.
+  it.each([
+    ["시작일", "", "시작일을 입력하세요"],
+    ["종료일", "2000-01-01", "종료일은 시작일 이후여야 합니다"],
+    ["초기 자본", "", "초기 자본을 입력하세요"],
+    ["테이커 수수료", "0.5", "0 ~ 0.01 (1%) 범위여야 합니다"],
+    ["슬리피지", "0.5", "0 ~ 0.01 (1%) 범위여야 합니다"],
+    ["레버리지 (배)", "200", "1 ~ 125 범위여야 합니다"],
+    ["값", "", "주문 크기 값을 입력하세요"],
+  ])("%s", async (label, invalidValue, message) => {
+    render(<BacktestForm />);
+    const input = screen.getByLabelText<HTMLInputElement>(label);
+    const validValue = input.value;
+    expect(input).not.toHaveAttribute("aria-invalid", "true");
+    expect(input).not.toHaveAttribute("aria-describedby");
+
+    await act(async () => {
+      fireEvent.change(input, { target: { value: invalidValue } });
+    });
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(input).toHaveAccessibleDescription(message);
+
+    await act(async () => {
+      fireEvent.change(input, { target: { value: validValue } });
+    });
+    expect(input).not.toHaveAttribute("aria-invalid", "true");
+    expect(input).not.toHaveAttribute("aria-describedby");
+  });
+
+  it("전략", async () => {
+    render(<BacktestForm />);
+    const select = screen.getByLabelText("전략");
+    expect(select).not.toHaveAttribute("aria-describedby");
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("backtest-submit"));
+    });
+    expect(select).toHaveAttribute("aria-invalid", "true");
+    expect(select).toHaveAccessibleDescription("전략을 선택하세요");
+
+    await act(async () => {
+      fireEvent.change(select, { target: { value: "abc" } });
+    });
+    expect(select).not.toHaveAttribute("aria-invalid", "true");
+    expect(select).not.toHaveAttribute("aria-describedby");
+  });
+});
+
+describe("BacktestForm — 제출이 막히면 첫 오류 필드로 포커스가 간다", () => {
+  const submit = async () => {
+    const button = screen.getByTestId("backtest-submit");
+    button.focus();
+    await act(async () => {
+      fireEvent.click(button);
+    });
+    // RHF 는 자기 포커스 이동을 setTimeout 으로 한 번 더 부른다. 그 뒤에도 유지되는지 본다.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    return button;
+  };
+
+  it("전략 미선택 — 숨은 input 이 아니라 전략 select 로 간다", async () => {
+    render(<BacktestForm />);
+    fireEvent.change(screen.getByLabelText("초기 자본"), { target: { value: "" } });
+
+    await submit();
+
+    expect(screen.getByLabelText("전략")).toHaveFocus();
+    expect(mutate).not.toHaveBeenCalled();
+  });
+
+  it("전략은 골랐고 다른 필드가 틀리면 그 필드로 간다", async () => {
+    mockSearchParams = new URLSearchParams("strategy_id=abc");
+    render(<BacktestForm />);
+    fireEvent.change(screen.getByLabelText("초기 자본"), { target: { value: "" } });
+    // RHF 가 뒤이어 그 필드로 옮기므로, 마지막 포커스만 보면 전략 select 를 거쳐 가도 통과한다.
+    const onStrategyFocus = vi.fn();
+    screen.getByLabelText("전략").addEventListener("focus", onStrategyFocus);
+
+    await submit();
+
+    expect(screen.getByLabelText("초기 자본")).toHaveFocus();
+    expect(onStrategyFocus).not.toHaveBeenCalled();
+  });
+
+  it("포커스가 간 전략 select 가 라벨까지 고정 상단바에 가리지 않게 scroll-margin 을 준다", () => {
+    // 대리 지표다. jsdom 은 레이아웃을 계산하지 않아 실제로 가리는지는 브라우저에서만 잴 수 있다.
+    render(<BacktestForm />);
+    expect(screen.getByLabelText("전략")).toHaveClass("scroll-mt-[calc(var(--topbar-h)+48px)]");
+  });
+
+  it("전략 목록이 비어 select 가 없으면 포커스를 옮기지 않는다", async () => {
+    strategies = { data: { items: [] } };
+    render(<BacktestForm />);
+    expect(screen.queryByLabelText("전략")).not.toBeInTheDocument();
+
+    const button = await submit();
+
+    expect(button).toHaveFocus();
+    expect(mutate).not.toHaveBeenCalled();
+  });
+});
+
+describe("BacktestForm — AI 변환 코드 복사", () => {
+  const writeText = vi.fn();
+
+  beforeEach(() => {
+    writeText.mockReset();
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+  });
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, "clipboard");
+  });
+
+  const copyConvertedCode = async () => {
+    mockSearchParams = new URLSearchParams("strategy_id=abc");
+    strategyDetail = {
+      id: "abc",
+      settings: { leverage: 1, position_size_pct: 10 },
+      trading_sessions: [],
+      pine_source: 'indicator("Example")',
+    };
+    render(<BacktestForm />);
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("backtest-submit"));
+    });
+    act(() => {
+      capturedOpts.current.onError?.(
+        Object.assign(new Error("unsupported"), {
+          status: 422,
+          detail: {
+            detail: { code: "strategy_not_runnable", unsupported_builtins: ["request.security"] },
+          },
+        }),
+      );
+    });
+    fireEvent.click(screen.getByRole("button", { name: "AI로 변환하기" }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "클립보드에 복사" }));
+    });
+    expect(writeText).toHaveBeenCalledWith('strategy("Converted")');
+  };
+
+  it("복사되면 성공을 알린다", async () => {
+    writeText.mockResolvedValue(undefined);
+    await copyConvertedCode();
+    expect(toastSuccess).toHaveBeenCalledWith("클립보드에 복사됨");
+    expect(toastError).not.toHaveBeenCalled();
+  });
+
+  it("복사가 거부되면 성공 대신 실패를 알린다", async () => {
+    writeText.mockRejectedValue(new DOMException("denied", "NotAllowedError"));
+    await copyConvertedCode();
+    expect(toastError).toHaveBeenCalledWith("클립보드 복사 실패");
+    expect(toastSuccess).not.toHaveBeenCalled();
   });
 });

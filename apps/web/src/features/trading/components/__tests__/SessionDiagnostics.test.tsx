@@ -1,7 +1,7 @@
 // 코크핏 §08 진단 카드의 실제 API·스토어 상태 매핑을 검증한다.
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { AlertTriangleIcon } from "lucide-react";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { ApiError } from "@/lib/api-client";
 import {
@@ -67,6 +67,14 @@ beforeEach(() => {
   mockRules.mockReturnValue(rules({ items: [], total: 0 }));
   mockCreateRule.mockReturnValue({ mutateAsync, isPending: false } as never);
   mockDeactivateRule.mockReturnValue({ mutate: deactivate, isPending: false } as never);
+  // jsdom 은 scrollIntoView 를 구현하지 않는다 — 폼이 오류 칸으로 포커스를 옮길 때 부른다.
+  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+    configurable: true,
+    value: vi.fn(),
+  });
+});
+afterEach(() => {
+  Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
 });
 
 describe("DiagnosticCard 4상태", () => {

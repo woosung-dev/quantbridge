@@ -46,6 +46,7 @@ export function LandingCta() {
               id="notifyEmail"
               name="email"
               type="email"
+              autoComplete="email"
               placeholder="name@example.com"
               value={email}
               onChange={(e) => {

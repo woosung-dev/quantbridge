@@ -17,7 +17,7 @@ describe("PricingWaitlistForm", () => {
 
   it("기본 상태 — 이메일 + 등록하기 버튼, 에러 미노출, 순번 미집계 문구", () => {
     render(<PricingWaitlistForm />);
-    expect(screen.getByLabelText("이메일 주소")).toBeInTheDocument();
+    expect(screen.getByLabelText("이메일 주소")).toHaveAttribute("autocomplete", "email");
     expect(screen.getByRole("button", { name: "등록하기" })).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.getByText(/등록 인원수나 대기 순번은 집계하지 않습니다/)).toBeInTheDocument();

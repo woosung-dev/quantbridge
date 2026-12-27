@@ -200,6 +200,8 @@ export function BacktestSizingFieldSet({
               step="any"
               min={0}
               data-testid="default-qty-value-input"
+              aria-invalid={errors.default_qty_value ? true : undefined}
+              aria-describedby={errors.default_qty_value ? "default_qty_value-error" : undefined}
               {...register("default_qty_value", {
                 required: "주문 크기 값을 입력하세요",
                 valueAsNumber: true,
@@ -207,7 +209,7 @@ export function BacktestSizingFieldSet({
               })}
             />
             {errors.default_qty_value ? (
-              <p className="field-error" role="alert">
+              <p className="field-error" id="default_qty_value-error" role="alert">
                 {errors.default_qty_value.message}
               </p>
             ) : null}

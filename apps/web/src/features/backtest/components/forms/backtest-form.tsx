@@ -138,7 +138,11 @@ export function BacktestForm() {
         <form
           id={FORM_ID}
           className="setup-main"
-          onSubmit={handleSubmit(onSubmit)}
+          onSubmit={handleSubmit(onSubmit, (invalid) => {
+            // strategy_id 는 숨은 input 에 등록돼 RHF 의 첫 오류 포커스가 거기서 헛돈다.
+            // 목록이 로딩·오류·빈 상태면 select 가 없으므로 아무것도 하지 않는다.
+            if (invalid.strategy_id) document.getElementById("strategy-select")?.focus();
+          })}
           aria-label="backtest-form"
           noValidate
         >
@@ -233,9 +237,12 @@ export function BacktestForm() {
                         </span>
                       </span>
                       <select
-                        className="select"
+                        // 제출이 막히면 포커스가 여기로 온다 — 고정 상단바에 라벨까지 가리지 않게 띄운다.
+                        className="select scroll-mt-[calc(var(--topbar-h)+48px)]"
                         id="strategy-select"
                         value={selectedStrategy || ""}
+                        aria-invalid={errors.strategy_id ? true : undefined}
+                        aria-describedby={errors.strategy_id ? "strategy_id-error" : undefined}
                         onChange={(e) =>
                           setValue("strategy_id", e.target.value, {
                             shouldValidate: true,
@@ -252,7 +259,7 @@ export function BacktestForm() {
                         ))}
                       </select>
                       {errors.strategy_id ? (
-                        <p className="field-error" role="alert">
+                        <p className="field-error" id="strategy_id-error" role="alert">
                           {errors.strategy_id.message}
                         </p>
                       ) : null}
@@ -496,9 +503,13 @@ export function BacktestForm() {
                     <button
                       type="button"
                       className="btn btn-ghost btn-xs"
-                      onClick={() => {
-                        void navigator.clipboard.writeText(convertResult.converted_code);
-                        toast.success("클립보드에 복사됨");
+                      onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(convertResult.converted_code);
+                          toast.success("클립보드에 복사됨");
+                        } catch {
+                          toast.error("클립보드 복사 실패");
+                        }
                       }}
                     >
                       클립보드에 복사

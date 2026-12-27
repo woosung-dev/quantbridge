@@ -118,12 +118,24 @@ export function AlertRuleForm({ sessionId, activeRuleTypes, onSuccess }: AlertRu
                 <FormLabel className="field-label">손실 한도 (%)</FormLabel>
                 <FormControl>
                   <input
-                    className="input"
+                    // 제출이 막히면 포커스가 여기로 온다 — 고정 상단바에 라벨까지 가리지 않게 띄운다.
+                    className="input scroll-mt-[calc(var(--topbar-h)+48px)]"
                     inputMode="decimal"
                     placeholder="5"
                     aria-label="손실 한도 (%)"
                     value={field.value ?? ""}
                     onChange={field.onChange}
+                    // WebKit 은 글자 입력의 focus() 스크롤에 scroll-margin 을 쓰지 않아, 먼저 직접 띄운다.
+                    ref={(input) =>
+                      field.ref(
+                        input && {
+                          focus: () => {
+                            input.scrollIntoView({ block: "nearest" });
+                            input.focus({ preventScroll: true });
+                          },
+                        },
+                      )
+                    }
                   />
                 </FormControl>
                 <FormMessage />

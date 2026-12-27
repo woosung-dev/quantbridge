@@ -31,6 +31,7 @@ export function PricingWaitlistForm() {
             id="pricing-waitlist-email"
             name="email"
             type="email"
+            autoComplete="email"
             placeholder="name@example.com"
             style={{ width: "100%" }}
             value={email}

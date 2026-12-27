@@ -95,7 +95,12 @@ export function RegisterExchangeAccountDialog() {
                   <FormItem>
                     <FormLabel>API Key</FormLabel>
                     <FormControl>
-                      <Input placeholder="API Key" {...field} />
+                      <Input
+                        placeholder="API Key"
+                        spellCheck={false}
+                        autoCapitalize="none"
+                        {...field}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
