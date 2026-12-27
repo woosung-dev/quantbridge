@@ -757,10 +757,10 @@ describe("BacktestForm — 제출이 막히면 첫 오류 필드로 포커스가
     expect(onStrategyFocus).not.toHaveBeenCalled();
   });
 
-  it("포커스가 간 전략 select 가 고정 상단바에 가리지 않게 scroll-margin 을 준다", () => {
+  it("포커스가 간 전략 select 가 라벨까지 고정 상단바에 가리지 않게 scroll-margin 을 준다", () => {
     // 대리 지표다. jsdom 은 레이아웃을 계산하지 않아 실제로 가리는지는 브라우저에서만 잴 수 있다.
     render(<BacktestForm />);
-    expect(screen.getByLabelText("전략")).toHaveClass("scroll-mt-[calc(var(--topbar-h)+16px)]");
+    expect(screen.getByLabelText("전략")).toHaveClass("scroll-mt-[calc(var(--topbar-h)+48px)]");
   });
 
   it("전략 목록이 비어 select 가 없으면 포커스를 옮기지 않는다", async () => {

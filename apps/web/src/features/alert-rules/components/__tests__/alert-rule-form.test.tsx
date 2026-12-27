@@ -38,7 +38,7 @@ it("포커스를 옮기기 전에 손실 한도 입력을 고정 상단바 아�
   // 대리 지표다. jsdom 은 레이아웃을 계산하지 않아 실제로 가리는지는 브라우저에서만 잴 수 있다.
   render(<AlertRuleForm sessionId="session-1" activeRuleTypes={[]} />);
   const input = screen.getByRole("textbox", { name: "손실 한도 (%)" });
-  expect(input).toHaveClass("scroll-mt-[calc(var(--topbar-h)+16px)]");
+  expect(input).toHaveClass("scroll-mt-[calc(var(--topbar-h)+48px)]");
   const focus = vi.spyOn(input, "focus");
 
   fireEvent.click(screen.getByRole("button", { name: "알림 규칙 저장" }));

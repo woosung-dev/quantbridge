@@ -237,8 +237,8 @@ export function BacktestForm() {
                         </span>
                       </span>
                       <select
-                        // 제출이 막히면 포커스가 여기로 온다 — 고정 상단바 뒤에 가려진 채 멈추지 않게 띄운다.
-                        className="select scroll-mt-[calc(var(--topbar-h)+16px)]"
+                        // 제출이 막히면 포커스가 여기로 온다 — 고정 상단바에 라벨까지 가리지 않게 띄운다.
+                        className="select scroll-mt-[calc(var(--topbar-h)+48px)]"
                         id="strategy-select"
                         value={selectedStrategy || ""}
                         aria-invalid={errors.strategy_id ? true : undefined}
